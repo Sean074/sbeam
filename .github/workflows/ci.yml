@@ -28,18 +28,23 @@ jobs:
         # uv.lock holds the exact verified toolchain (the `dev` extra of pyproject.toml):
         # pyright output depends on the numpy/scipy/pandas inline types and the pyright
         # version, so an unpinned resolve makes the type gate drift independently of the code.
-        run: uv sync --locked --extra dev --python ${{ matrix.python-version }}
+        run: |
+          uv sync --locked --extra dev --python ${{ matrix.python-version }}
+          # Put the environment first on PATH: pyright finds the installed packages
+          # through the `python` it sees there, not through its own location.
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+          echo "VIRTUAL_ENV=$PWD/.venv" >> "$GITHUB_ENV"
 
       - name: Lint (ruff)
-        run: .venv/bin/ruff check sbeam/ sbeam_tools/ tests/
+        run: ruff check sbeam/ sbeam_tools/ tests/
 
       - name: Type check (pyright)
-        run: .venv/bin/pyright
+        run: pyright
 
       - name: Test (pytest)
         env:
           STREAMLIT_SERVER_HEADLESS: "true"
-        run: .venv/bin/python -m pytest -v --tb=short
+        run: python -m pytest -v --tb=short
 
   compat:
     # pyNastran cross-parse of every repo deck (#83, tests/compat/).  Its own job and
