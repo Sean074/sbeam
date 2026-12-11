@@ -70,7 +70,7 @@ Results   (cp, cl_section, CL≡CZ, CX, CL_wind, CD_wind, CY, CM, CDi, e, per_su
 The SOL 144 trim solver is **validated and usable**. The 2026-06-11 HA144A design review
 (MSC Nastran Aeroelastic Analysis User's Guide, Listing 7-2) found critical defects in the
 integration, spline, and trim layers — all of which (AE1–AE7, AE9, AE10, AE11) are now
-**resolved and closed** (see `docs/40_history/00_completed_development.md` and CHANGELOG).
+**resolved and closed** (see `docs/90_record/00_completed_development.md` and CHANGELOG).
 The VLM core matches the NASTRAN rigid result to 4 significant figures (CLα = 5.0709 vs
 5.07097); the **AE1 trim acceptance gate is CLOSED (2026-06-13)** — both HA144A subcases
 trim within the ≤1%-full-scale gate (measured ≤0.4% FS), and the rigid derivative column is
@@ -112,7 +112,7 @@ now computed by `sol144._compute_unrestrained_derivs` — the MSC SOL 144 algori
 Analysis UG Eqs. 2-111…2-134), validated at q=40 against Table 7-1 (all six longitudinal
 derivatives ≤1%, W2GJ intercepts ≤1%) and proven operator-correct at both q by an independent
 ZAERO Ch. 12 modal mean-axis cross-check (agreement to 4+ decimals). See
-`docs/40_history/00_completed_development.md` Step AC2.
+`docs/90_record/00_completed_development.md` Step AC2.
 
 Reproduction script for the original review: `studies/_review_ha144a_check.py`.
 

@@ -36,7 +36,7 @@ solver package's. Rationale, layout and migration status:
 
 `docs/00_INDEX.md` is the map. Sections: `10_standard/` (code-standard guides — these must
 track code changes), `20_theory/` (analytical references), `30_future/` (backlog + parked +
-designs), `40_history/` (completed steps + resolved defects), `50_reviews/` (process
+designs), `90_record/` (completed steps + resolved defects), `50_reviews/` (process
 reviews). Authoritative single sources — never duplicate their content elsewhere, link to
 them instead:
 
@@ -99,7 +99,7 @@ Additional rules (rationale: `docs/50_reviews/2026-08-04_development_process_rev
 ## Development Status
 
 Phase 1 (SOL 101/103) complete; SOL 144 static aeroelastic trim + Phase G0 transient
-maneuver loads delivered and release-scoped. Current state: `docs/40_history/` (done),
+maneuver loads delivered and release-scoped. Current state: `docs/90_record/` (done),
 GitHub issues/milestones (open; map in `docs/30_future/00_backlog.md`). Work happens on
 the current `release/X.Y.0` branch, merged to `main` at milestone completion — release
 process and branch model: `docs/10_standard/08_release_process.md`.

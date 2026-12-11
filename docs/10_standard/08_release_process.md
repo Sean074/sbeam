@@ -25,7 +25,7 @@ unversioned build.
 
 **Before 1.0.0** (SemVer §4: `0.y.z` makes no stability promise), a breaking change to the
 f06 layout, the exported CSV / load-BDF schemas, or the BDF/case-control syntax ships in the next **MINOR** release and is listed
-under a **Breaking changes** heading in `CHANGELOG.md`; the `MAJOR` rule above applies from
+under a **Breaking changes** heading in the changelog; the `MAJOR` rule above applies from
 the v1.0.0 interface-stability promise onward (decided 2026-10-02 with #21, D4).
 
 ---
@@ -147,7 +147,7 @@ Commit with message: `Bump version to X.Y.Z`
 ### Step 2 — Update the changelog
 
 ```bash
-.venv/bin/python scripts/build_changelog.py X.Y.Z --changelog CHANGELOG.md
+.venv/bin/python scripts/build_changelog.py X.Y.Z
 ```
 
 writes one dated section from the fragments in `changes/`, grouped by type, above the
@@ -173,7 +173,7 @@ linking it) as the release body, close the milestone, and delete the release bra
 
 ### Step 4 — Archive verification results
 
-Create `docs/verification/vX.Y.Z.md` recording the numerical output of the closed-form
+Create `docs/90_record/verification/vX.Y.Z.md` recording the numerical output of the closed-form
 verification cases run against the release tag (pasting the CI verification-test output is
 sufficient). This provides a permanent regression baseline for future releases.
 
@@ -217,8 +217,8 @@ issue on the release branch *(sloads)*.
 | Artefact | Location | Notes |
 |---|---|---|
 | Source tag | `git tag vX.Y.Z` (or `vX.Y.0-beta.N`) | Permanent point-in-time reference |
-| Changelog entry | `CHANGELOG.md` | Human-readable summary |
-| Verification record | `docs/verification/vX.Y.Z.md` | Numerical regression baseline (full releases only) |
+| Changelog entry | `docs/90_record/CHANGELOG.md` | Human-readable summary |
+| Verification record | `docs/90_record/verification/vX.Y.Z.md` | Numerical regression baseline (full releases only) |
 | GitHub Release | GitHub UI | Links tag + release notes (full releases only) |
 | Closed milestone | GitHub UI | The release's issue-level record |
 

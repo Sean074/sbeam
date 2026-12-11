@@ -7,7 +7,7 @@ only in a built wheel, under ``sbeam_tools/_docs``, at the same relative paths, 
 relative links between pages and figures hold unchanged.
 
 A page is named by its path from the repository root with forward slashes, for example
-``docs/10_standard/02_card_reference.md`` or ``CHANGELOG.md``.
+``docs/10_standard/02_card_reference.md`` or ``docs/90_record/CHANGELOG.md``.
 
 Standard library only, and no import of the rest of the package: ``setup.py`` loads this
 file by path in a build environment that has nothing else installed.
@@ -31,7 +31,8 @@ REPOSITORY_URL = "https://github.com/Sean074/sbeam"
 #: release record needs no edit here.
 SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Getting started", (
-        "docs/20_theory/03_first_analysis_tutorial.md",
+        "docs/60_guide/index.md",
+        "docs/60_guide/01_first_analysis_tutorial.md",
         "docs/20_theory/02_realistic_airplane_sol144.md",
     )),
     ("Guides", (
@@ -57,8 +58,8 @@ SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
         "docs/20_theory/studies/a1_spanwise_spacing.md",
         "docs/20_theory/studies/a2_wing_root_interference.md",
     )),
-    ("Verification records", ("docs/verification/*",)),
-    ("Changes", ("CHANGELOG.md",)),
+    ("Verification records", ("docs/90_record/verification/*",)),
+    ("Changes", ("docs/90_record/CHANGELOG.md",)),
 )
 
 #: Pages of the documented folders that are deliberately not shipped: the two process
@@ -70,10 +71,12 @@ NOT_SHIPPED: tuple[str, ...] = (
 )
 
 #: Folders whose every ``.md`` file must be in SECTIONS or in NOT_SHIPPED (a gate).
-DOCUMENTED_FOLDERS: tuple[str, ...] = ("docs/10_standard", "docs/20_theory", "docs/verification")
+DOCUMENTED_FOLDERS: tuple[str, ...] = (
+    "docs/10_standard", "docs/20_theory", "docs/60_guide", "docs/90_record/verification")
 
-#: Folder of the figures the pages show; every file in it is shipped.
-FIGURES_FOLDER = "docs/figures"
+#: Folders of the figures the pages show, one inside each entry of ``docs/`` that uses
+#: them (process standard P1 §10.1); every file in them is shipped.
+FIGURES_FOLDERS: tuple[str, ...] = ("docs/10_standard/figures", "docs/20_theory/figures")
 
 #: Folder inside the installed package that holds the copy.
 PACKAGED_FOLDER = "_docs"
@@ -109,8 +112,8 @@ def pages(root: Path) -> list[str]:
 
 def figures(root: Path) -> list[str]:
     """Every shipped figure."""
-    return sorted(f"{FIGURES_FOLDER}/{p.name}" for p in (root / FIGURES_FOLDER).iterdir()
-                  if p.is_file())
+    return sorted(f"{folder}/{p.name}" for folder in FIGURES_FOLDERS
+                  for p in (root / folder).iterdir() if p.is_file())
 
 
 def shipped_files(root: Path) -> list[str]:

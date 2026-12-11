@@ -242,7 +242,7 @@ Then eliminate, in this order (MSC's DMAP names in parentheses):
 ### 5.3 What it is *not* (two tempting wrong turns)
 
 Both of these were implemented in sbeam's history, produced plausible-looking numbers,
-and were wrong — they are preserved as warnings (`docs/40_history`, Step AC2):
+and were wrong — they are preserved as warnings (`docs/90_record`, Step AC2):
 
 - **Not** "project the loads with an inertia-relief projector, then do a restrained
   solve". Filtering the load through $I - M\Phi m_r^{-1}\Phi^{\mathsf T}$ and solving as
@@ -356,5 +356,5 @@ Notes for the practitioner:
   Utilizing Restrained Static Aeroelastic Characteristics", J. Aircraft 22(9), 1985 —
   why mean-axis rotations matter when *restrained* coefficients are used in flight EOM.
 - sbeam internals: `docs/20_theory/01_aeroelastics_theory.md` §5.4 (derivation summary),
-  `docs/40_history/00_completed_development.md` Step AC2 (implementation history and the
+  `docs/90_record/00_completed_development.md` Step AC2 (implementation history and the
   two documented wrong turns), `tests/aero/test_ae1_restrained_derivs.py` (gates).

@@ -5,7 +5,7 @@ $ 2-DOF closed form is exact:
 $   f_z = sqrt(2 k cos^2(30) / m) / 2 pi = sqrt(1.5e7/100)/2pi = 61.640444 Hz
 $   f_x = sqrt(2 k sin^2(30) / m) / 2 pi = sqrt(0.5e7/100)/2pi = 35.588127 Hz
 $ Units: SI. E=2.0e11, A=1.0e-4, m = 100 kg
-$ Gate for designs/rod_element_crod.md (#38): G3
+$ Gate for 25_notes/rod_element_crod.md (#38): G3
 $
 SOL 103
 $

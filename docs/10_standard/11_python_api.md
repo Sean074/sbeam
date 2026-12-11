@@ -15,7 +15,8 @@ the examples in §2 and §4, so this page cannot name something that does not ex
 
 - **Public** is exactly the set in §3. These names, their signatures as written there and
   the fields of the result dataclasses are the contract. Changing one is a breaking change:
-  pre-1.0 it is shipped as a MINOR bump under **Breaking changes** in `CHANGELOG.md`
+  pre-1.0 it is shipped as a MINOR bump under **Breaking changes** in the changelog
+  (a `breaking` fragment in `changes/`)
   (`08_release_process.md` §1), after 1.0 as a MAJOR.
 - **Internal** is everything else under `sbeam/`: the assembly layer, the solver stage
   functions, the parser card handlers, the `sol144.py` facade beyond the three names
@@ -56,7 +57,7 @@ f06_text = build_f06_sol101_text(case_control, bulk, result, subcase.subcase_id)
 ```
 
 Run from the repository root it prints the tutorial cantilever's answers
-(`../20_theory/03_first_analysis_tutorial.md`):
+(`../60_guide/01_first_analysis_tutorial.md`):
 
 ```
 tip T3 = -2.000080e-03   root M2 = -1.000e+04   reactions = [     0.      0.   1000.      0. -10000.      0.]
@@ -229,7 +230,7 @@ sweeps load sets. The IDs must exist in the bulk; a missing set raises `ValueErr
 ## 6. Changing this surface
 
 Adding a public name: add its row here, and the gate will import it. Renaming or removing
-one, or changing a listed signature or result field: `CHANGELOG.md` **Breaking changes**,
+one, or changing a listed signature or result field: a `breaking` fragment in `changes/`,
 the version rule in `08_release_process.md` §1, and the gate updated in the same commit.
 Internal reorganisation that leaves §3 true needs none of that, which is the point of
 drawing the line.

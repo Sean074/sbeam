@@ -156,7 +156,7 @@ These are values the fixed recovery must reproduce; the prototype is not committ
 
 **Tests:** the six listed in D2, plus G1–G7.
 
-**Docs:** D5, `CHANGELOG.md` (Breaking changes + Fixed), the `docs/40_history/` resolved
+**Docs:** D5, `CHANGELOG.md` (Breaking changes + Fixed), the `docs/90_record/` resolved
 line (DEF-M18), and `08_release_process.md` §1 (D4).
 
 ## 6. Resolved questions (2026-10-02)

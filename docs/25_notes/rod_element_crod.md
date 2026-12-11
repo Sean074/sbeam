@@ -194,7 +194,7 @@ single rods.
 **Docs:** `02_card_reference.md` (CROD/PROD/CONROD + limitation), `03_static_analysis.md`,
 `04_modal_analysis.md`, `01_beam_model.md`, `00_program_overview.md` (tree, V-suite, Known
 limitations, phase table), `09_conventions.md` §8/§9, `CLAUDE.md` Supported Cards,
-`00_INDEX.md`, `02_parked.md`, `CHANGELOG.md` (Added), `40_history/02_sol101_static.md`
+`00_INDEX.md`, `02_parked.md`, `CHANGELOG.md` (Added), `90_record/02_sol101_static.md`
 (full L-tier step) + `00_completed_development.md`.
 
 ## 8. Resolved questions (2026-10-24)

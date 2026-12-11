@@ -22,7 +22,7 @@ Deeper derivations: `docs/20_theory/01_aeroelastics_theory.md` §2.9.
 - **Basic frame (CID 0):** all internal computation. Freestream along **+x** (x points
   aft/downstream), **z up**, y completes the right-handed triad — so **+y = starboard**
   (`aero/panel.py:134`, theory §1).
-- **Textbook comparison (figure `../figures/sign_conventions_state.svg`):** relative to
+- **Textbook comparison (figure `figures/sign_conventions_state.svg`):** relative to
   standard flight-mechanics body axes (x forward, y right, z down), the basic frame is a
   **180° rotation about y**: y is shared, x and z are both negated. Consequences:
   pitch-plane quantities (α, θ, q, CMY) carry textbook signs; **moments about basic
@@ -112,14 +112,14 @@ Deeper derivations: `docs/20_theory/01_aeroelastics_theory.md` §2.9.
   (`aero/integration.py:365-367`, theory §2 Eq. 10a). Nothing else in the code or decks
   flips this back — read `C_yβ`/`C_nβ`/`C_lβ` from `sol144_derivs.py` with both this and
   the §1 axis reversal in mind.
-- **Rate-label senses** (figure `../figures/maneuver_rates.svg`): positive PITCH =
+- **Rate-label senses** (figure `../20_theory/figures/maneuver_rates.svg`): positive PITCH =
   nose-up q (textbook); positive ROLL = starboard-wing-down (right roll); positive YAW =
   nose-starboard (right yaw). ROLL and YAW are thus right-handed about the **nose (−x)**
   and **down (−z)** directions — the opposite handedness of CMX/CMZ (§1). In code the
   three senses are the axes `ê_PITCH = +ŷ`, `ê_ROLL = −x̂`, `ê_YAW = −ẑ` of
   `_RATE_LABEL_AXIS` (`aero/integration.py`).
 - **Every rate column is one kinematic rule** (#8, DEF-M15 closed 2026-10-24; design note
-  `30_future/designs/lateral_cases_aileron_rudder.md` §2.1): the normalwash of a rigid
+  `25_notes/lateral_cases_aileron_rudder.md` §2.1): the normalwash of a rigid
   rate about the **RCSID origin** `r_ref`, projected on the box normal,
   `D_jx = (2/L_ref)·n̂·(ê × (r_colloc − r_ref))` (`_rate_column`, §8). On a planar wing it
   reduces to the familiar `−(2/c)(x − x_ref)` and `−(2/b)(y − y_ref)`; on a vertical fin
@@ -194,7 +194,7 @@ Deeper derivations: `docs/20_theory/01_aeroelastics_theory.md` §2.9.
   origin, and the hinge moment is the sum over halves. The geometry has one owner,
   `aesurf_hinges` (§8), consumed by `build_djx` and `compute_hinge_moments`. Two single-half
   labels give the identical loading (gate `tests/aero/test_aesurf_pair.py` G6).
-- **Aileron (D1, design note `30_future/designs/lateral_cases_aileron_rudder.md`):** the
+- **Aileron (D1, design note `25_notes/lateral_cases_aileron_rudder.md`):** the
   lift-increasing rule applied **per half**. Authoring: `CID1` = starboard half, `CID2` =
   port half, **both hinge +y pointing outboard** (NASTRAN CID1/CID2 practice; ZAERO
   `AESURFZ … ANTISYM`). Positive `AIL` = starboard TE-down, port TE-up = roll **toward
@@ -272,8 +272,8 @@ it to this table.
 
 ## 9. Internal loads, section cuts and output signs (extraction 2026-08-09)
 
-Figure: `../figures/sign_conventions_internal_loads.svg`; cut geometry:
-`../figures/section_cut.svg`.
+Figure: `figures/sign_conventions_internal_loads.svg`; cut geometry:
+`../20_theory/figures/section_cut.svg`.
 
 - **CBAR force output is the NASTRAN/MSC `FORCES IN BAR ELEMENTS` layout on +x-face
   internal resultants** (`BarForce`, `recover_bar_forces` in `solver/sol101.py`; same
@@ -357,7 +357,7 @@ Figure: `../figures/sign_conventions_internal_loads.svg`; cut geometry:
   built from powered data — the "corrections position", theory
   `02_realistic_airplane_sol144.md` §7.
 - **Thrust and engine torque enter a SOL 144 trim as applied structural loads** (#6,
-  2026-10-24; design note `30_future/designs/thrust_in_trim_applied_load.md`): `FORCE` /
+  2026-10-24; design note `25_notes/thrust_in_trim_applied_load.md`): `FORCE` /
   `MOMENT` cards at the engine-mount grid, selected by `LOAD` in the trim subcase, added to
   the trim RHS beside the aerodynamic and inertial loads (§9 bullet). Which free label
   balances them is decided by the trim card: with `SUPORT 35` the thrust x-component is
@@ -387,10 +387,10 @@ Figure: `../figures/sign_conventions_internal_loads.svg`; cut geometry:
 
 | Figure | Depicts |
 |---|---|
-| `../figures/sign_conventions_state.svg` | Basic frame vs textbook axes; α, SIDES(−β), rate-label senses, control deflection |
-| `../figures/sign_conventions_internal_loads.svg` | CBAR end-B recovery signs; section-cut face and SMT-diagram signs |
-| `../figures/maneuver_rates.svg` | Rate downwash mechanisms (q, p, r) |
-| `../figures/section_cut.svg` | MONSECT cut plane, reference point, component labelling |
+| `figures/sign_conventions_state.svg` | Basic frame vs textbook axes; α, SIDES(−β), rate-label senses, control deflection |
+| `figures/sign_conventions_internal_loads.svg` | CBAR end-B recovery signs; section-cut face and SMT-diagram signs |
+| `../20_theory/figures/maneuver_rates.svg` | Rate downwash mechanisms (q, p, r) |
+| `../20_theory/figures/section_cut.svg` | MONSECT cut plane, reference point, component labelling |
 
 These four figures are the required sign-convention appendix of the future TeX/PDF
 critical-case loads report (backlog item "Loads envelope & critical-case report").

@@ -6,7 +6,7 @@
 **Milestone / target release:** [v0.7.0](https://github.com/Sean074/sbeam/milestone/6) (moved from v0.3.0, 2026-09-05 — v0.3.0's aim is a mature solver)
 **Owner:** Sean O'Meara
 **Last updated:** 2026-09-05
-**Process context:** [`../loads_process.md`](../loads_process.md) — stages 1–2
+**Process context:** [`../loads_process.md`](../30_future/loads_process.md) — stages 1–2
 **Related:** [#1](https://github.com/Sean074/sbeam/issues/1) gust family (done — this note extends its generator);
 [#5](https://github.com/Sean074/sbeam/issues/5) envelope/report; [#35](https://github.com/Sean074/sbeam/issues/35) critic;
 [#36](https://github.com/Sean074/sbeam/issues/36) LRA delivery; [#16](https://github.com/Sean074/sbeam/issues/16) Part 25 dynamic gust
@@ -187,7 +187,7 @@ inherit silently.
 
 ### 4.6 The case index
 
-Schema in [`loads_process.md` §4](../loads_process.md). `meta` carries
+Schema in [`loads_process.md` §4](../30_future/loads_process.md). `meta` carries
 `basis`, `gust_method`, `category`, `units`, `g`, the generator version, and SHA-256 of the
 emitted driver **and each INCLUDE** — editing the bulk model where the structure lives must
 invalidate the index too.

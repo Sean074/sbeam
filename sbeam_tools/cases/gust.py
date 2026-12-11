@@ -1,6 +1,6 @@
 """Quasi-static gust load cases — the Pratt formula (FAR/CS 23.341).
 
-Design note: ``docs/30_future/designs/gust_pratt_23341.md`` (issue #1).
+Design note: ``docs/25_notes/gust_pratt_23341.md`` (issue #1).
 
 The formula, in consistent units::
 

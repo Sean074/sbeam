@@ -1,6 +1,6 @@
 """CBAR pin releases (PA/PB) by static condensation — DEF-M17 / issue #20.
 
-Gates G1, G3, G4, G5 and G6 of ``docs/30_future/designs/cbar_pin_release_condensation.md``.
+Gates G1, G3, G4, G5 and G6 of ``docs/25_notes/cbar_pin_release_condensation.md``.
 G2/G2b (clamped–pinned modal decks) live in ``tests/integration/test_verification.py``
 as V22/V23.
 """

@@ -90,7 +90,7 @@ uv sync --locked --extra dev      # .venv from the committed uv.lock
 
 ## First analysis in ten minutes
 
-New here? [`docs/20_theory/03_first_analysis_tutorial.md`](docs/20_theory/03_first_analysis_tutorial.md)
+New here? [`docs/60_guide/01_first_analysis_tutorial.md`](docs/60_guide/01_first_analysis_tutorial.md)
 takes you from an empty folder to a plotted SOL 101 result: a six-grid cantilever typed
 in by hand, one CLI run, the f06 read block by block against the closed-form deflection
 and stress, then the deflected shape in the viewer and from a ten-line Python script.
@@ -100,7 +100,7 @@ Calling the solver from your own code: [`docs/10_standard/11_python_api.md`](doc
 
 Full documentation lives in [`docs/`](docs/00_INDEX.md), organised into four sections:
 code standard (`10_standard/`), theory & worked examples (`20_theory/`), future development
-(`30_future/`), and historic record (`40_history/`). Start at the
+(`30_future/`), and historic record (`90_record/`). Start at the
 [documentation index](docs/00_INDEX.md).
 
 ## Workflow

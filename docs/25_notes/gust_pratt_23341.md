@@ -486,7 +486,7 @@ here so the D1 decision is auditable rather than invisible.
       decision recorded in §5 with its gate; the DEF-M20 guard noted against the §5 bullet.
 - [ ] `docs/10_standard/00_program_overview.md` — S-GUST/V-GUST rows in the verification tables.
 - [ ] `CLAUDE.md` supported-cards list; `CHANGELOG.md` entry.
-- [ ] Full step-format entry in `docs/40_history/06_sol144_static_aeroelastic.md` + its index;
+- [ ] Full step-format entry in `docs/90_record/06_sol144_static_aeroelastic.md` + its index;
       DEF-M20 recorded as a resolved defect.
 - [ ] One commit with `(#1)` in the subject; `gh issue close 1` and `gh issue close 23`, each
       with the merge SHA.

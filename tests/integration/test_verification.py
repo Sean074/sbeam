@@ -701,7 +701,7 @@ class TestV20CbushGroundedSpring:
 
 # ---------------------------------------------------------------------------
 # V21–V23 — CBAR pin releases by static condensation (DEF-M17 / #20)
-# Design note: docs/30_future/designs/cbar_pin_release_condensation.md (G1, G2, G2b)
+# Design note: docs/25_notes/cbar_pin_release_condensation.md (G1, G2, G2b)
 # ---------------------------------------------------------------------------
 
 A_V21 = 0.1
@@ -763,7 +763,7 @@ class TestV23ClampedPinnedModalN4:
 
 # ---------------------------------------------------------------------------
 # V24–V27 — CROD / PROD / CONROD rod element (#38)
-# Design note: docs/30_future/designs/rod_element_crod.md (G1–G4)
+# Design note: docs/25_notes/rod_element_crod.md (G1–G4)
 # ---------------------------------------------------------------------------
 
 E_ROD, G_ROD, A_ROD, J_ROD, C_ROD, L_ROD = 2.0e11, 8.0e10, 1.0e-4, 2.0e-8, 2.0e-3, 2.0

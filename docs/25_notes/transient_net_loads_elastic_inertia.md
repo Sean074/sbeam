@@ -4,7 +4,7 @@
 [v0.3.0](https://github.com/Sean074/sbeam/milestone/1). Tier **M** — behaviour change to
 an existing capability, no new card, no new physics. Closes the question deferred as O1 in
 [`monsect_transient_section_cuts.md`](monsect_transient_section_cuts.md) §9 and the Step 68
-follow-on in `docs/40_history/07_maneuver_transient.md`.
+follow-on in `docs/90_record/07_maneuver_transient.md`.
 
 ---
 
@@ -138,7 +138,7 @@ equals the static Step 53 `net_loads` to 1e-8 (elastic and damping terms zero).
   full applied load), the Step 68 "extra load column" subsection, the "Not covered" bullet
   removed, G1 added to the validation table; `monsect_transient_section_cuts.md` §9 O1
   marked resolved with a pointer here; `CHANGELOG.md`; one-line resolved entry plus the
-  G1c figure in `docs/40_history/07_maneuver_transient.md`; #3 closed with the sha.
+  G1c figure in `docs/90_record/07_maneuver_transient.md`; #3 closed with the sha.
 
 ## 7. Acceptance
 

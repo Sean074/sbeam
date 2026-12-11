@@ -29,7 +29,7 @@ parsing and the full SOL 144 solve with `Q_ax·δ_x`).
 
 > **`LOAD` applies to both paths.** `run_aeroelastic_static` combines a `LOAD` set with
 > the aero load as above, and since #6 (2026-10-24; design note
-> `30_future/designs/thrust_in_trim_applied_load.md`) so does the **trim**: the subcase's
+> `25_notes/thrust_in_trim_applied_load.md`) so does the **trim**: the subcase's
 > `LOAD` set enters the trim RHS beside the aerodynamic and inertial loads, un-scaled by
 > `q`, and flows into `net_loads`, the closure, the monitor/section `applied` column and
 > the `maneuver_loads.bdf` export. `GRAV` is refused in a trim `LOAD` set (gravity enters
@@ -761,7 +761,7 @@ consumes the basis and, since Step 63, the h-set GAF operators (`Q_hh`/`Q_hc`/`B
   `V = √(2q/ρ)` the rate terms need (a `RHOREF` pseudo-label on TRIM until #87). Example:
   `MANTRIM, 1, 1, 2.3769-3` and `MANVR, 1, 1, 1, 1, 1, 12, 900, 0.02`.
 - **What is built:** `build_rigid_modes` (the single owner of the geometric rigid-body basis —
-  `designs/rbmref_card.md` reuses it), `build_maneuver_basis → ManeuverBasis` (`Φ`, `M_hh`, `K_hh`,
+  `25_notes/rbmref_card.md` reuses it), `build_maneuver_basis → ManeuverBasis` (`Φ`, `M_hh`, `K_hh`,
   `M_rr`, elastic frequencies, the rigid→trim-label map, diagnostics), and
   `build_hset_gafs → HsetGafs` (`Q_hh` via `coupling.build_gaf`, `Q_hx`/`Q_hc`, the rigid-rate
   `B_hh`, `f_h0`, `C_hh`). All aerodynamic operators are dynamic-pressure free.
@@ -1086,7 +1086,7 @@ collection filtered by a plane test and the moment reference moved onto the plan
 no re-splining, no re-reduction. It consumes the `box_forces` / `grid_loads` /
 `inertial_loads` / recovered-reaction arrays `run_sol144_trim` has already built.
 
-![Section-cut geometry and component labelling](../figures/section_cut.svg)
+![Section-cut geometry and component labelling](../20_theory/figures/section_cut.svg)
 
 ### Card
 
@@ -1405,7 +1405,7 @@ FAR/CS 23.341 gust load factors delivered as ordinary balanced-maneuver trims. N
 DLM, no unsteady aerodynamics: the regulation collapses the airplane's response to a
 1-cosine gust into a closed-form alleviation factor and applies the result as an
 incremental load factor — exactly the input the Step-53 balanced-maneuver path
-already takes. Design note: `docs/30_future/designs/gust_pratt_23341.md`.
+already takes. Design note: `docs/25_notes/gust_pratt_23341.md`.
 
 ### The split: script owns the units, solver owns the trim
 

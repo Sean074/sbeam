@@ -1,6 +1,6 @@
 """Gust load-factor case card (FAR/CS 23.341).
 
-Design note: ``docs/30_future/designs/gust_pratt_23341.md`` (issue #1).
+Design note: ``docs/25_notes/gust_pratt_23341.md`` (issue #1).
 
 ``GUSTLF`` is a **provenance card**.  Only ``trimid``, ``n`` and ``g`` affect the
 solution — the referenced TRIM supplies the flight condition and every prescribed

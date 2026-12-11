@@ -3,7 +3,7 @@
 Assembly, GPWG and force recovery used to iterate ``bulk.cbars`` directly. This
 module is the single place that knows how each two-node line element builds its
 released local stiffness, its transform, its mass and its section data
-(``docs/30_future/designs/rod_element_crod.md`` D1–D4):
+(``docs/25_notes/rod_element_crod.md`` D1–D4):
 
 - :func:`iter_line_elements` yields every CBAR, CROD and CONROD (in that order,
   each in deck order), so a loop written against it picks up every type.

@@ -401,4 +401,4 @@ Shipping Phase 1 first lets the user community exercise the card UX and provides
 - All V1–V23 pass unchanged.
 - The Phase 1 `TYPE=HINGE` continues to behave bit-identically (rigid-rotating-set path preserved).
 - A `sample/sample_amode_aileron_elastic.bdf` demonstrates the elastic case with an internal aileron-bending mode visible in the output.
-- `docs/30_future/designs/amode_card.md` (this document) updated to reflect any Phase 2 design changes from this proposal.
+- `docs/25_notes/amode_card.md` (this document) updated to reflect any Phase 2 design changes from this proposal.

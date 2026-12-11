@@ -263,7 +263,7 @@ DOF 5 `−(1/V)·n_z·Δx` on a planar wing (as today), DOFs 2/4/6 the negatives
 **#8 (Tier M):** `aero/integration.py` (`build_djx` ref point + `_rate_column`,
 `rigid_rate_scales`, `build_dj_rigidrate` docstring); tests G1–G5; charter §5/§8; `05c`
 Step 52 D_jx bullet + lateral-derivative section; `05a:373-375`; theory Eq. 26–28;
-CHANGELOG **Fixed**; `40_history/06` one-liner; #24 item 4 ticked.
+CHANGELOG **Fixed**; `90_record/06` one-liner; #24 item 4 ticked.
 
 **#9 (Tier M):** `aero/integration.py` (`aesurf_hinges`, control branch);
 `solver/sol144_derivs.py::compute_hinge_moments`; `parser/bdf_reader.py` cross-checks;
@@ -278,7 +278,7 @@ captions; tests G6–G9; `02_card_reference.md` AESURF; `05c:243`; charter §6/�
 with SUPORT DOFs, §6 aileron/rudder entries; `05c` recipes + new "Lateral trim cases"
 subsection; `00_program_overview.md` VAL2 row, V-LAT2, Known-limitations; `02_card_reference.md`
 SUPORT/TRIM examples; `06_viewer.md`; `00_INDEX.md` designs row; `00_backlog.md:56-63`;
-CHANGELOG **Added** + **Changed**; `40_history/06` **full step format** +
+CHANGELOG **Added** + **Changed**; `90_record/06` **full step format** +
 `00_completed_development.md` index row.
 
 ---

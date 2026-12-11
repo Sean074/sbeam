@@ -68,7 +68,7 @@ changes the local incidence, which changes the aerodynamic load — a closed fee
 (Figure 1). When the elastic restoring stiffness can no longer balance the aerodynamic
 stiffening of that loop, the structure **diverges**.
 
-![Static aeroelastic feedback loop](../figures/aeroelastic_feedback.svg)
+![Static aeroelastic feedback loop](figures/aeroelastic_feedback.svg)
 
 *Figure 1 — The static aeroelastic feedback. Elastic deflection $u_a$ is splined to an aero
 downwash $w$; the aerodynamics return a pressure $c_p$ and box loads, which are splined back
@@ -151,7 +151,7 @@ not arbitrary — for a flat plate it makes the discrete vortex reproduce the ex
 the exact zero-lift condition (the classic "1/4–3/4 rule"); getting it wrong is the
 archetypal silent VLM error.
 
-![VLM horseshoe vortex on a box](../figures/vlm_horseshoe_box.svg)
+![VLM horseshoe vortex on a box](figures/vlm_horseshoe_box.svg)
 
 *Figure 2 — One aero box: bound vortex $\Gamma_k$ at the ¼-chord, trailing legs to downstream
 infinity, and the collocation point at the ¾-chord where flow tangency (Equation 4) is imposed.
@@ -835,7 +835,7 @@ The structural and aerodynamic meshes are independent: structural grids sit on t
 aero boxes tile the planform. A **spline** interpolates between them. Two transfers are needed
 and they must be **energy-consistent** with each other.
 
-![Structure–aero spline coupling](../figures/spline_coupling.svg)
+![Structure–aero spline coupling](figures/spline_coupling.svg)
 
 *Figure 3 — The spline maps structural grid motion down to aero box deflection/slope through
 $G_{kg}$, and maps aero box forces back up to structural grid loads through $G_{kg}^{\mathsf T}$.
@@ -1085,7 +1085,7 @@ with the elastic solve restricted to modes **mass-orthogonal to the rigid modes*
 ($\phi_e^{\mathsf T}M\phi_r=0$ kills the inertia-relief load in the derivative operator) and the
 rigid modes only *projecting* the force. Neither a load-projector on a restrained solve nor a
 converged free-free solve $\;(K-P\,qQ)^{-1}$ is the printed quantity — both were tried and
-reverted (see `docs/40_history`, Step AC2). Ordering: unrestrained > restrained > rigid for
+reverted (see `docs/90_record`, Step AC2). Ordering: unrestrained > restrained > rigid for
 $C_{Z_\alpha}$ (the free vehicle washes *in*). Validation: all six longitudinal columns and the
 $w_g$ intercepts match MSC Table 7-1 within 1% at $q=40$; the $q=1200$ comparison is gated by the
 upstream high-q flexible-coupling fidelity item (backlog AC7/AE14), not by this operator.
@@ -1130,7 +1130,7 @@ real-positive eigenvalues, taken in ascending $q$. This is the `DIVERG`-card swe
 divergence mode shape, expanded back to the g-set. Like MSC, the solver reports dynamic
 pressures only (QRG 2024.1 p.1603, remark 2); the speed is worked out from them as in §5.5.1.
 
-![Divergence amplification](../figures/divergence.svg)
+![Divergence amplification](figures/divergence.svg)
 
 *Figure 4 — Elastic twist amplification $1/(1-q/q_\text{div})$ versus dynamic pressure. The
 deformation is finite and small at low $q$ and grows without bound as $q\to q_\text{div}$ — the
@@ -1274,7 +1274,7 @@ solve, so the correction is cheap). Equivalently, $\Phi$ is augmented with **res
 CBAR loads are then recovered from the corrected $u_a$. **Mode-acceleration recovery is
 required, not optional**, for static aeroelastic loads.
 
-![Modal load-recovery convergence](../figures/modal_recovery.svg)
+![Modal load-recovery convergence](figures/modal_recovery.svg)
 
 *Figure 5 — Recovered-load error versus number of retained modes. Mode-displacement recovery
 converges slowly; mode-acceleration recovery converges with very few modes — the demonstration
@@ -1428,7 +1428,7 @@ real airplane the profile contribution is of comparable size, so this under-pred
 derivative — the non-conservative direction. Supply it through the correction cards, or treat the
 computed $C_{n_r}$ as a lower bound.
 
-![Rigid-body rates as a local incidence field](../figures/maneuver_rates.svg)
+![Rigid-body rates as a local incidence field](figures/maneuver_rates.svg)
 
 *Figure 6 — Rigid-body rates resolved into a local incidence/velocity field. Pitch rate gives a
 streamwise-linear $\Delta\alpha$ (a), roll rate an antisymmetric spanwise $\Delta\alpha$ (b),
@@ -1475,7 +1475,7 @@ subcase `LOAD` set (`FORCE`/`MOMENT`), un-scaled by $q$, reduced through the sam
 partition as the aero baseline; which free label balances it follows from the trim card — a
 free `URDD1` turns thrust into a surge acceleration whose inertia relief acts at the CG, so the
 pitch balance sees the thrust moment about the CG; with surge SPC'd it sees the moment about
-the support point. Design note `30_future/designs/thrust_in_trim_applied_load.md`; gates
+the support point. Design note `25_notes/thrust_in_trim_applied_load.md`; gates
 `tests/aero/test_thrust_trim.py`.
 
 *Implemented (Phase G0 increment 1, `solver/maneuver_qs.py`):* the **transient** counterpart
@@ -1521,7 +1521,7 @@ cut plane at station $s$, and $f_g$, $m_g$ are the **net** (aerodynamic + inerti
 loads of §7.3 at grid $g$. No new mechanics enters: Equation (30a) is a re-summation of the
 same load field, so its correctness is inherited from the trim.
 
-![Section-cut geometry and component labelling](../figures/section_cut.svg)
+![Section-cut geometry and component labelling](figures/section_cut.svg)
 
 *Figure 7 — (A) The cut. Stations are measured along the axis $\hat a$ of a chosen coordinate
 system; the cut plane at station $s$ has normal $\hat n$ (equal to $\hat a$ unless overridden),
@@ -1742,7 +1742,7 @@ Three properties follow, all of them tested:
    $\dot\xi\, c_{\text{ref}}/2V = \mathrm{PITCH}$ and $\xi = \mathrm{ANGLEA}$. The rigid trim
    labels therefore become *outputs* of the transient solve rather than inputs.
 
-(This is the same object as the `B_target` of `docs/30_future/designs/rbmref_card.md`; Step 61
+(This is the same object as the `B_target` of `docs/25_notes/rbmref_card.md`; Step 61
 owns the single builder.)
 
 **Mean axis.** The elastic modes are explicitly mass-orthogonalised against the rigid columns,

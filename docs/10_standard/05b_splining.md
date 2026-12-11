@@ -131,7 +131,7 @@ raises a `ValueError` naming the likely cause. Box-range/extrapolation warnings 
 
 **History:** the AE4/AE6 fixes and the AE12 DTOR/DTHZ warnings applied to the retired
 Hermite implementation; the DTOR warning is gone (DTOR is used now) and the old "DTHZ"
-field is DTHY per the MSC card. See `docs/40_history/00_completed_development.md`
+field is DTHY per the MSC card. See `docs/90_record/00_completed_development.md`
 (Steps AC4, AC7).
 
 **NASTRAN box ID convention** (must match `panel.py` row-major ordering):
@@ -356,7 +356,7 @@ row-scaled by `2/chord_box_j` in `build_aero_model` immediately after the Prandt
 step, so `ajj_inv_corr @ w` returns ΔCp (not Γ) and `skj`'s `F = area·n̂·Cp` is
 unit-consistent.  `total_cl/cm` in `run_sol144_trim` and `_compute_restrained_derivs` no
 longer divide by `q`.  Verification: CZα = 5.071 via skj path (target: `solve_rigid_cl`
-CLα = 5.0709 ✓); `total_cl` at SC1 trim = −1.001 ✓.  See `docs/40_history/00_completed_development.md`.
+CLα = 5.0709 ✓); `total_cl` at SC1 trim = −1.001 ✓.  See `docs/90_record/00_completed_development.md`.
 
 **Requirements:**
 - `aero_model.g_load` must not be `None` — call `build_aero_model` with a `grid_index`

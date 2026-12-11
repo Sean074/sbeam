@@ -28,7 +28,7 @@ rigid-body vectors about the SUPORT reference point are deterministic and give:
     geometric primitive (``assembly.rigid_body.build_rigid_vectors_g``) and the
     same consistent mass matrix.
 
-This is the same mathematical object as ``designs/rbmref_card.md``'s
+This is the same mathematical object as ``25_notes/rbmref_card.md``'s
 ``B_target``; ``build_rigid_modes`` here is its single owner.
 
 Mean axis
@@ -317,7 +317,7 @@ def build_rigid_modes(
     """Geometric rigid-body vectors about ``ref_pos``, restricted to the a-set.
 
     THE single a-set rigid-basis builder (Step 61 owns it;
-    ``designs/rbmref_card.md`` reuses it rather than deriving its own
+    ``25_notes/rbmref_card.md`` reuses it rather than deriving its own
     ``B_target``).  The g-set geometry itself comes from
     ``assembly.rigid_body.build_rigid_vectors_g``, which
     ``sol144.build_inertial_cols`` also uses so that ``M_ax`` and ``Phi_r``
@@ -439,7 +439,7 @@ def build_maneuver_basis(
     """Build the free-free basis Phi = [Phi_r | Phi_e] from the baseline mass case.
 
     ``solve_modes`` is called **exactly once** here (the basis-consistency rule of
-    ``designs/matrix_gaf_export.md`` 4.3); the resulting object is what the GAF
+    ``25_notes/matrix_gaf_export.md`` 4.3); the resulting object is what the GAF
     and mass-case loops consume, so nothing downstream can reach the eigensolver
     and drift the basis.
 

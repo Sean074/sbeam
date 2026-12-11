@@ -5,7 +5,7 @@ design rationale; §4.4 and §5.2 were corrected during implementation (see §4.
 remaining sections describe what shipped.  The user-facing reference is
 `docs/10_standard/02_card_reference.md` (`MONSECT`) and
 `docs/10_standard/05c_sol144_maneuver.md` §"Section-Cut Running Loads"; the step record is
-`docs/40_history/06_sol144_static_aeroelastic.md`.
+`docs/90_record/06_sol144_static_aeroelastic.md`.
 **Backlog item:** P8 (Tier 1, ~2–3 d) — closed; transient follow-on is P8b.
 **Target release:** `0.3.0`.
 **Owner:** Sean O'Meara
@@ -110,8 +110,8 @@ model on every run and cannot go stale.
 ### 2.2 Out of scope (follow-ons, to be recorded in the backlog as P8b)
 
 - **Transient (`MANVR`) section cuts.** ✅ **DELIVERED 2026-08-02 as Step 68** — see
-  `designs/monsect_transient_section_cuts.md` and
-  `docs/40_history/07_maneuver_transient.md`. Note this section's premise was only half
+  `25_notes/monsect_transient_section_cuts.md` and
+  `docs/90_record/07_maneuver_transient.md`. Note this section's premise was only half
   right: the *integration* was reusable verbatim, but its *inputs* were not. A transient
   free body carries an elastic d'Alembert load `−M·ü_e` that no result object held, and
   that no global closure gate could have caught (mean-axis orthogonality gives it zero
@@ -523,7 +523,7 @@ post-processing tail of `run_sol144`.
 - `docs/30_future/00_backlog.md` — the P8 row, the P8 summary line and the
   "Monitor points Phase 2 (P8)" section **removed**; a new P8b item added for transient
   section cuts (§2.2).
-- `docs/40_history/06_sol144_static_aeroelastic.md` — full step entry (Objective,
+- `docs/90_record/06_sol144_static_aeroelastic.md` — full step entry (Objective,
   Deliverables, Test/Acceptance, key decisions); contents list in
-  `docs/40_history/00_completed_development.md` updated.
+  `docs/90_record/00_completed_development.md` updated.
 - `CHANGELOG.md` `[Unreleased]` lists `MONSECT` under `### Added`.

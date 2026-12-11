@@ -649,7 +649,7 @@ Effect 4 is not aerodynamic, so it does not belong on any correction card. Since
 subcase, and the trim balances it beside the aerodynamic and inertial loads.** The load is
 body-fixed and un-scaled by `q`, so it scales with thrust, as it should; it flows into the net
 loads, the closure, the monitor and section-cut `applied` column and `maneuver_loads.bdf`.
-Design note `30_future/designs/thrust_in_trim_applied_load.md`; the mechanics in
+Design note `25_notes/thrust_in_trim_applied_load.md`; the mechanics in
 `05c_sol144_maneuver.md` "Applied structural load in a trim".
 
 Three things to get right, because they are the ones that look plausible when wrong:

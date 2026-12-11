@@ -187,7 +187,7 @@ and `local_mass`, with sequential condensation as in D1/D3. It produced every nu
 - `02_card_reference.md:307-309`.
 - `04_modal_analysis.md`: one line on the mass treatment.
 - `CHANGELOG.md` (Fixed).
-- `docs/40_history/` resolved-defects line (DEF-M17).
+- `docs/90_record/` resolved-defects line (DEF-M17).
 
 ## 8. Resolved questions (2026-10-02)
 

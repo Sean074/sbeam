@@ -149,7 +149,7 @@ Per spline, in the CID frame (ŝ = axis, ĉ = chord, ẑ = deflection):
 
 ## 6. References
 
-- AC7/AE14 close-out — `docs/40_history/00_completed_development.md` Step AC7
+- AC7/AE14 close-out — `docs/90_record/00_completed_development.md` Step AC7
   (Hermite-vs-beam-spline diagnostics, the twist-gradient defect, the retired
   implementation's formulation; the old code is in git history pre-2026-07-05).
 - MSC Aeroelastic Analysis User's Guide, Eqs. 2-48…2-63 (the SPLINE2 formulation this

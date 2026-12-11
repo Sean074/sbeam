@@ -172,7 +172,8 @@ sbeam/
 
 **User documentation in the wheel (#128).** `sbeam_tools/common/user_docs.py` lists the
 pages a user needs: the guides of `10_standard/` except the two process guides (`07`, `08`),
-all of `20_theory/`, the figures, the verification records and `CHANGELOG.md`. The backlog,
+all of `20_theory/`, the figures, the verification records and the changelog
+(`docs/90_record/CHANGELOG.md`). The backlog,
 history and review folders are not listed. `setup.py` copies the listed files into a built
 wheel under `sbeam_tools/_docs`, at their repository paths, so relative links hold; nothing
 under `docs/` moves and no copy is committed. A source checkout or an editable install has no

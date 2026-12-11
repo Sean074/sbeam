@@ -1,6 +1,6 @@
 """V-LAT2 — lateral trim cases on `sample/validation/val_lateral_aileron_rudder.bdf` (#10, G10–G12).
 
-Design note ``docs/30_future/designs/lateral_cases_aileron_rudder.md`` §2.3–2.4, §5.
+Design note ``docs/25_notes/lateral_cases_aileron_rudder.md`` §2.3–2.4, §5.
 The deck is the AR 8 rectangular wing + a vertical fin on a stiff spine, with an
 aileron PAIR (one AESURF, CID1 starboard / CID2 port, both +y outboard) and a rudder
 (hinge +y DOWN so positive = TE-port = lift-increasing on the +y fin normal), SUPORT 46,

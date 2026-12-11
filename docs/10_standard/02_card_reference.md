@@ -686,7 +686,7 @@ CBAR, 5, 1, 5, 6, 0.0, 1.0, 0.0
 
 Two-node rod element: axial stiffness `EA/L` and torsional stiffness `GJ/L` along the
 element axis GA→GB, no bending or shear (#38; design note
-`30_future/designs/rod_element_crod.md`). The consumer is pin-ended struts such as
+`25_notes/rod_element_crod.md`). The consumer is pin-ended struts such as
 engine-pylon braces, which were previously modelled as `CBAR` with `PA=PB=56`.
 
 **Format:**
@@ -3032,7 +3032,7 @@ Sweeps the MONPNT1 integrand over a list of cut planes, producing the
 per-station `{shear, bending, torque}` table a stress group sizes a surface from.
 Where a structural `MONPNT1` gives **one** resultant, a `MONSECT` gives **one per station**.
 
-![Section-cut geometry and component labelling](../figures/section_cut.svg)
+![Section-cut geometry and component labelling](../20_theory/figures/section_cut.svg)
 
 **Format:**
 ```

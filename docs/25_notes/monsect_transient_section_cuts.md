@@ -1,7 +1,7 @@
 # MONSECT on Transient Maneuvers — Design (P8b / Step 68)
 
 > **STATUS: BUILT 2026-08-02.** The step record with as-built detail and measured results
-> is `docs/40_history/07_maneuver_transient.md` (Step 68); the user-facing reference is
+> is `docs/90_record/07_maneuver_transient.md` (Step 68); the user-facing reference is
 > `docs/10_standard/05c_sol144_maneuver.md`. This document is kept as the design rationale.
 > **Deviations from the design as written**, recorded rather than edited away:
 >
@@ -22,7 +22,7 @@
 > * Effort ran ~3 d as re-estimated in §8, against the backlog's ~2 d.
 
 **Backlog item:** P8b (Tier 1) — the transient (`MANVR`) follow-on to Monitor Phase 2.
-**Predecessor design:** `designs/monsect_section_cuts.md` (P8, closed 2026-08-02, static only)
+**Predecessor design:** `25_notes/monsect_section_cuts.md` (P8, closed 2026-08-02, static only)
 — §2.2 of that document records this work as its declared out-of-scope follow-on.
 **Step number:** **68** (64–66 used; 67 is reserved by the backlog for the Tier 4 yaw-rate
 wing term).
@@ -131,7 +131,7 @@ fails today on any sample with meaningful elastic acceleration and passes after.
 
 ## 3. Semantics
 
-Everything in `designs/monsect_section_cuts.md` §4 stands unchanged and is not restated:
+Everything in `25_notes/monsect_section_cuts.md` §4 stands unchanged and is not restated:
 the strictly-`s > station` inboard convention, the reference point on the cut plane, the
 `N/V*/Mt/M*` component labelling from the station axis, and — emphatically — **no
 symmetry parity, ever**. A transient cut is the same free body at a different instant.
@@ -456,10 +456,10 @@ Per `CLAUDE.md`, all three of these happen in the same session as the code:
 1. **`docs/30_future/00_backlog.md`** — **remove** the P8b row from the ranked table and
    **remove** the "Section cuts on transient maneuvers (P8b)" section. Add the P8c row
    (`MONPNT1/3` on transient) if it is wanted as a follow-on.
-2. **`docs/40_history/07_maneuver_transient.md`** — add **Step 68** in the full step format
+2. **`docs/90_record/07_maneuver_transient.md`** — add **Step 68** in the full step format
    (Objective / Deliverables / Test & Acceptance / key decisions), including the V-TSEC3
    before-and-after result. Update the contents cell for `07_maneuver_transient.md` in
-   `docs/40_history/00_completed_development.md`.
+   `docs/90_record/00_completed_development.md`.
 3. **`CHANGELOG.md`** — `[Unreleased]` entry.
 
 Standard-guide updates (also mandatory):
@@ -471,7 +471,7 @@ Standard-guide updates (also mandatory):
 - `docs/10_standard/06_viewer.md` — the transient section-cut panel.
 - `docs/20_theory/01_aeroelastics_theory.md` §7.3a — extend the section-cut derivation with
   the transient free body (the `M·ü_e` term and why the global closure cannot see it).
-- `designs/monsect_section_cuts.md` §2.2 — mark the transient bullet delivered, pointing here.
+- `25_notes/monsect_section_cuts.md` §2.2 — mark the transient bullet delivered, pointing here.
 - `CLAUDE.md` — the "SOL 144 transient maneuver loads" bullet gains the two new exports.
 
 ---
@@ -559,5 +559,5 @@ it is the integrand's *inputs* that are incomplete on a transient sample.
 7. V-TSEC9 passes: every existing static `MONSECT` result is bit-identical and the
    on-plane warning still fires once per run.
 8. V-TSEC10 passes: < 10 % wall-clock overhead on the flagship deck.
-9. Backlog row removed, Step 68 recorded in `40_history/07_maneuver_transient.md`,
+9. Backlog row removed, Step 68 recorded in `90_record/07_maneuver_transient.md`,
    `CHANGELOG.md` updated, and the six standard/theory docs in §7 updated.

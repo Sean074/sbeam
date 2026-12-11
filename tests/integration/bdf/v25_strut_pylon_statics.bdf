@@ -4,7 +4,7 @@ $ SPC'd (rod-only grid). Load Px = 500, Pz = -1000 at the apex.
 $ Joint equilibrium (tension +):  N1 (CROD 1, grid 1 -> 3) = 750*sqrt(2) = 1060.660172
 $                                 N2 (CONROD 2, grid 2 -> 3) = 250*sqrt(2) = 353.553391
 $ Units: SI. E=2.0e11, G=8.0e10, A=1.0e-4, J=2.0e-8
-$ Gate for designs/rod_element_crod.md (#38): G2
+$ Gate for 25_notes/rod_element_crod.md (#38): G2
 $
 SOL 101
 $

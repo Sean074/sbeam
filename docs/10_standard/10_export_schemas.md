@@ -243,7 +243,8 @@ the manual Flaps `import` is the check.
 
 1. Edit the header constant in `load_export.py` and the matching table here in the same
    commit; `tests/results/test_export_schema.py` fails until both agree.
-2. Record the change under **Breaking changes** in `CHANGELOG.md` (pre-1.0: ships in the
+2. Record the change in a `breaking` fragment (`changes/<slug>.breaking.md`), which the
+   release cut puts under **Breaking changes** in the changelog (pre-1.0: ships in the
    next MINOR; from 1.0.0: MAJOR — `08_release_process.md` §1).
 3. Adding a column at the **end** of a file is still a schema change (consumers that
    assert the exact header break) and is recorded the same way.

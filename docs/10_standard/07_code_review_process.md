@@ -65,7 +65,7 @@ Complete before reading a single line of diff:
 - [ ] Read the relevant `docs/` file for every module touched (see table in CLAUDE.md).
 - [ ] Confirm the diff includes documentation updates (`docs/`) if code changed. Flag immediately if absent.
 - [ ] Check the open GitHub issues — does this change close a known issue, or introduce a pattern already flagged there?
-- [ ] Confirm `docs/40_history/00_completed_development.md` was updated if a step is marked complete.
+- [ ] Confirm `docs/90_record/00_completed_development.md` was updated if a step is marked complete.
 - [ ] Confirm tests exist for new or changed functions in `assembly/`, `solver/`, or `parser/`.
 - [ ] Identify any function whose signature or return shape changed in `assembly/` or `solver/` — these are high-blast-radius changes.
 
@@ -85,12 +85,12 @@ Check:
 - `docs/10_standard/04_modal_analysis.md` — any change to SOL 103 mass assembly, eigensolver call, or mode normalisation must be reflected.
 - `docs/10_standard/06_viewer.md` — any UI control added, removed, or renamed must be reflected.
 - `docs/20_theory/00_beam_methods.md` — algorithm derivations must stay consistent with implemented formulations.
-- `docs/40_history/00_completed_development.md` — updated if a development step is completed.
+- `docs/90_record/00_completed_development.md` — updated if a development step is completed.
 - The GitHub issue — explicitly closed if a bug is resolved or a step is closed
   (`08_release_process.md` §2a).
 
 The required documentation depth follows the S/M/L closure tier in CLAUDE.md — a Tier-S
-change needs only the changelog + backlog + one-line history entry, not a full doc sweep.
+change needs only its fragment in `changes/`, not a full doc sweep.
 **Raise as MAJOR** (blocking) if the closure tier was not completed. Documentation drift
 blocks approval but is not the same severity class as wrong results.
 
@@ -300,7 +300,7 @@ A PR may be approved **only** when:
 - [ ] `pytest tests/ -v` passes with no failures.
 - [ ] All four closed-form verification cases pass (cantilever static, simply-supported static, cantilever frequency, free-free modes).
 - [ ] The closure tier (CLAUDE.md S/M/L table) is complete for every item the change closes.
-- [ ] `docs/30_future/00_backlog.md` and `docs/40_history/` are consistent with the step status.
+- [ ] `docs/30_future/00_backlog.md` and `docs/90_record/` are consistent with the step status.
 
 ---
 
@@ -314,7 +314,7 @@ A PR may be approved **only** when:
 | `docs/10_standard/04_modal_analysis.md` | SOL 103 eigensolver and mode shape output |
 | `docs/10_standard/06_viewer.md` | Streamlit viewer architecture |
 | `docs/20_theory/00_beam_methods.md` | Euler-Bernoulli stiffness and mass matrix derivations |
-| `docs/40_history/00_completed_development.md` | Record of completed steps and key decisions |
+| `docs/90_record/00_completed_development.md` | Record of completed steps and key decisions |
 | GitHub issues (map: `docs/30_future/00_backlog.md`) | Open bugs and backlog |
 | `CLAUDE.md` | Project conventions and documentation requirement |
 | NASA-CR-145949 | Beam element formulation reference |

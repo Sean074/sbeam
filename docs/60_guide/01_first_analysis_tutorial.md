@@ -294,7 +294,7 @@ it are public, is in `../10_standard/11_python_api.md`.
   identically in Y and Z: `../10_standard/04_modal_analysis.md`.
 - **A real aeroplane.** The Cessna 210 flagship deck family takes the same format through
   static aeroelastic trim, monitor loads and transient maneuvers:
-  `02_realistic_airplane_sol144.md`.
+  `../20_theory/02_realistic_airplane_sol144.md`.
 - **Every card, every field:** `../10_standard/02_card_reference.md`.
 - **Signs, axes and frames,** the reference you will want open beside any result:
   `../10_standard/09_conventions.md`.

@@ -21,7 +21,7 @@ class Crod:
     """Rod element: axial ``EA/L`` and torsion ``GJ/L`` along GA→GB, no bending.
 
     No orientation vector: the element frame's ``e_y``/``e_z`` are irrelevant to a rod
-    (``designs/rod_element_crod.md`` D2). Section data comes from the PROD.
+    (``25_notes/rod_element_crod.md`` D2). Section data comes from the PROD.
     """
     eid: int
     pid: int

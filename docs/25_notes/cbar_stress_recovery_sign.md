@@ -186,7 +186,7 @@ The closed-form column is the G1 expectation.
 - `tests/solver/test_sol101_recovery.py`: G1–G4.
 - An HA144A G6 check in `tests/aero/`.
 
-**Docs:** per D5, plus `CHANGELOG.md` (Fixed) and the `docs/40_history/` resolved-defects line
+**Docs:** per D5, plus `CHANGELOG.md` (Fixed) and the `docs/90_record/` resolved-defects line
 (DEF-M21). #21's body gains the D3 layout question.
 
 ## 8. Resolved questions (2026-10-02)

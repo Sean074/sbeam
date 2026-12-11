@@ -3,7 +3,7 @@ $ 20 CBAR elements, L=10.0 m, both grid ends clamped, last element PB=56
 $ (both bending rotations released at end B → clamped–pinned in both planes)
 $ Closed form: f1 = (3.92660^2 / 2pi) sqrt(EI / (rho A L^4)) = 11.30667 Hz (double root)
 $ Units: SI (m, N, kg, Pa). E=2.0e11, A=0.1, I1=I2=8.333e-4, rho=7850
-$ Gate for designs/cbar_pin_release_condensation.md (DEF-M17 / #20): G2
+$ Gate for 25_notes/cbar_pin_release_condensation.md (DEF-M17 / #20): G2
 $
 SOL 103
 $

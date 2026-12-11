@@ -1,6 +1,6 @@
 """V-THR — applied structural load in the SOL 144 trim RHS (#6, gates G1–G7, G10).
 
-Design note ``docs/30_future/designs/thrust_in_trim_applied_load.md``.  The deck
+Design note ``docs/25_notes/thrust_in_trim_applied_load.md``.  The deck
 ``sample/validation/val_thrust_trim.bdf`` is the AR 8 wing + a horizontal tail with an elevator on a
 stiff spine, an engine grid 0.5 below the nose on an RBAR pylon, ``SUPORT 135`` (surge,
 plunge, pitch free) and one trim card shared by three subcases: no load, thrust through a

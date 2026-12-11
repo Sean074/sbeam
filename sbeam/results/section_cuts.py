@@ -9,7 +9,7 @@ the arrays ``run_sol144`` has already built (``box_forces``, ``grid_loads``,
 ``inertial_loads`` and the recovered reactions); nothing is re-solved.
 
 Two conventions carry the weight and are deliberate (see
-``docs/30_future/designs/monsect_section_cuts.md`` §4.6):
+``docs/25_notes/monsect_section_cuts.md`` §4.6):
 
 * **On-plane members count as inboard** — the test is strictly ``s > station``.
   A grid load is a point load, so a cut *at* a node must exclude it for the

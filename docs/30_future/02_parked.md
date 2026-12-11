@@ -146,7 +146,7 @@ cannot carry aero loads onto the box.
 
 ### SPLINE9 — FE-consistent Hermite beam spline (go/no-go study only)
 
-Per `designs/spline9_hermite_beam_spline.md`: run the coarse-grid convergence study FIRST
+Per `25_notes/spline9_hermite_beam_spline.md`: run the coarse-grid convergence study FIRST
 (SPLINE9 vs SPLINE2-with-attached-rotations at 3/5/9 EA stations, ~1 d); if SPLINE2 matches
 within noise at realistic station counts, **close as "not worth the second code path"
 without implementing**. No card plumbing before the study. HA144A validation decks stay on
@@ -154,7 +154,7 @@ SPLINE2 either way.
 
 ### RBMREF card — thin reporting wrapper
 
-`designs/rbmref_card.md`'s `B_target` construction is owned by Step 61's
+`25_notes/rbmref_card.md`'s `B_target` construction is owned by Step 61's
 `build_rigid_modes`. The RBMREF *card* (user CORD2R reference point, MECH/MASS
 normalization, f06 rigid-body block) remains available as a thin optional wrapper
 afterwards if the reporting feature is still wanted — do not build a second rigid-basis
@@ -182,7 +182,7 @@ tests), and SOL 111/112 share the modal machinery Steps 61–62 built.
 
 | Item | Description | Prerequisite |
 |------|-------------|--------------|
-| PLOAD1 — Distributed Loads | Equivalent nodal load vector for linearly-varying / uniform loads along CBAR; viewer load visualisation. VAL1 complete — the parser refuses a deck carrying PLOAD1 (#45, 2026-10-24), so the omission is never silent. S30 can be implemented. On a pin-flagged CBAR the equivalent nodal loads must be condensed with the same transformation as K (`f' = Tᵀf`; `designs/cbar_pin_release_condensation.md` D6). | — |
+| PLOAD1 — Distributed Loads | Equivalent nodal load vector for linearly-varying / uniform loads along CBAR; viewer load visualisation. VAL1 complete — the parser refuses a deck carrying PLOAD1 (#45, 2026-10-24), so the omission is never silent. S30 can be implemented. On a pin-flagged CBAR the equivalent nodal loads must be condensed with the same transformation as K (`f' = Tᵀf`; `25_notes/cbar_pin_release_condensation.md` D6). | — |
 | Timoshenko Shear (PBAR K1/K2) | Modified stiffness with shear parameter φ = 12EI/(κAGL²); falls back to Euler-Bernoulli when K1=K2=0. K1/K2 currently ignored silently — correct for slender beams. | Parser update |
 | CBAR end offsets (WA/WB) | Rigid offset of the element axis from the grid points, applied to stiffness, mass and load recovery (the standard NASTRAN WA/WB fields; `OFFT` is parsed but unused and WA/WB are not parsed). Today an off-axis beam or an off-center applied force must be modeled with explicit RBE2/RBAR lever arms. Found in the 2026-08-01 torsion-capability review. | Parser update |
 | Shear-center offset / bend–twist coupling (PBAR I12) | The elastic axis is the grid line by construction: a transverse `FORCE` at a grid produces no twist, which is wrong for sections whose shear center is off the section reference (channels, open sections), and `PBAR` carries no I12, so unsymmetric-section cross-plane bending coupling is absent. Needs the coupled 12-DOF stiffness (I12 terms) and a shear-center eccentricity in the element formulation; until then, model the eccentricity with rigid links. Found in the 2026-08-01 torsion-capability review. | New element formulation |
@@ -224,8 +224,8 @@ the earlier COSMIC release, and its `um/BULK.TXT` User's Manual is cited for car
 
 **Activated 2026-10-02, delivered 2026-10-24:** the element interface (`assembly/elements.py`
 line-element registry) and CROD/PROD/CONROD (consumer: engine pylon struts) shipped under
-issue #38 (v0.3.0); design note `designs/rod_element_crod.md`, history
-`40_history/02_sol101_static.md`.
+issue #38 (v0.3.0); design note `25_notes/rod_element_crod.md`, history
+`90_record/02_sol101_static.md`.
 
 ### Model reduction — ASET/OMIT (Guyan), then Craig–Bampton (near)
 
@@ -244,7 +244,7 @@ grids that feed the VLM/DLM chain. It builds on the existing `assembly/reduction
 - NASTRAN-95 automated modal synthesis demos `d02031a`+ (reference output in `demoout/`).
 
 *Superelement/substructure-database machinery is not wanted* (already rejected in
-`designs/amode_card.md`).
+`25_notes/amode_card.md`).
 
 ### Rod / shear-panel aeroelastic box model, no beam (far future)
 

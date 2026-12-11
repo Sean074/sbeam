@@ -1,6 +1,6 @@
 """S-GUST gates — sbeam_tools.cases.gust (FAR/CS 23.341 quasi-static gust).
 
-Design note: ``docs/30_future/designs/gust_pratt_23341.md`` §7.1 (issue #1).
+Design note: ``docs/25_notes/gust_pratt_23341.md`` §7.1 (issue #1).
 
 Gate map:
 

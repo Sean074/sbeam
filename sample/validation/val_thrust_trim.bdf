@@ -7,7 +7,7 @@ $ horizontal tail with an elevator, carried on a stiff beam spine, with an ENGIN
 $ grid hung 0.5 below the nose on a rigid pylon (RBAR).  Thrust is an ordinary
 $ FORCE card selected by LOAD in the trim subcase — the applied structural load
 $ enters the trim right-hand side beside the aerodynamic and inertial loads
-$ (design note 30_future/designs/thrust_in_trim_applied_load.md).
+$ (design note 25_notes/thrust_in_trim_applied_load.md).
 $
 $ Three subcases share ONE trim card (PITCH = 0, URDD3 = -g, URDD5 = 0; ANGLEA,
 $ ELEV and URDD1 free against SUPORT 135):

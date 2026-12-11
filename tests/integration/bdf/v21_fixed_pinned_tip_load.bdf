@@ -4,7 +4,7 @@ $ so the released grid DOF is not singular). The released end carries no moment:
 $ delta = P L^3 / 3EI = 2.000080e-6 m, root moment = -P L = -1000 N m,
 $ recovered end-B bending moment = 0 exactly.
 $ Units: SI. E=2.0e11, A=0.1, I1=I2=8.333e-4, L=1.0, P=1000 N in +Y
-$ Gate for designs/cbar_pin_release_condensation.md (DEF-M17 / #20): G1
+$ Gate for 25_notes/cbar_pin_release_condensation.md (DEF-M17 / #20): G1
 $
 SOL 101
 $

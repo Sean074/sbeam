@@ -10,7 +10,7 @@ elastic" reading).
 - **Tier L:** new capability and new physics in the trim balance (an applied-load term), a
   schema change on two CSVs, and a new charter convention.
 - **Issue:** [#6](https://github.com/Sean074/sbeam/issues/6) (DEF-M4 follow-on).
-- **Related:** DEF-M4 (`40_history/06`, 2026-08-01) promised this term; theory
+- **Related:** DEF-M4 (`90_record/06`, 2026-08-01) promised this term; theory
   `02_realistic_airplane_sol144.md` §7.2 documents the gap; [#22](https://github.com/Sean074/sbeam/issues/22)
   (DEF-M19, no OLOAD applied-load block) is adjacent and stays open; the lateral note
   `lateral_cases_aileron_rudder.md` fixed the aileron sign this note's torque case consumes.
@@ -169,7 +169,7 @@ term exists or is needed.
     this and the W2GJ sign rule of charter §3.
 - **D7 Validation deck:** new `sample/validation/val_thrust_trim.bdf` (§5); the flagship bulk and
   drivers are untouched. Theory §7.2 is rewritten to point at the capability.
-- **D8 Tier L** — full step format in `40_history/06`.
+- **D8 Tier L** — full step format in `90_record/06`.
 
 ## 4. Conventions cited (`09_conventions.md`)
 
@@ -256,7 +256,7 @@ and `_pack_trim_result` pass it on); `results/results.py` (`Sol144TrimResult.app
 new V-THR subsection, monitor/section columns), `09_conventions.md` §9/§10, `02_card_reference.md`
 (`LOAD`/`FORCE`/`MOMENT`/`GRAV`/`SUPORT`/`MONPNT3`/`MONSECT`), `10_export_schemas.md`,
 `00_program_overview.md` (Known limitations, VAL2 rows, project structure), theory `01` §5.3/§7.3
-and `02` §7.1/§7.2/§8, `11_python_api.md`, `06_viewer.md`, README, CHANGELOG, `40_history/06`
+and `02` §7.1/§7.2/§8, `11_python_api.md`, `06_viewer.md`, README, CHANGELOG, `90_record/06`
 + `00_completed_development.md`, `00_backlog.md` decision map, `00_INDEX.md`.
 
 ## 8. Resolved questions

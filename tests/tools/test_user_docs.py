@@ -42,7 +42,7 @@ def test_listed_pages_exist_once_and_figures_are_found() -> None:
     assert len(pages) == len(set(pages))
     assert not set(pages) & set(user_docs.NOT_SHIPPED)
     assert all((REPO / page).is_file() for page in pages)
-    assert "CHANGELOG.md" in pages
+    assert "docs/90_record/CHANGELOG.md" in pages
     assert len(user_docs.figures(REPO)) >= 9
 
 
@@ -91,7 +91,8 @@ def test_link_targets_skip_code() -> None:
     ("../20_theory/00_beam_methods.md",
      user_docs.Link("page", target="docs/20_theory/00_beam_methods.md")),
     ("#frames", user_docs.Link("anchor", target="docs/10_standard/09_conventions.md", anchor="frames")),
-    ("../figures/section_cut.svg", user_docs.Link("figure", target="docs/figures/section_cut.svg")),
+    ("../20_theory/figures/section_cut.svg",
+     user_docs.Link("figure", target="docs/20_theory/figures/section_cut.svg")),
     ("../30_future/00_backlog.md", user_docs.Link(
         "repository", target="docs/30_future/00_backlog.md",
         url="https://github.com/Sean074/sbeam/blob/v1.2.3/docs/30_future/00_backlog.md")),
@@ -114,6 +115,7 @@ def test_every_link_of_every_shipped_page_goes_somewhere() -> None:
 
 def test_a_dead_link_and_a_dead_heading_are_reported(tmp_path, monkeypatch) -> None:
     (tmp_path / "docs" / "figures").mkdir(parents=True)
+    monkeypatch.setattr(user_docs, "FIGURES_FOLDERS", ("docs/figures",))
     (tmp_path / "docs" / "a.md").write_text(
         "# A\n[ok](b.md#real) [gone](c.md) [bad](b.md#missing) [here](#nowhere) [up](../../x.md)\n",
         encoding="utf-8")
@@ -131,7 +133,7 @@ def test_a_dead_link_and_a_dead_heading_are_reported(tmp_path, monkeypatch) -> N
 # The wheel
 # ---------------------------------------------------------------------------
 
-_BUILD_INPUTS = ("pyproject.toml", "setup.py", "MANIFEST.in", "README.md", "CHANGELOG.md",
+_BUILD_INPUTS = ("pyproject.toml", "setup.py", "MANIFEST.in", "README.md",
                  "LICENSE", "sbeam", "sbeam_tools", "docs")
 
 _INSTALLED_CHECK = """
@@ -142,7 +144,7 @@ root = user_docs.docs_root()
 print(root)
 for name in user_docs.shipped_files(root):
     print(name)
-user_docs.read_page("CHANGELOG.md")
+user_docs.read_page("docs/90_record/CHANGELOG.md")
 """
 
 
@@ -204,6 +206,7 @@ def test_a_page_is_cut_at_its_level_1_to_3_headings_with_githubs_anchors() -> No
 
 def test_links_are_pointed_where_the_viewer_needs_them(tmp_path, monkeypatch) -> None:
     (tmp_path / "docs" / "figures").mkdir(parents=True)
+    monkeypatch.setattr(user_docs, "FIGURES_FOLDERS", ("docs/figures",))
     (tmp_path / "docs" / "figures" / "f.svg").write_text("<svg/>", encoding="utf-8")
     (tmp_path / "docs" / "b.md").write_text("# B\n## Real\n", encoding="utf-8")
     (tmp_path / "docs" / "a.md").write_text(
@@ -228,6 +231,7 @@ def test_links_are_pointed_where_the_viewer_needs_them(tmp_path, monkeypatch) ->
 
 def test_a_link_to_a_heading_the_viewer_does_not_anchor_is_reported(tmp_path, monkeypatch) -> None:
     (tmp_path / "docs" / "figures").mkdir(parents=True)
+    monkeypatch.setattr(user_docs, "FIGURES_FOLDERS", ("docs/figures",))
     (tmp_path / "docs" / "a.md").write_text("# A\n#### Deep\n[x](#deep)\n", encoding="utf-8")
     monkeypatch.setattr(user_docs, "SECTIONS", (("S", ("docs/a.md",)),))
     (problem,) = user_docs.check_links(tmp_path)

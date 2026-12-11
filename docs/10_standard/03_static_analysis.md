@@ -46,7 +46,7 @@ Where `[T]` is the 12×12 transformation matrix built from the element direction
 
 ### Rod element (CROD / CONROD)
 
-A rod (#38, `30_future/designs/rod_element_crod.md`) is the second line element. Its local
+A rod (#38, `25_notes/rod_element_crod.md`) is the second line element. Its local
 12×12 stiffness is `EA/L` on the axial pair (DOFs 0, 6) and `GJ/L` on the torsional pair
 (DOFs 3, 9), zero elsewhere, so in the basic frame it is `(EA/L)·n nᵀ` on the translations
 and `(GJ/L)·n nᵀ` on the rotations with `n = (GB − GA)/L` (NASTRAN-95 `mis/krod.f`). There
@@ -168,7 +168,7 @@ DOF carries **no force**: it is removed from the element by **static condensatio
 Schur complement, i.e. Guyan reduction at element level, exact for statics), not by zeroing.
 Zeroing discards the coupling of the released DOF into the retained ones and leaves the
 element over-stiff (DEF-M17: a fixed–pinned element came out 4× too stiff). Design note:
-`docs/30_future/designs/cbar_pin_release_condensation.md`.
+`docs/25_notes/cbar_pin_release_condensation.md`.
 
 **Implementation** (`released_local_stiffness(pbar, mat1, L, pa, pb)` → `(K', T)` and
 `condense_released_dofs(K, released)` in `assembly/stiffness.py`):

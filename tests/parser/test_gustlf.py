@@ -1,6 +1,6 @@
 """P-GUST gates — GUSTLF card parsing and cross-reference validation (issue #1).
 
-Design note: ``docs/30_future/designs/gust_pratt_23341.md`` §7.2.
+Design note: ``docs/25_notes/gust_pratt_23341.md`` §7.2.
 
 GUSTLF is a provenance card: only TRIMID, N and G affect the solution, and the
 solver deliberately does not own the gust arithmetic.  The parser therefore

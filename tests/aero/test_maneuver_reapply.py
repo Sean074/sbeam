@@ -25,7 +25,7 @@ recovered CBAR forces against ``step.bar_forces``.
 * **G3** — commands held at trim: every sample's ``net_loads`` equals the static
   Step 53 ``net_loads`` (the transient terms are zero).
 
-Design note: ``docs/30_future/designs/transient_net_loads_elastic_inertia.md``.
+Design note: ``docs/25_notes/transient_net_loads_elastic_inertia.md``.
 """
 
 import copy

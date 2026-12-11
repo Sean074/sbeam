@@ -1,6 +1,6 @@
 """DEF-M18 (#21): CBAR force and stress output in the NASTRAN/MSC layout.
 
-Gates G1–G5 and G7 of ``docs/30_future/designs/cbar_force_stress_output_layout.md``
+Gates G1–G5 and G7 of ``docs/25_notes/cbar_force_stress_output_layout.md``
 (G6, the f06 header text and column positions, is in
 ``tests/results/test_f06_sol101.py`` and ``tests/results/test_f06_column_alignment.py``).
 The beam is the ``sample/validation/val_cantilever_static.bdf`` geometry built in

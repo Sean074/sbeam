@@ -304,7 +304,7 @@ block, plus the deck and docs.
 - *FAR 23 Loads User Guide* §12.2.4 (angular-inertia reaction of the tail increment).
 
 **In project**
-- `docs/30_future/designs/gust_pratt_23341.md` — #1, D1 (rigid slope), D2 (this split), §5.3
+- `docs/25_notes/gust_pratt_23341.md` — #1, D1 (rigid slope), D2 (this split), §5.3
   (the `498` identity).
 - `sbeam/model/gust.py` — `Gustlf`, the provenance-card pattern.
 - `sbeam/model/maneuver_presets.py` — `load_factor_to_urdd3`.

@@ -1,5 +1,5 @@
 """#38 rod element — parser gate G8: CROD / PROD / CONROD fields, defaults and
-validation errors (design note ``docs/30_future/designs/rod_element_crod.md`` D7)."""
+validation errors (design note ``docs/25_notes/rod_element_crod.md`` D7)."""
 
 import pytest
 
