@@ -52,11 +52,13 @@ SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
         "docs/10_standard/12_deviation_register.md",
     )),
     ("Theory", (
+        "docs/20_theory/00_sources.md",
         "docs/20_theory/00_beam_methods.md",
         "docs/20_theory/01_aeroelastics_theory.md",
         "docs/20_theory/aeroelastic_derivatives.md",
         "docs/20_theory/studies/a1_spanwise_spacing.md",
         "docs/20_theory/studies/a2_wing_root_interference.md",
+        "docs/20_theory/01_citation_register.md",
     )),
     ("Verification records", ("docs/90_record/verification/*",)),
     ("Changes", ("docs/90_record/CHANGELOG.md",)),

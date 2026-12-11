@@ -51,6 +51,8 @@ A figure sits in a `figures/` folder inside the entry that uses it
 
 | File | Scope |
 |------|-------|
+| [`00_sources.md`](20_theory/00_sources.md) | The sources sbeam cites: register keys, the local names kept (QRG, AAUG, ZUM), where approved corrections are |
+| [`01_citation_register.md`](20_theory/01_citation_register.md) | The sstandards citation register, vendored unedited: bibliographic data and page offsets |
 | [`00_beam_methods.md`](20_theory/00_beam_methods.md) | Euler-Bernoulli theory; the CBAR stiffness and mass matrices derived with the code's signs; mesh convergence; the code against the closed forms (#132); gated by `tests/docs/test_beam_methods.py` |
 | [`01_aeroelastics_theory.md`](20_theory/01_aeroelastics_theory.md) | VLM, AIC corrections, splining, SOL 144 theory |
 | [`02_realistic_airplane_sol144.md`](20_theory/02_realistic_airplane_sol144.md) | Tutorial: the Cessna 210 flagship SOL 144 sample family — the deck layer by layer (structure, mass, mesh, splines, corrections, trim, monitors, mass cases, transient, body panels), then the f06 read block by block against hand-check anchors |
