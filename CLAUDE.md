@@ -51,17 +51,16 @@ them instead:
 
 ## Step Completion Requirement (tiered)
 
-**HARD REQUIREMENT — when any backlog item, bug, NIT, or step is closed, its closure tier
-must be completed in the same session, and its GitHub issue explicitly closed
-(`gh issue close N --comment "Closed by <sha>"` — never rely on `Closes #N` auto-close;
-it does not fire on release branches). One commit per closed item, `(#N)` in the subject.
-Never batch or defer closure to a later session.**
+**HARD REQUIREMENT — every item closes through `scripts/close.sh` in the session that
+finishes it (`docs/10_standard/08_release_process.md` §2a): one fragment, the gate, one
+commit with `(#N, tier X)`, the push, the issue closed by name. Never by hand-run
+equivalents, never batched or deferred, and never `Closes #N`.**
 
 | Tier | Applies to | Required closure |
 |------|-----------|------------------|
-| **S** | Small fix, hygiene, docs, sample decks — no behavior change | `CHANGELOG.md` entry + backlog removal + a **one-line** entry under "Resolved defects" in the matching `docs/40_history/` area file |
+| **S** | Small fix, hygiene, docs, sample decks — no behavior change | One fragment `changes/<slug>.<type>.md`: one bullet of at most 60 words |
 | **M** | Behavior change to an existing capability | Tier S + update the affected `docs/10_standard/` section(s) |
-| **L** | New capability, new card, new physics | Tier S + affected standard docs + **full step format** (Objective, Deliverables, Test/Acceptance, key decisions) in the matching `docs/40_history/` area file + its index `00_completed_development.md` |
+| **L** | New capability, new card, new physics | Tier M + the source citation + a design note agreed first |
 
 Additional rules (rationale: `docs/50_reviews/2026-08-04_development_process_review.md`;
 † from `docs/50_reviews/2026-10-25_wt2_reference_defect_review.md`; ‡ from

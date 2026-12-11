@@ -62,16 +62,24 @@ deleting the parked entry.
 overhead and created a double-close defect class)*: `release/X.Y.0` is cut from `main`
 when the milestone opens, and every item of that milestone is worked directly on it.
 
-**One commit per closed item** *(sloads)*: the closing commit carries the closure-tier
-artefacts (CHANGELOG entry, doc updates, history entry — CLAUDE.md tiers) and names the
-issue in its subject, e.g. `Pratt gust cases (#1)`. `git log` stays the step-per-commit
-record.
+**One commit per closed item, made by the close script** (process standard P1 §3, §5):
 
-**Closing an issue is explicit, in the same session** — run
-`gh issue close N --comment "Closed by <sha> on release/X.Y.0"`. Never rely on
-`Closes #N` in a commit or PR body: commit-message auto-close only fires on the default
-branch, and *(sloads #38)* two closing paths both claiming the same item is a defect
-class of its own. The tiered closure requirement in CLAUDE.md now includes this step.
+```bash
+scripts/close.sh --slug <slug> --tier S|M|L <issue> "<Outcome sentence>"
+```
+
+The item's work is left uncommitted, with one fragment `changes/<slug>.<type>.md`
+(`changes/README.md`: one bullet of at most 60 words; `<type>` is `added`, `changed`,
+`fixed`, `removed` or `breaking`). The script checks the fragment and the issue, runs the
+gate (ruff, pyright, the whole suite), makes the one commit with `(#N, tier X)` in its
+subject, pushes the branch, closes the issue with a comment naming the commit, and checks
+all three. `--dry-run` prints the sequence and changes nothing. Nothing is closed by
+hand-run equivalents, and `Closes #N` is never written.
+
+The fragment is the only closure text at every tier: there is no changelog edit and no
+history entry. Tier M adds the affected `docs/10_standard/` sections; tier L adds the
+source citation and a design note agreed first. What a reader of the code needs today goes
+to `10_standard` or `20_theory` in the present tense.
 
 **Milestone end:** §3 gate on the branch → merge to `main` locally with a merge commit
 (`git merge --no-ff release/X.Y.0` — **never squash**: the per-item commits are the
@@ -88,9 +96,10 @@ for 13 pushes, so pytest never ran in CI, while the drifted local `.venv` showed
 noise). Check `gh run list` for the previous push before closing an item, and reproduce
 failures on the `requirements-ci.txt` toolchain, not the local venv.
 
-**Git roles (standing practice, now written down):** the AI commits and tags locally and
-verifies; the user performs every `git push` (branches and tags) and is the author of
-record.
+**Git roles (solo profile, P1 §4.1):** the AI commits, tags and branches locally and
+verifies each; the closing commit and its push are the close script's. It pushes the
+milestone branch when the stop hook (`scripts/stop_hook.sh`) asks: fast-forward only,
+never forced. Every other remote write is the user's or is asked for.
 
 ---
 
@@ -113,7 +122,7 @@ time. Each item is a hard gate (for a `-beta.N` tag, the first two items suffice
   every row marked *defect* names an open issue. List the touched cards from the milestone's
   closed issues, not from memory. The sample-deck `$ COMPAT:` tags need no review here:
   CI holds them (`tests/docs/test_sample_compat_tags.py`, and the `compat` job).
-- [ ] **`CHANGELOG.md` entry cut** for this version: features, fixes, breaking changes.
+- [ ] **Changelog built** for this version from the fragments (§4 step 2).
 - [ ] **Viewer smoke test** — only if viewer code changed since the last tag: app starts,
   a representative model loads/solves/displays. *(From v0.4.0 on, the scripted GUI
   journey test in CI is the first line and this hand walk is the second — see issue #11.)*
@@ -137,8 +146,13 @@ Commit with message: `Bump version to X.Y.Z`
 
 ### Step 2 — Update the changelog
 
-Cut `[Unreleased]` to a dated `## [X.Y.Z] — YYYY-MM-DD` entry in `CHANGELOG.md`
-(Added / Fixed / Breaking changes), leaving a fresh empty `[Unreleased]` above it.
+```bash
+.venv/bin/python scripts/build_changelog.py X.Y.Z --changelog CHANGELOG.md
+```
+
+writes one dated section from the fragments in `changes/`, grouped by type, above the
+newest release, and deletes the fragments. `--dry-run` prints the section. The changelog
+is never edited by hand. Commit with message: `Cut the X.Y.Z changelog`.
 
 ### Step 3 — Merge, tag, release
 
@@ -171,8 +185,6 @@ sufficient). This provides a permanent regression baseline for future releases.
   to the next milestone (with a comment saying why), never left on a closed one.
 - [ ] Update `docs/30_future/00_backlog.md` — milestone map row updated (tag + date);
   file any new defects found in final testing as issues.
-- [ ] Update `docs/40_history/00_completed_development.md` — confirm the release tag and
-  date are noted under the relevant entries.
 - [ ] Open the next milestone's `release/X.Y.0` branch (§2a).
 - [ ] If the release introduced any new BDF cards or solver types, confirm they appear in
   `docs/10_standard/02_card_reference.md` (supported-card list) and
@@ -190,14 +202,13 @@ issue on the release branch *(sloads)*.
 1. Branch from the release tag: `git checkout -b hotfix/vX.Y.Z+1 vX.Y.Z`
 2. Apply the minimal fix — **no new features**, no refactoring.
 3. Run the full pre-release checklist (§3), focusing on the affected subsystem.
-4. Bump to `X.Y.Z+1`, update changelog, tag, and release.
+4. Close the fix with `scripts/close.sh` (its fragment is the record), bump to
+   `X.Y.Z+1`, build the changelog, tag, and release.
 5. Merge the fix back to `main`: `git cherry-pick <fix-commit>` or `git merge hotfix/...`.
 6. **Immediately merge `main` back into the open release branch**
    (`git checkout release/X.Y.0 && git merge main`) before the next item — this is the
    only path that puts a commit on `main` mid-milestone, and deferring the sync is where
    divergence bites *(sloads, corrected at their 0.7.2 cut)*.
-7. Record the resolved bug under "Resolved defects" in the matching `docs/40_history/`
-   area file (see the index `00_completed_development.md`).
 
 ---
 
@@ -218,18 +229,13 @@ sbeam is not published to PyPI; distribution is via git clone or zip archive fro
 ## Appendix — sloads practices reviewed and *not* adopted (2026-09-05)
 
 Recorded so their absence is a decision, not an oversight; revisit at the first second
-collaborator:
+collaborator. Changelog fragments and the scripted close, once listed here, are adopted
+with process standard P1 (#135):
 
-- **Changelog/history fragments** (`changes/<slug>.md` + a build script rolling them at
-  cut): solves concurrent-PR merge conflicts on `CHANGELOG.md`/history files, which a
-  solo repo does not have. Adopt when two people edit the changelog concurrently.
 - **Branch protection + PR-only `main`, process-conformance guard tests** (branch-
   protection snapshot asserted by pytest, backlog↔issue drift checks): sbeam's `main` is
   unprotected and its backlog file no longer duplicates issue state, so there is nothing
   to guard yet.
-- **Scripted solo loop** (`solo_start.sh`/`solo_close.sh`): sbeam's closure sequence is
-  enforced by CLAUDE.md + this doc and executed in-session; scripts add value when a
-  human runs the loop by hand.
 - **Docs-only fast gate**: sbeam's full suite is ~3 min in CI; scaling the gate to the
   change set isn't worth the predicate.
 - **Version single-sourcing in `_version.py`** (sloads' stale-`importlib.metadata`-stamp
