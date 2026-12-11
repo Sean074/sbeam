@@ -28,8 +28,8 @@ pip install -e ".[viewer]"
 
 `pip install -e .` alone installs the **solver and the loads toolchain** (numpy, scipy,
 pandas). The `[viewer]` extra adds Streamlit and Plotly — omit it for a batch or CI
-install that never opens the GUI. The `[dev]` extra adds pytest, ruff and pyright, which
-the test suite needs: `pip install -e ".[viewer,dev]"`.
+install that never opens the GUI. The `[dev]` extra pins the toolchain the test suite is verified
+on; build it with `uv sync --locked --extra dev` (see Running Tests).
 
 The editable install registers `sbeam` into the active environment so it is importable from anywhere — including inside Streamlit.
 
@@ -84,8 +84,8 @@ two packages, and `docs/10_standard/05c_sol144_maneuver.md` for the gust workflo
 ## Running Tests
 
 ```bash
-pip install -e ".[viewer,dev]"
-pytest
+uv sync --locked --extra dev      # .venv from the committed uv.lock
+.venv/bin/python -m pytest
 ```
 
 ## First analysis in ten minutes

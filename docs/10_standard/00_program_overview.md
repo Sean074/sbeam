@@ -386,7 +386,9 @@ plotly>=5.18
 streamlit>=1.30
 ```
 
-Development extras (`pip install -e .[dev]`): `pytest`, `pytest-cov`, `ruff`, `pyright`.
+Developer environment: `uv sync --locked --extra dev` builds `.venv` from the committed
+`uv.lock`. The `dev` extra of `pyproject.toml` pins the verified toolchain (numpy, scipy,
+pandas, plotly, streamlit, pytest, pytest-cov, ruff, pyright).
 
 ---
 
@@ -408,9 +410,10 @@ A second job, `compat`, cross-parses every repo deck with pyNastran (#83,
 `tests/compat/test_pynastran_crossparse.py`): each field both readers read must agree, each
 field pyNastran stores and sbeam does not read must hold NASTRAN's default, and every card
 pyNastran cannot parse must be a listed sbeam extension with its issue. It has its own
-lockfile, `requirements-compat.txt` (pyNastran 1.4.1 needs numpy < 2). In the main job the
-module skips itself; locally, run it from a venv built from that file
-(`pytest tests/compat --no-cov`). pyNastran is test-only and `sbeam/` never imports it.
+extra, `compat`, declared conflicting with `dev` (pyNastran 1.4.1 needs numpy < 2). In the
+main job the module skips itself; locally, build a second environment for it
+(`UV_PROJECT_ENVIRONMENT=.venv-compat uv sync --locked --extra compat`, then
+`.venv-compat/bin/python -m pytest tests/compat --no-cov`). pyNastran is test-only and `sbeam/` never imports it.
 
 Every sample deck's first line is `$ COMPAT: MSC-runnable` or `$ COMPAT: sbeam-extension`
 (#95; meaning: `sample/README.md`). `tests/docs/test_sample_compat_tags.py` holds the tag to

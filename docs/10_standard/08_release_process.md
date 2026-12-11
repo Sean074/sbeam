@@ -88,13 +88,13 @@ open the next milestone's branch.
 
 **CI runs on release branches** (`.github/workflows/ci.yml` triggers on push to `main`
 **and** `release/**`): the full ruff → pyright → pytest matrix, same as `main`, plus the
-`compat` job (pyNastran cross-parse of every repo deck, #83, `requirements-compat.txt`). Without
+`compat` job (pyNastran cross-parse of every repo deck, #83, the `compat` extra). Without
 this the beta gate would be unverifiable — a branch CI never sees is a branch no gate
 covers *(the sloads CI-shape lesson, adapted: sbeam's full matrix is ~3 min, so no
 fast/full split is needed)*. **A red run blocks the next item** (#54: pyright failed
 for 13 pushes, so pytest never ran in CI, while the drifted local `.venv` showed only
 noise). Check `gh run list` for the previous push before closing an item, and reproduce
-failures on the `requirements-ci.txt` toolchain, not the local venv.
+failures on a `.venv` built by `uv sync --locked --extra dev`, not a drifted one.
 
 **Git roles (solo profile, P1 §4.1):** the AI commits, tags and branches locally and
 verifies each; the closing commit and its push are the close script's. It pushes the

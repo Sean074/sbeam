@@ -35,12 +35,37 @@ viewer = [
     "plotly",
     "streamlit",
 ]
+# The verified toolchain, pinned: pyright output depends on the numpy/scipy/pandas inline
+# types and on the pyright version, so an unpinned resolve makes the type gate drift
+# independently of the code (seen 2026-09-05).  `uv.lock` records the full resolution;
+# `uv sync --locked --extra dev` builds `.venv` from it (process standard P1 §11).
+# Update deliberately: change a pin here, `uv lock`, and re-run all three gates.
 dev = [
-    "pytest",
-    "pytest-cov",
-    "ruff",
-    "pyright",
+    "numpy==2.0.2",
+    "scipy==1.13.1",
+    "pandas==2.3.3",
+    "plotly==6.7.0",
+    "streamlit==1.50.0",
+    "pytest==8.4.2",
+    "pytest-cov==7.1.0",
+    "ruff==0.15.12",
+    "pyright==1.1.411",
+    "pip",   # a uv-built .venv has none and the wheel test builds with it; uv.lock pins it per interpreter
 ]
+# The pyNastran cross-parse gate (#83, tests/compat/), run in its own CI job.  pyNastran
+# 1.4.1 requires numpy < 2, which conflicts with `dev` (numpy 2.0.2): the two extras are
+# declared conflicting below and are never installed together.  pyNastran is a test-only
+# dependency: sbeam/ never imports it.
+compat = [
+    "pyNastran==1.4.1",
+    "numpy==1.26.4",
+    "scipy==1.13.1",
+    "pytest==8.4.2",
+    "pytest-cov==7.1.0",
+]
+
+[tool.uv]
+conflicts = [[{ extra = "dev" }, { extra = "compat" }]]
 
 [project.scripts]
 sbeam = "sbeam.main:main"

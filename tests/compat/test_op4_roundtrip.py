@@ -1,6 +1,6 @@
 """G4 (#100): pyNastran reads sbeam's OP4 back to the same matrices.
 
-pyNastran is an independent OUTPUT4 reader (test-only dependency, requirements-compat.txt).
+pyNastran is an independent OUTPUT4 reader (test-only dependency, the ``compat`` extra).
 MHH and KHH rebuilt from the PHIA read back, with sbeam's assembled a-set matrices, must
 match the MHH and KHH in the file.
 """
