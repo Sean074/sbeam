@@ -30,6 +30,7 @@ A figure sits in a `figures/` folder inside the entry that uses it
 
 | File | Scope |
 |------|-------|
+| [`00_process_standard_P1.md`](10_standard/00_process_standard_P1.md) | sstandards process standard P1, vendored unedited (imported by `CLAUDE.md`): rules, closure tiers, git profiles, the close script, the docs tree |
 | [`00_program_overview.md`](10_standard/00_program_overview.md) | Program code standard, developer and user guide |
 | [`01_beam_model.md`](10_standard/01_beam_model.md) | Data model and parser (BulkData container, dataclass mapping, parser API, model limits; card summary — field tables in `02_card_reference.md`) |
 | [`02_card_reference.md`](10_standard/02_card_reference.md) | BDF card field reference (all supported cards) |

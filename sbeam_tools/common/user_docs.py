@@ -64,10 +64,11 @@ SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Changes", ("docs/90_record/CHANGELOG.md",)),
 )
 
-#: Pages of the documented folders that are deliberately not shipped: the two process
-#: guides are for people changing the code, not for people using it (decision
+#: Pages of the documented folders that are deliberately not shipped: the vendored process
+#: standard and the two process guides are for people changing the code, not for people using it (decision
 #: 2026-11-27, #128).  The backlog, history and review folders are not shipped at all.
 NOT_SHIPPED: tuple[str, ...] = (
+    "docs/10_standard/00_process_standard_P1.md",
     "docs/10_standard/07_code_review_process.md",
     "docs/10_standard/08_release_process.md",
 )
