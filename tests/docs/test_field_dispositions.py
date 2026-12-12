@@ -1,6 +1,6 @@
 """The "Vendor fields" tables in ``02_card_reference.md`` state what the parser does (#95, D2).
 
-CLAUDE.md rule 7: each field of a vendor card is read, refused if non-blank, or documented
+CLAUDE.md rule SB-1: each field of a vendor card is read, refused if non-blank, or documented
 as ignored with the reason.  ``CARDS`` below is that statement for every vendor-named card,
 with one or more probes per field.  Two things are gated:
 

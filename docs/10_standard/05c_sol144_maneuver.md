@@ -298,7 +298,7 @@ parses. Before #124 most of them stopped the run from inside the solver when the
 was reached, with the earlier subcases' work lost. Two did not stop it at all: `MANVR` with
 `TRIM` in one subcase ran the maneuver and ignored the TRIM, and `TRIMWGT = n` naming no
 card ran the trim with no objective. Both are now refused (input that is not acted on is
-refused, CLAUDE.md rule 7). The check is not part of `parse_bdf`, so a deck that cannot yet
+refused, `CLAUDE.md` rule SB-1). The check is not part of `parse_bdf`, so a deck that cannot yet
 run can still be read, which is how the viewer opens one to complete it. These are sbeam's
 own consistency rules; no MSC rule is claimed for them. Only SOL 144 is checked: SOL 101
 and 103 report a missing LOAD, SPC or METHOD from the solver.

@@ -14,7 +14,7 @@ listed; they are in `docs/90_record/`.
 2. **A change to a card adds, edits or removes its rows in the same commit**, and the
    release gate reviews the register for every card touched in the milestone
    (`08_release_process.md` §3).
-3. **Every vendor statement carries its manual and PDF page** (CLAUDE.md rule 8). A
+3. **Every vendor statement carries its manual and PDF page** (process standard rule 8; pages are PDF pages until #141). A
    statement from memory is marked *unverified* and cannot justify a refusal or a gate.
 4. **This register says what differs; it does not repeat the card.** Fields, defaults and
    validation stay in `02_card_reference.md`. The whole-card lists are also kept there
@@ -28,7 +28,7 @@ listed; they are in `docs/90_record/`.
 
 | Disposition | Meaning |
 |---|---|
-| **refused** | Legal vendor input that sbeam does not act on. The deck is refused with a message (CLAUDE.md rule 7) |
+| **refused** | Legal vendor input that sbeam does not act on. The deck is refused with a message (`CLAUDE.md` rule SB-1) |
 | **warned** | Accepted with a warning; the result may differ from the vendor's as the row says |
 | **ignored** | Accepted with no message. The field or command changes no sbeam result, for the reason given |
 | **by design** | sbeam differs on purpose and will stay different |

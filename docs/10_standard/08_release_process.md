@@ -1,11 +1,10 @@
 # Release Process — sbeam FEA Application
 
-Authoritative guide for versioning, validating, and releasing sbeam — and, since
-2026-09-05, for the GitHub milestone/issue/branch workflow that drives development
-(§2–§2a). Practices marked *(sloads)* were adopted from the sloads project's
-multi-developer process after its 2026-08/09 review cycle — each one is a failure mode
-sloads hit and fixed; the citations are its `DEVELOPMENT_PROCESS.md` §0 and
-`RELEASE_PROCESS.md` §4.
+How sbeam versions, validates and cuts a release. Issues, milestones, branches, the
+closure tiers, the close script and the conditions of a release cut are the process
+standard (`00_process_standard_P1.md` §3 to §6, §9); this guide holds what sbeam adds.
+Practices marked *(sloads)* were adopted from the sloads project after its 2026-08/09
+review cycle: each is a failure mode sloads hit and fixed.
 
 ---
 
@@ -50,36 +49,25 @@ Do not cut any tag for documentation-only changes.
 
 ## 2a. Milestones, issues and branches (2026-09-05)
 
-**Issues are the working backlog.** Every open work item is a GitHub issue carrying its
-full body; labels encode the mission tag (`mission:E`/`mission:V`), kind
-(`defect`, `physics` = design-note-before-code, `decision` = carries a convention-decision
-checklist), and `opportunistic` (small, milestone-free). `docs/30_future/00_backlog.md`
-holds the mission + milestone map only; `docs/30_future/02_parked.md` keeps unscheduled
-ideas **out** of the tracker — activating a parked item means opening an issue and
-deleting the parked entry.
+**Issues** (standard §6.1) carry, besides the tier label, the mission tag
+(`mission:E`/`mission:V`), the kind (`defect`, `physics` = design note before code,
+`decision` = carries a convention-decision checklist) and `opportunistic` (small, no
+milestone). `docs/30_future/00_backlog.md` holds the mission and milestone map only;
+`docs/30_future/02_parked.md` keeps unscheduled ideas **out** of the tracker: activating a
+parked item means opening an issue and deleting the parked entry.
 
-**One branch per release** *(sloads §0 — per-item branches/PRs while solo are pure
-overhead and created a double-close defect class)*: `release/X.Y.0` is cut from `main`
-when the milestone opens, and every item of that milestone is worked directly on it.
+**The milestone branch** (standard §6.3) is `release/X.Y.0`, cut from `main` when the
+milestone opens.
 
-**One commit per closed item, made by the close script** (process standard P1 §3, §5):
+**Closing an item** (standard §3, §5):
 
 ```bash
 scripts/close.sh --slug <slug> --tier S|M|L <issue> "<Outcome sentence>"
 ```
 
-The item's work is left uncommitted, with one fragment `changes/<slug>.<type>.md`
-(`changes/README.md`: one bullet of at most 60 words; `<type>` is `added`, `changed`,
-`fixed`, `removed` or `breaking`). The script checks the fragment and the issue, runs the
-gate (ruff, pyright, the whole suite), makes the one commit with `(#N, tier X)` in its
-subject, pushes the branch, closes the issue with a comment naming the commit, and checks
-all three. `--dry-run` prints the sequence and changes nothing. Nothing is closed by
-hand-run equivalents, and `Closes #N` is never written.
-
-The fragment is the only closure text at every tier: there is no changelog edit and no
-history entry. Tier M adds the affected `docs/10_standard/` sections; tier L adds the
-source citation and a design note agreed first. What a reader of the code needs today goes
-to `10_standard` or `20_theory` in the present tense.
+The item's work is left uncommitted with its one fragment (`changes/README.md`). The
+gate the script runs is ruff, pyright and the whole suite, about 12 minutes; after a gate
+run by hand on the same tree, `--skip-gate` and say so in `--body`.
 
 **Milestone end:** §3 gate on the branch → merge to `main` locally with a merge commit
 (`git merge --no-ff release/X.Y.0` — **never squash**: the per-item commits are the
@@ -90,23 +78,18 @@ open the next milestone's branch.
 **and** `release/**`): the full ruff → pyright → pytest matrix, same as `main`, plus the
 `compat` job (pyNastran cross-parse of every repo deck, #83, the `compat` extra). Without
 this the beta gate would be unverifiable — a branch CI never sees is a branch no gate
-covers *(the sloads CI-shape lesson, adapted: sbeam's full matrix is ~3 min, so no
-fast/full split is needed)*. **A red run blocks the next item** (#54: pyright failed
+covers *(the sloads CI-shape lesson; sbeam runs the full matrix on every push, with no
+fast/full split)*. **A red run blocks the next item** (#54: pyright failed
 for 13 pushes, so pytest never ran in CI, while the drifted local `.venv` showed only
 noise). Check `gh run list` for the previous push before closing an item, and reproduce
 failures on a `.venv` built by `uv sync --locked --extra dev`, not a drifted one.
-
-**Git roles (solo profile, P1 §4.1):** the AI commits, tags and branches locally and
-verifies each; the closing commit and its push are the close script's. It pushes the
-milestone branch when the stop hook (`scripts/stop_hook.sh`) asks: fast-forward only,
-never forced. Every other remote write is the user's or is asked for.
 
 ---
 
 ## 3. Pre-Release Gate (slim, 2026-08-04)
 
 The gate is **deliberately small and bounded** — documentation consistency is enforced
-per-change by the tiered closure requirement in CLAUDE.md, not re-audited at release
+per-change by the closure tiers of the standard (§3), not re-audited at release
 time. Each item is a hard gate (for a `-beta.N` tag, the first two items suffice):
 
 - [ ] **CI green:** `ruff` + `pyright` + full `pytest tests/ -v` — zero failures, zero

@@ -1,6 +1,8 @@
 # Code Review Process — sbeam FEA Application
 
-Authoritative process guide for critical code review in this repository.  
+How a review is carried out in sbeam. The rules a review enforces, the closure tiers, the
+severities and the independent review of tier L are the process standard
+(`00_process_standard_P1.md` §2, §3, §8); this guide holds the sbeam checklists only.
 All reviews **must** be critical: identify potential defects, non-conformance to documentation,
 and deviations from FEA engineering best practice — not just style.
 
@@ -8,13 +10,13 @@ and deviations from FEA engineering best practice — not just style.
 
 ## 0. Review Tiers, Scoping, and Cadence (2026-08-04 process review)
 
-The review depth scales with the change, matching the S/M/L closure tiers in CLAUDE.md:
+The review depth scales with the change, matching the closure tiers of the standard (§3):
 
 | Change tier | Review required |
 |---|---|
-| **S** (small fix, hygiene, docs, sample decks — no behavior change) | **Light checklist only:** CI green (ruff/pyright/pytest); closed-form + VAL2 suite green; conventions charter (`09_conventions.md`) consulted if signs/axes/frames are touched; same-class defect sweep done (see rule 3 below); closure tier done. No numbered review steps. |
+| **S** (small fix, hygiene, docs, sample decks — no behavior change) | **Light checklist only:** CI green (ruff/pyright/pytest); closed-form + VAL2 suite green; conventions charter (`09_conventions.md`) consulted if signs/axes/frames are touched; same-class defect sweep done (standard rule 4); the fragment written. No numbered review steps. |
 | **M** (behavior change, existing capability) | Steps 1, 11, plus **only the domain steps (2–10) whose areas the diff touches**. |
-| **L** (new capability / new physics / new solver) | The full ordered process below. Physics steps additionally require the **design-note-before-code** review (theory reference, conventions citations, validation target with expected numbers) *before* implementation — the cheapest defect ever found in this project was caught at design review, before any code existed. |
+| **L** (new capability / new physics / new solver) | The full ordered process below. Physics steps additionally require the **design-note-before-code** review (theory reference, conventions citations, validation target with expected numbers) *before* implementation — the cheapest defect ever found in this project was caught at design review, before any code existed. The result is reviewed independently before the item closes (standard §8.2). |
 
 **Scoping rule (all tiers):** domain steps 2–10 apply only to areas the diff touches. Do
 not walk the parser checklist for a viewer change.
@@ -24,20 +26,13 @@ whichever comes first — small, recent findings are cheap to fix. Do not let fi
 accumulate into multi-week review waves (the 2026-07-31 wave surfaced ~24 defect IDs at
 once because seven weeks had passed).
 
-**Review hygiene (lessons from the defect history):**
+**Review hygiene.** Findings are filed with bodies, a confirmed defect is swept across
+its class, and a physics change ships with an end-to-end benchmark: standard rules 5, 4
+and 2. One rule is sbeam's own:
 
-1. **File findings with bodies in the same session they are raised.** A severity-tagged
-   name list is not a finding — the DEF-L2–L7 write-ups were lost this way and had to be
-   scheduled for re-derivation.
-2. **Verify premises with evidence before acting on a finding.** Three of the 2026-07-31
-   sample-review deletion proposals had false premises (DD-1/3/9) and were correctly
-   declined only because git history was checked first.
-3. **Generalize on first find:** when a review confirms a defect, sweep the same defect
-   class across the codebase in the same fix and add an invariant gate where feasible
-   (DEF-M6→M12 and DEF-M7→M13 each cost a second full discovery cycle).
-4. **Integration benchmarks outrank unit tests.** 207 unit tests were green while the
-   HA144A trim was grossly wrong (AE13). A physics review must check that an end-to-end
-   benchmark gate ships **with** the change.
+- **Verify premises with evidence before acting on a finding.** Three of the 2026-07-31
+  sample-review deletion proposals had false premises (DD-1/3/9) and were correctly
+  declined only because git history was checked first.
 
 ---
 
@@ -48,7 +43,7 @@ A code review in this project must verify:
 | Objective | Why it matters |
 |---|---|
 | **Correctness** | FEA errors produce silently wrong displacements, forces, frequencies, and stresses |
-| **Documentation conformance** | CLAUDE.md mandates docs stay in sync with every code change |
+| **Documentation conformance** | A tier M or L closure carries the affected `10_standard` sections in the same commit |
 | **BDF card contract** | The parser must never silently drop a supported card or silently accept an unsupported one without a warning |
 | **Matrix assembly integrity** | Global stiffness and mass matrices must be symmetric, positive semi-definite, and assembled with correct DOF indexing |
 | **Coordinate system consistency** | All internal computations are in global CID 0; input/output transforms must be applied exactly once |
@@ -62,10 +57,10 @@ A code review in this project must verify:
 Complete before reading a single line of diff:
 
 - [ ] Read the PR description / commit message — understand the *intent*, not just the change.
-- [ ] Read the relevant `docs/` file for every module touched (see table in CLAUDE.md).
+- [ ] Read the relevant `docs/` file for every module touched (the Single sources table of `CLAUDE.md`).
 - [ ] Confirm the diff includes documentation updates (`docs/`) if code changed. Flag immediately if absent.
 - [ ] Check the open GitHub issues — does this change close a known issue, or introduce a pattern already flagged there?
-- [ ] Confirm `docs/90_record/00_completed_development.md` was updated if a step is marked complete.
+- [ ] Confirm the item has its one fragment in `changes/`.
 - [ ] Confirm tests exist for new or changed functions in `assembly/`, `solver/`, or `parser/`.
 - [ ] Identify any function whose signature or return shape changed in `assembly/` or `solver/` — these are high-blast-radius changes.
 
@@ -75,7 +70,7 @@ Complete before reading a single line of diff:
 
 ### Step 1 — Documentation Compliance Audit
 
-**Non-negotiable per CLAUDE.md**: every code change must update `docs/` in the same session.
+**Non-negotiable**: a change in behaviour updates the affected `docs/10_standard/` sections in its closing commit (standard §3).
 
 Check:
 
@@ -89,7 +84,7 @@ Check:
 - The GitHub issue — explicitly closed if a bug is resolved or a step is closed
   (`08_release_process.md` §2a).
 
-The required documentation depth follows the S/M/L closure tier in CLAUDE.md — a Tier-S
+The required documentation depth follows the closure tier (standard §3) — a Tier-S
 change needs only its fragment in `changes/`, not a full doc sweep.
 **Raise as MAJOR** (blocking) if the closure tier was not completed. Documentation drift
 blocks approval but is not the same severity class as wrong results.
@@ -100,7 +95,7 @@ blocks approval but is not the same severity class as wrong results.
 
 The parser (`parser/bdf_reader.py` and its `bulk_*.py` card modules) is the model gateway. Errors here corrupt every downstream result.
 
-- [ ] Every supported card in CLAUDE.md has a corresponding parser branch. Any card not in the supported list must either raise a clear warning or be silently skipped — never silently accepted with wrong field counts.
+- [ ] Every supported card (`02_card_reference.md`) has a corresponding parser branch. Any card not in the supported list must either raise a clear warning or be silently skipped — never silently accepted with wrong field counts.
 - [ ] Field indices are zero-based free-format or fixed 8-column NASTRAN format — verify the field-slicing logic matches the card definition in `docs/10_standard/01_beam_model.md`.
 - [ ] Integer IDs (GID, EID, PID, MID, SID) are stored as `int`, not `str`. Mixed types break dictionary lookups silently.
 - [ ] `BulkData` container stores each card type in its dedicated dict/list — verify no card is appended to the wrong collection.
@@ -241,6 +236,8 @@ Coordinate system errors are silent and affect every result.
 
 ## 4. Issue Severity Classification
 
+The four severities are defined in the standard (§8.3). What each means in sbeam:
+
 | Severity | Label | Criteria | Required action |
 |---|---|---|---|
 | **Critical** | `[CRITICAL]` | Produces wrong results, data loss, silent card drop, wrong matrix assembly | Block merge — must fix |
@@ -299,8 +296,7 @@ A PR may be approved **only** when:
 - [ ] All `[CRITICAL]` and `[MAJOR]` items are resolved or explicitly accepted with documented justification.
 - [ ] `pytest tests/ -v` passes with no failures.
 - [ ] All four closed-form verification cases pass (cantilever static, simply-supported static, cantilever frequency, free-free modes).
-- [ ] The closure tier (CLAUDE.md S/M/L table) is complete for every item the change closes.
-- [ ] `docs/30_future/00_backlog.md` and `docs/90_record/` are consistent with the step status.
+- [ ] The closure tier (standard §3) is complete for every item the change closes.
 
 ---
 
@@ -314,9 +310,8 @@ A PR may be approved **only** when:
 | `docs/10_standard/04_modal_analysis.md` | SOL 103 eigensolver and mode shape output |
 | `docs/10_standard/06_viewer.md` | Streamlit viewer architecture |
 | `docs/20_theory/00_beam_methods.md` | Euler-Bernoulli stiffness and mass matrix derivations |
-| `docs/90_record/00_completed_development.md` | Record of completed steps and key decisions |
 | GitHub issues (map: `docs/30_future/00_backlog.md`) | Open bugs and backlog |
-| `CLAUDE.md` | Project conventions and documentation requirement |
+| `CLAUDE.md`; `00_process_standard_P1.md` | Project rules; the process |
 | NASA-CR-145949 | Beam element formulation reference |
 | https://www.sesamx.io/blog/beam_finite_element/ | Beam FE theory reference |
 | https://mechanicalc.com/reference/finite-element-analysis | FEA reference |

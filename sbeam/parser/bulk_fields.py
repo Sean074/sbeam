@@ -114,7 +114,7 @@ def refuse_after(fields: list[str], n: int, card: str) -> None:
     """Refuse a non-blank field beyond the ``n`` a handler reads on the first line (#87).
 
     ``fields`` is ``[KEYWORD, field 2 … field 9]``; a value in ``fields[n:]`` would be
-    dropped without a message (CLAUDE.md rule 7).
+    dropped without a message (CLAUDE.md rule SB-1).
     """
     for k in range(n, len(fields)):
         if fields[k].strip():

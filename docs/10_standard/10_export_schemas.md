@@ -181,7 +181,7 @@ $ MASSCASE=<massset> (<mass_case>)
 No element-force export exists (CBAR or rod); forces and stresses are in the f06 and the
 viewer only. The schema is fixed here so the first consumer (#36, the per-case applied-loads
 delivery to stress) does not have to invent it, and so the rod deferral from #38 has a home.
-It is **not built** until that consumer exists (CLAUDE.md rule 5).
+It is **not built** until that consumer exists (process standard rule 10).
 
 `<stem>.element_forces.csv`, one row per element per `TRIM` subcase (and per SOL 101
 subcase when the static path adopts it):

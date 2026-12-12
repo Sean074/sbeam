@@ -97,7 +97,7 @@ continuation lines are harmless. Before #63 such lines were dropped without a me
 components past the second line, AESURF limits, EIGRL options, MSC's second MONPNT1 line).
 
 **Vendor fields tables (#95).** Each MSC card's section ends with a table of the fields in
-MSC's layout, sorted by what sbeam does with them (CLAUDE.md rule 7):
+MSC's layout, sorted by what sbeam does with them (`CLAUDE.md` rule SB-1):
 
 - **Read** — the value enters the model. A note in brackets gives a limit on the value.
 - **Refused** — a non-blank value (or the value named) refuses the deck.
@@ -175,7 +175,7 @@ but the deck is refused either way.
 
 sbeam reads MSC NASTRAN cards in MSC's layout and ZAERO cards in ZAERO's layout (#99). The
 cards below are **sbeam's own**: no MSC or ZAERO card has their name, so a deck that uses
-them is an sbeam deck and will not run in MSC or ZAERO (CLAUDE.md rule 7: a vendor card
+them is an sbeam deck and will not run in MSC or ZAERO (`CLAUDE.md` rule SB-2: a vendor card
 name keeps the vendor layout; an sbeam extension takes a name no vendor defines). The
 names were checked against the MSC 2024.1 QRG and the ZAERO 9.2 User's Manual. Converting
 an sbeam deck for MSC is a job for a command-line tool outside the solver, not for these

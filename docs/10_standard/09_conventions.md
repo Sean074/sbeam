@@ -6,7 +6,7 @@ rework driver of 2026 — seven separate defect cycles (A3, A9, AE1-A, AE1-E, A-
 DEF-M2). The rules:
 
 1. **Every physics step's design note must cite the sections of this charter it relies
-   on, before code is written** (CLAUDE.md rule 1).
+   on, before code is written** (process standard rule 1).
 2. **New sign logic must go through the named single-source helpers (§8)** — never
    re-derive an arm, a rate scale, or a box-ID map inline.
 3. **A change to any convention here is a breaking change** — it requires an L-tier step,

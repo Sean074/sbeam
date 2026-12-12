@@ -8,7 +8,7 @@ subcase's work lost, and two faults did not fail at all:
 * ``MANVR`` and ``TRIM`` in one subcase ran the maneuver and ignored the TRIM;
 * ``TRIMWGT = n`` naming no card ran the trim with no objective.
 
-Input that is not acted on is refused (CLAUDE.md rule 7), so both are errors here.
+Input that is not acted on is refused (CLAUDE.md rule SB-1), so both are errors here.
 
 ``check_case_control`` states the rules once.  ``sbeam.main`` calls it before the first
 solve and stops with every fault listed; the viewer shows the same list before Launch.
