@@ -1,12 +1,23 @@
-"""Run-to-run reproducibility of the flagship SOL 144 outputs (#49).
+"""Run-to-run reproducibility of the flagship SOL 144 outputs (#49, #126).
 
-The same code run twice on the same deck must write the same f06 and CSV, byte for
-byte apart from the run date and time, so a regression diff of the shipped decks shows
-only real changes.  #49 saw ~1e-10 noise in the zero-level antisymmetric monitor
-components of the gust deck; it does not reproduce on Accelerate or OpenBLAS
-(threaded or single-threaded) or across PYTHONHASHSEED values at the closing commit.
-This gate runs each deck in two separate processes with different hash seeds, so
-thread scheduling and set/dict iteration order both get a chance to differ.
+The same code run twice on the same deck must write the same f06, load BDFs and CSVs,
+byte for byte apart from the run date and time, so a regression diff of the shipped
+decks shows only real changes.
+
+What makes that hold: a result that is zero by symmetry leaves the solver as a
+round-off residual whose value depends on the linear-algebra library and, on some
+machines, differs between two runs (#126: about half the runs on macOS Accelerate in
+November 2026, none a month later, with no change to the solver).  The writers print
+such a value as zero (``sbeam/results/noise.py``).
+
+What this gate does and does not show: it runs each deck in two processes with
+different hash seeds and compares the files, so it fails only when the machine gives
+two different residuals on the day.  It is the end-to-end check.  The check that does
+not depend on the machine is ``tests/results/test_noise_floor.py``, which replaces
+every residual by another number of the same order and requires the same files.
+
+Not promised: identical files across platforms or library versions.  A value above
+the floor is printed to 7 digits, and its last digit can differ between libraries.
 """
 
 import os

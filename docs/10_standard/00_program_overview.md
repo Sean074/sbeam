@@ -151,6 +151,7 @@ sbeam/
 ├── results/
 │   ├── results.py        # Results dataclass (displacements, forces, modes)
 │   ├── f06_writer.py     # .f06-format text output (SOL 101/103/144 trim + divergence blocks)
+│   ├── noise.py          # Round-off residuals are written as zero: the one rule every writer applies (#126)
 │   ├── load_export.py    # Trimmed aero + net maneuver FORCE/MOMENT card export; monitor-point CSV
 │   ├── modal_export.py   # MODEXP: MHH/KHH/PHIA/PHIX OP4, DOF map, Universal file (#100)
 │   ├── monitor_points.py # MONPNT1/MONPNT3 integrated section loads (prepare/evaluate split; static + per transient sample)

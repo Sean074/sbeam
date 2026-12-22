@@ -49,6 +49,7 @@ SOL 103 subcase asks for MODEXP.
 | Reals | `%.6E` (e.g. `-1.234567E+03`); the `parity` column is `%g` |
 | Integers | ids, `cid`, `axes`, `sample`, `n_members`, `n_samples`, `comp_index`, `*_sample` |
 | Flags | `whole_airplane`, `half_model`, `critical` are `0` / `1` |
+| **Residuals** | A value below `NOISE_FLOOR` times the largest value of its kind (force, moment) in its block is written as `0.000000E+00`: a result that is zero by symmetry is written as zero, not as its round-off residual. The block of a CSV is every monitor, or every station, of the subcase, and of a transient every sample; an envelope is reduced from the samples so written, so a component that is zero throughout reports sample 1. The same rule holds for the load BDFs and the f06. Owner, the floor and its reason, and what is not treated: `sbeam/results/noise.py` |
 | Empty cell | Only `dc*_ds` at the first station of a cut (no backward difference exists). Never `nan` |
 | Row order | Cases in **case-control order** (not sorted, not necessarily contiguous); within a case monitors / cuts sorted by name; stations in `MONSECT` order; samples ascending (`sample` is **1-based**, matching the f06 `SAMPLE` column); envelope rows per name then per component. Consumers must key on the identity columns, never on row position |
 | Empty cases | A subcase with nothing to report contributes no rows (the file may hold only the header) |

@@ -20,6 +20,7 @@ from sbeam.assembly.coord_transform import build_transform, get_transform
 from sbeam.types import FloatArray
 from sbeam.parser.case_control import CaseControl
 from sbeam.model.load import Grav
+from sbeam.results.noise import quiet, quiet6
 
 
 # Width of one numeric column in the f06 listing.  Column headers must be laid
@@ -62,6 +63,7 @@ def _applied_load_block(
     trim balanced beside the aerodynamic and inertial loads.
     """
     ref, res6 = applied_load_resultant(bulk, applied, grid_index)
+    res6 = quiet6(res6)                    # computed here, so treated here (#126)
     lines.append("                               A P P L I E D   S T R U C T U R A L   L O A D")
     lines.append("")
     lines.append(
@@ -560,6 +562,7 @@ def _build_f06_sol101_text(
     subcase_id: int = 1,
 ) -> str:
     """Return a complete SOL 101 .f06 block as a string."""
+    result = quiet(result)                 # round-off residuals are written as zero (#126)
     grid_index = build_grid_index(bulk)
     gids_sorted = sorted(bulk.grids.keys())
 
@@ -672,6 +675,7 @@ def _build_f06_sol103_text(
     subcase_id: int = 1,
 ) -> str:
     """Return a complete SOL 103 .f06 block as a string."""
+    result = quiet(result)                 # round-off residuals are written as zero (#126)
     grid_index = build_grid_index(bulk)
     gids_sorted = sorted(bulk.grids.keys())
 
@@ -750,6 +754,7 @@ def _build_f06_sol144_text(
     / BAR FORCE / BAR STRESS blocks, and — when the subcase requests AEROF/APRES —
     an AERODYNAMIC BOX PRESSURES AND FORCES block.
     """
+    result = quiet(result)                 # round-off residuals are written as zero (#126)
     grid_index = build_grid_index(bulk)
     gids_sorted = sorted(bulk.grids.keys())
 
@@ -1118,6 +1123,7 @@ def _build_f06_sol144_diverg_text(
     One AERODYNAMIC DIVERGENCE table per Mach (root no., Q-DIV) followed by
     the max-abs-normalised divergence mode shape for each root.
     """
+    result = quiet(result)                 # round-off residuals are written as zero (#126)
     grid_index = build_grid_index(bulk)
     gids_sorted = sorted(bulk.grids.keys())
 
@@ -1182,6 +1188,7 @@ def _build_f06_sol144_maneuver_text(
     load closure resultant plus the shared DISPLACEMENT / BAR FORCE blocks.
     The full per-sample field output stays in the MANPRNT ASCII export.
     """
+    result = quiet(result)                 # round-off residuals are written as zero (#126)
     grid_index = build_grid_index(bulk)
     gids_sorted = sorted(bulk.grids.keys())
 

@@ -19,6 +19,7 @@ from sbeam.results.load_export import (
 from sbeam.results.results import MonitorLoad
 from sbeam.results.section_envelope import build_monitor_envelope
 from tests.results.test_monitor_output import _sample_monitors
+from tests.results.stubs import maneuver_stub, step_stub
 
 
 def _monitor(name, totals, mtype="MONPNT3", elastic=None, damping=None):
@@ -45,8 +46,8 @@ def _result(per_sample, crit_index=0):
         ml = {name: _monitor(name, v, elastic=np.full(6, 0.1 * i),
                              damping=np.zeros(6))
               for name, v in mons.items()}
-        steps.append(types.SimpleNamespace(t=0.05 * i, monitor_loads=ml))
-    return types.SimpleNamespace(
+        steps.append(step_stub(t=0.05 * i, monitor_loads=ml))
+    return maneuver_stub(
         subcase_id=3, mloads_sid=9, massset_sid=None,
         crit_index=crit_index, steps=steps, monitor_envelope=None,
     )

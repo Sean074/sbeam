@@ -21,6 +21,7 @@ from sbeam.model.bulk_data import BulkData
 from sbeam.results.results import ManeuverResult, peak_grid_force
 from sbeam.assembly.load_vector import build_grid_index
 from sbeam.results.load_export import emit_force_moment_cards, massset_comment
+from sbeam.results.noise import quiet
 
 
 def build_maneuver_time_history_text(result: ManeuverResult) -> str:
@@ -33,6 +34,7 @@ def build_maneuver_time_history_text(result: ManeuverResult) -> str:
     keywords are reserved for column selection in a later increment; increment 1
     prints the full set.
     """
+    result = quiet(result)                 # round-off residuals are written as zero (#126)
     labels = result.labels
     # Step 63 free-flight runs report the load-factor ratio NZ_REL =
     # URDD3_basic(t)/URDD3_basic(t0) (D3; = n_z in g for a 1g IC).
@@ -77,7 +79,7 @@ def build_maneuver_critical_load_cards_text(
         raise ValueError("build_maneuver_critical_load_cards_text: no maneuver samples")
     sid = sid if sid is not None else result.subcase_id
     grid_index = build_grid_index(bulk)
-    step = result.steps[result.crit_index]
+    step = quiet(result).steps[result.crit_index]
     lines = [
         f"$ Phase G0 critical maneuver loads (aero + inertia + elastic inertia"
         f" + damping) — subcase "

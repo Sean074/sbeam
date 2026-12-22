@@ -1,12 +1,12 @@
 """MON4 — f06 MONITOR POINT INTEGRATED LOADS block + CSV export."""
 import csv
-import types
 
 import numpy as np
 
 from sbeam.results.results import MonitorLoad
 from sbeam.results.f06_writer import _monitor_block
 from sbeam.results.load_export import write_monitor_csv
+from tests.results.stubs import trim_stub
 
 
 def _sample_monitors():
@@ -46,7 +46,7 @@ def test_f06_monitor_block_renders():
 
 
 def test_csv_matches_monitor_values(tmp_path):
-    results = {7: types.SimpleNamespace(monitor_loads=_sample_monitors())}
+    results = {7: trim_stub(monitor_loads=_sample_monitors())}
     path = tmp_path / "out.monitor_loads.csv"
     write_monitor_csv(str(path), results)
 
@@ -73,8 +73,8 @@ def test_csv_matches_monitor_values(tmp_path):
 
 def test_csv_skips_subcases_without_monitors(tmp_path):
     results = {
-        1: types.SimpleNamespace(monitor_loads=None),
-        2: types.SimpleNamespace(monitor_loads=_sample_monitors()),
+        1: trim_stub(monitor_loads=None),
+        2: trim_stub(monitor_loads=_sample_monitors()),
     }
     path = tmp_path / "out.csv"
     write_monitor_csv(str(path), results)
