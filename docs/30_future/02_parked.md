@@ -38,6 +38,25 @@ operators. Enables commanded-Nz and the over-determined transient control alloca
 full Phase G ASE system. Acceptance sketch: proportional pitch-rate damper reduces short-period
 overshoot vs open loop; zero-gain identity to Step 63.
 
+### G0-d — unsteady corrections Levels 2–4 (parked 2026-12-21; was issue #25)
+
+**Why parked:** superseded by the DLM (#14). **Activate only if** transient-load fidelity
+beyond `k ≈ 0.05–0.1` is needed before the DLM ships.
+
+Layer the analytic unsteady terms onto the steady VLM forcing as an ordered list of optional
+`AeroIncrement` objects, each contributing `(ΔM_hh, ΔB_hh, ΔK_hh)` and optional appended states:
+
+- **(2)** 2-D apparent (added) mass per strip (`πρb²` projected to `A_hh`, plus the
+  elastic-rate `B_hh` columns, the slot left in Step 61);
+- **(3)** tail downwash-lag delay `τ = l_t/V` (`C_mα̇`; ring buffer of delayed
+  `D_jx`/`D_jξ̇` arguments);
+- **(4)** strip Wagner/Theodorsen lift deficiency (per-strip 2-state R.T. Jones
+  approximation appended to the state vector).
+
+Selected by a new `MLDAERO` card, designed at promotion. **Acceptance sketch:** Level 2
+reproduces 2-D `πρb²` exactly on a single strip; Level 4 reproduces Wagner indicial lift to
+Jones-approximation accuracy.
+
 ### Propeller whirl flutter (follow-on to #14; recorded 2026-10-02)
 
 **What it is:** a rigid propeller on a flexible nacelle/pylon mount. The pitch and yaw of the
@@ -294,6 +313,19 @@ biconvex section: 36 CSHEAR, 48 CROD/CONROD, 17 membranes, with reference output
 - **Constrained-grid-mass CI deck.** The Step 68 reaction recovery uses the full applied
   load, which only differs from `net_loads` when a constrained grid carries mass; no sample
   deck has that. A deck that does would be cheap CI insurance.
+
+---
+
+## Review findings never written up
+
+### DEF-L2–L7 (parked 2026-12-21; was issue #19)
+
+The 2026-07-31 review named six low-severity findings and recorded no body for any of them:
+L2 extrapolation advisory, L3 SUPORT-drop diagnosis, L4 viewer Cp/span-load, L5 f06
+presentation, L6 docs-mismatch batch (partly struck by later document work), L7 SYMXZ parity
+decision. A name is not a finding (process rule 5), so nothing here can be worked as written.
+**To activate:** re-derive a finding from the code (about a day for all six) and file it as
+an issue with a body.
 
 ---
 
