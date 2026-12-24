@@ -239,6 +239,42 @@ class TestValFreeFreeModes:
         assert result.frequencies_hz[6] == pytest.approx(expected, rel=2.0e-4)
 
 
+class TestBeamVibTipMass:
+    """sample/beam/beam_vib.bdf — massless cantilever with a point mass on the tip (#94).
+
+    The beam has no mass, so the tip is a single-DOF oscillator in each direction
+    and the closed forms are exact for any mesh:
+
+        bending (XZ and XY, a repeated root)   f = sqrt(3 E I / (m L^3)) / 2 pi
+        axial                                   f = sqrt(E A / (m L)) / 2 pi
+
+    Those three are all the modes there are: the CONM2 has no inertia, so only the
+    tip translations carry mass.  The deck asks for five.
+    """
+
+    @pytest.fixture(scope="class")
+    def run(self) -> ModalFixture:
+        with pytest.warns(UserWarning, match="only 3 mass-carrying"):
+            return _run_modal("beam_vib.bdf")
+
+    def test_three_modes(self, run: ModalFixture) -> None:
+        assert len(run[0].frequencies_hz) == 3
+
+    def test_bending_pair(self, run: ModalFixture) -> None:
+        result, bulk = run
+        p = _beam_props(bulk)
+        m = next(iter(bulk.conm2s.values())).m
+        f_bend = math.sqrt(3.0 * p.E * p.I / (m * p.L**3)) / (2.0 * math.pi)
+        assert result.frequencies_hz[:2] == pytest.approx(f_bend, rel=1e-9)
+
+    def test_axial_mode(self, run: ModalFixture) -> None:
+        result, bulk = run
+        p = _beam_props(bulk)
+        m = next(iter(bulk.conm2s.values())).m
+        f_axial = math.sqrt(p.E * p.A / (m * p.L)) / (2.0 * math.pi)
+        assert result.frequencies_hz[2] == pytest.approx(f_axial, rel=1e-9)
+
+
 class TestValCantileverOffsetMassModes:
     """sample/validation/val_cantilever_offset_mass_modes.bdf — coupled bending-torsion pair.
 

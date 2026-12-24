@@ -1,5 +1,6 @@
 """Tests for Step 15: SOL 103 eigenvalue solver."""
 
+import math
 import warnings
 
 import numpy as np
@@ -306,7 +307,7 @@ class TestNegativeEigenvalueWarning:
 
 
 class TestSparseEigshPath:
-    """R8: Cover _solve_modes_sparse (eigsh σ=0, Tikhonov, ArpackNoConvergence fallback).
+    """R8: Cover _solve_modes_sparse (eigsh σ=0, ArpackNoConvergence fallback).
 
     _DENSE_THRESHOLD is patched to 0 so every model with at least one free DOF
     takes the sparse branch regardless of its size.
@@ -344,23 +345,19 @@ class TestSparseEigshPath:
         result = run_sol103(bulk, cc.subcases[0])
         assert result.frequencies_hz[0] == pytest.approx(F1_CANTILEVER, rel=0.01)
 
-    def test_sparse_tikhonov_zero_mass_dofs(self, monkeypatch):
-        """Sparse Tikhonov path: rho=0 beam + CONM2 leaves most M diagonals at zero."""
+    def test_massless_dofs_leave_the_sparse_path(self, monkeypatch):
+        """rho=0 beam + CONM2: the model is condensed and solved dense, whatever its size."""
         import sbeam.solver.sol103 as sol103_mod
 
         monkeypatch.setattr(sol103_mod, "_DENSE_THRESHOLD", 0)
 
-        bulk = _make_bulk()
-        bulk.mat1s[100] = Mat1(mid=100, E=E, G=G, nu=0.3, rho=0.0)
-        bulk.conm2s[1] = Conm2(eid=1, gid=N_ELEM + 1, cid=0, m=10.0)
-        bulk.eigrls[20] = Eigrl(sid=20, nd=2, norm="MASS")
-        bulk.spc1s[10] = [_make_spc1(10, "123456", [1])]
-        cc = CaseControl(
-            sol=103,
-            subcases=[SubcaseControl(subcase_id=1, spc_sid=10, method_sid=20)],
-        )
+        def _no_eigsh(*_args, **_kwargs):
+            raise AssertionError("eigsh was called on a singular mass matrix")
+
+        monkeypatch.setattr(scipy.sparse.linalg, "eigsh", _no_eigsh)
+        bulk, cc = _tip_mass_cc(nd=2)
         result = run_sol103(bulk, cc.subcases[0])
-        assert result.frequencies_hz[0] > 0.0
+        assert result.frequencies_hz[0] == pytest.approx(_f_tip_mass(), rel=1e-9)
 
     def test_sparse_arpack_no_convergence_falls_back_to_dense(self, monkeypatch):
         """ArpackNoConvergence triggers a UserWarning and falls back to dense eigh."""
@@ -385,3 +382,110 @@ class TestSparseEigshPath:
 
         assert len(freqs) > 0
         assert freqs[0] == pytest.approx(F1_CANTILEVER, rel=0.01)
+
+
+# ---------------------------------------------------------------------------
+# Massless DOFs are statically condensed before the eigensolve (#94)
+# ---------------------------------------------------------------------------
+
+M_TIP = 10.0
+
+
+def _tip_mass_cc(nd=3, norm="MASS", spc="123456"):
+    """The cantilever of _make_bulk with rho = 0 and one CONM2 (no inertia) on the tip."""
+    bulk = _make_bulk()
+    bulk.mat1s[100] = Mat1(mid=100, E=E, G=G, nu=0.3, rho=0.0)
+    bulk.conm2s[1] = Conm2(eid=1, gid=N_ELEM + 1, cid=0, m=M_TIP)
+    bulk.eigrls[20] = Eigrl(sid=20, nd=nd, norm=norm)
+    bulk.spc1s[10] = [_make_spc1(10, spc, [1])]
+    cc = CaseControl(
+        sol=103,
+        subcases=[SubcaseControl(subcase_id=1, spc_sid=10, method_sid=20)],
+    )
+    return bulk, cc
+
+
+def _f_tip_mass():
+    """Massless cantilever, tip mass m: f = sqrt(3EI/(m L^3)) / 2 pi (exact: the beam
+    has no mass, so the tip stiffness 3EI/L^3 and m are a single-DOF oscillator)."""
+    return math.sqrt(3.0 * E * I / (M_TIP * L_TOTAL ** 3)) / (2.0 * math.pi)
+
+
+class TestMasslessDofsCondensed:
+    """A tiny mass on the massless DOFs (the method before #94) made artificial modes
+    ~1e17 rad²/s² above the physical ones, and the dense eigensolve lost the lowest
+    modes in round-off: sample/beam/beam_vib.bdf printed 0.2608 Hz for 0.3559 Hz."""
+
+    def test_bending_pair_is_the_closed_form(self):
+        bulk, cc = _tip_mass_cc()
+        result = run_sol103(bulk, cc.subcases[0])
+        assert result.frequencies_hz[:2] == pytest.approx(_f_tip_mass(), rel=1e-9)
+
+    def test_axial_mode_is_the_closed_form(self):
+        bulk, cc = _tip_mass_cc()
+        result = run_sol103(bulk, cc.subcases[0])
+        f_axial = math.sqrt(E * A / (M_TIP * L_TOTAL)) / (2.0 * math.pi)
+        assert result.frequencies_hz[2] == pytest.approx(f_axial, rel=1e-9)
+
+    def test_only_the_modes_that_exist_are_returned(self):
+        """Three mass-carrying DOFs (tip T1, T2, T3) are three modes, whatever ND asks."""
+        bulk, cc = _tip_mass_cc(nd=5)
+        with pytest.warns(UserWarning, match=r"EIGRL 20: ND = 5 .* only 3 mass-carrying"):
+            result = run_sol103(bulk, cc.subcases[0])
+        assert len(result.frequencies_hz) == 3
+        assert result.mode_shapes.shape[1] == 3
+
+    def test_no_warning_when_nd_is_within_the_mass_dofs(self):
+        bulk, cc = _tip_mass_cc(nd=3)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            run_sol103(bulk, cc.subcases[0])
+
+    def test_every_mode_is_a_physical_mode(self):
+        """Guard: unit generalized mass against the true M, and phi^T K phi = lambda.
+        Before #94 beam_vib printed eigenvalue 2.685 beside generalized stiffness 4.9998,
+        and modes with generalized mass 5e-31."""
+        bulk, cc = _tip_mass_cc()
+        result = run_sol103(bulk, cc.subcases[0])
+        phi, K_free = result.phi_free, result.K_free
+        assert phi is not None and K_free is not None
+        assert result.generalized_masses == pytest.approx(1.0, rel=1e-9)
+        k_gen = np.array([float((K_free @ phi[:, i]) @ phi[:, i]) for i in range(phi.shape[1])])
+        assert k_gen == pytest.approx(result.eigenvalues, rel=1e-9)
+
+    def test_massless_dofs_carry_their_static_shape(self):
+        """The bending mode at mid-span follows the static cantilever curve under a tip
+        load, w(x)/w(L) = (3 x^2 L - x^3) / (2 L^3): the massless DOFs are expanded,
+        not left at zero."""
+        bulk, cc = _tip_mass_cc()
+        result = run_sol103(bulk, cc.subcases[0])
+        grid_index = build_grid_index(bulk)
+        tip, mid = 6 * grid_index[N_ELEM + 1], 6 * grid_index[N_ELEM // 2 + 1]
+        phi = result.mode_shapes[:, 0]
+        comp = 1 if abs(phi[tip + 1]) > abs(phi[tip + 2]) else 2
+        x = bulk.grids[N_ELEM // 2 + 1].x
+        expected = (3.0 * x ** 2 * L_TOTAL - x ** 3) / (2.0 * L_TOTAL ** 3)
+        # 1e-6: modes 1-2 are a repeated root, so each carries ~1e-9 of the other plane.
+        assert phi[mid + comp] / phi[tip + comp] == pytest.approx(expected, rel=1e-6)
+
+    def test_max_normalisation_is_over_the_whole_shape(self):
+        bulk, cc = _tip_mass_cc(norm="MAX")
+        result = run_sol103(bulk, cc.subcases[0])
+        assert np.abs(result.mode_shapes).max(axis=0) == pytest.approx(1.0, rel=1e-12)
+
+    def test_a_massless_mechanism_is_refused_by_name(self):
+        """Root torsion left free: R1 has no mass anywhere and no restraint."""
+        bulk, cc = _tip_mass_cc(spc="12356")
+        with pytest.raises(ValueError, match=r"neither mass nor stiffness.*GRID \d+ component 4"):
+            run_sol103(bulk, cc.subcases[0])
+
+    def test_a_model_with_no_mass_is_refused(self):
+        with pytest.raises(ValueError, match="entirely zero"):
+            solve_modes(np.eye(2), np.zeros((2, 2)), None)
+
+    def test_condense_massless_is_identity_without_massless_dofs(self):
+        from sbeam.solver.sol103 import condense_massless
+
+        T_cond, m_dofs = condense_massless(np.diag([2.0, 3.0]), np.diag([1.0, 4.0]))
+        assert np.array_equal(T_cond, np.eye(2))
+        assert list(m_dofs) == [0, 1]

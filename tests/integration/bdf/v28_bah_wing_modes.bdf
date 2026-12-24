@@ -1,0 +1,86 @@
+$ V28: BAH wing with a tail boom — SOL 103 against MSC NASTRAN's printed modes (#94)
+$
+$ Structure of the public pyNastran model models/aero/bah_plane (structure_bah.inc and the
+$ SPC1 of bah_plane.bdf), rebuilt card by card. Units: SI. Changes from that model, none of
+$ which alters the structure:
+$   - the aerodynamic, spline and flutter cards are left out (SOL 103 does not read them);
+$   - the tail chain RBAR 1-17, 17-18, 18-19, 19-20 (all 123456) is one RBE2 on grid 1,
+$     the same rigid body (sbeam refuses chained RBARs, #60);
+$   - EIGR LAN is EIGRL.
+$
+$ The mass is all in CONM2s and MAT1 has no RHO, so R1 of grids 2-6 carries no mass:
+$ this is the massless-DOF case of #94. Grid 1 is held in 1246, leaving free plunge (T3)
+$ and free pitch (R2) as two rigid-body modes.
+$
+$ Reference: MSC.NASTRAN (2005) REAL EIGENVALUES table printed in
+$ models/aero/bah_plane/bah_plane.f06 of the pyNastran repository:
+$   modes 1-2   4.4495E-08, 2.6899E-07 Hz   (rigid body)
+$   modes 3-8   2.454016, 3.753996, 8.702604, 9.002153, 14.50673, 22.15915 Hz
+$
+SOL 103
+CEND
+TITLE = BAH WING - NORMAL MODES
+SPC = 101
+METHOD = 401
+BEGIN BULK
+$ AXIS POINTS
+GRID,1,0,0.,0.,0.
+GRID,2,0,0.,2.286,0.
+GRID,3,0,0.,4.724,0.
+GRID,4,0,0.,6.807,0.
+GRID,5,0,0.,9.347,0.
+GRID,6,0,0.,11.63,0.
+$ FORWARD POINTS
+GRID,7,0,1.126,2.286,0.
+GRID,8,0,2.751,4.724,0.
+GRID,9,0,.7034,6.807,0.
+GRID,10,0,.6725,9.347,0.
+GRID,11,0,.5060,11.63,0.
+$ BACKWARD POINTS
+GRID,12,0,-.7709,2.286,0.
+GRID,13,0,-2.053,4.724,0.
+GRID,14,0,-.8050,6.807,0.
+GRID,15,0,-.7740,9.347,0.
+GRID,16,0,-.7091,11.63,0.
+$ TAIL POINTS
+GRID,17,0,-13.,0.,0.
+GRID,18,0,-13.,0.,-0.5
+GRID,19,0,-13.,2.5,-0.5
+GRID,20,0,-13.,4.5,-0.5
+$ BAR ELEMENTS
+CBAR,101,201,1,2,0.,1.,-1.
+CBAR,102,202,2,3,0.,1.,-1.
+CBAR,103,203,3,4,0.,1.,-1.
+CBAR,104,204,4,5,0.,1.,-1.
+CBAR,105,205,5,6,0.,1.,-1.
+$ CONCENTRATED MASS CONNECTIONS
+RBE2,2106,2,123456,7,12
+RBE2,2107,3,123456,8,13
+RBE2,2108,4,123456,9,14
+RBE2,2109,5,123456,10,15
+RBE2,2110,6,123456,11,16
+$ TAIL CONNECTION
+RBE2,2210,1,123456,17,18,19,20
+$ BAR PROPERTIES
+PBAR,201,501,.8,2.50e-3,2.36e-1,2.52e-3
+PBAR,202,501,.8,1.68e-3,1.59e-2,2.52e-3
+PBAR,203,501,.8,1.13e-3,1.09e-1,2.04e-3
+PBAR,204,501,.8,7.83e-4,7.41e-2,1.16e-3
+PBAR,205,501,.8,5.23e-4,4.95e-2,6.15e-4
+MAT1,501,70.e9, ,0.3
+$ CONCENTRATED MASSES (CONM2 100: I22 = 2.E5 at the root)
+CONM2,100,1,0,7864.8,0.,0.,0.,
++, , ,2.E5
+CONM2,1,7,0,1364.8,0.,0.,0.
+CONM2,2,8,0,2305.2,0.,0.,0.
+CONM2,3,9,0,949.2,0.,0.,0.
+CONM2,4,10,0,768.4,0.,0.,0.
+CONM2,5,11,0,153.68,0.,0.,0.
+CONM2,6,12,0,1364.8,0.,0.,0.
+CONM2,7,13,0,2305.2,0.,0.,0.
+CONM2,8,14,0,949.2,0.,0.,0.
+CONM2,9,15,0,768.4,0.,0.,0.
+CONM2,10,16,0,153.68,0.,0.,0.
+SPC1,101,1246,1
+EIGRL,401,,,8
+ENDDATA

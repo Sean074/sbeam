@@ -206,7 +206,7 @@ class TestV9Conm2OffsetBending:
 
 # ---------------------------------------------------------------------------
 # V10: CONM2 tip mass on zero-density cantilever — f = sqrt(3EI/mL^3) / (2pi)
-# Verifies Tikhonov regularisation of singular mass matrix (rho=0, no CONM2 inertia)
+# A singular mass matrix (rho=0, no CONM2 inertia): massless DOFs are condensed (#94)
 # ---------------------------------------------------------------------------
 
 E_V10 = 70.0e9
@@ -878,3 +878,40 @@ class TestV27CrodVsCbar56:
         for v in (bf.m1_a, bf.m2_a, bf.m1_b, bf.m2_b, bf.v1, bf.v2):
             assert v == pytest.approx(0.0, abs=1e-9)
         assert not hasattr(rf, "m1_a")
+
+
+# ---------------------------------------------------------------------------
+# V28: BAH wing SOL 103 against MSC NASTRAN's printed modes (#94)
+# ---------------------------------------------------------------------------
+
+# MSC.NASTRAN (2005) REAL EIGENVALUES table, CYCLES column, modes 3-8, as printed in
+# models/aero/bah_plane/bah_plane.f06 of the pyNastran repository.
+MSC_BAH_ELASTIC_HZ = (2.454016, 3.753996, 8.702604, 9.002153, 14.50673, 22.15915)
+
+
+class TestV28BahWingModes:
+    """The massless-DOF case of #94 on a vendor benchmark.
+
+    The mass is all in CONM2s, so R1 of the wing grids is massless.  With a tiny
+    mass on those DOFs (the method before #94) round-off put the free plunge mode
+    at 0.06 Hz and the first elastic mode 1e-4 off; condensed, sbeam prints MSC's
+    seven digits.
+    """
+
+    @pytest.fixture(scope="class")
+    def result(self):
+        cc, bulk = parse_bdf(BDF_DIR / "v28_bah_wing_modes.bdf")
+        return run_sol103(bulk, cc.subcases[0])
+
+    def test_elastic_modes_match_msc(self, result) -> None:
+        # MSC prints seven significant figures: half a unit in the last is 2e-7 rel
+        # at worst (14.50673), so 1e-6 is the printed precision, not a fitted band.
+        assert result.frequencies_hz[2:8] == pytest.approx(MSC_BAH_ELASTIC_HZ, rel=1e-6)
+
+    def test_plunge_and_pitch_are_rigid_body_modes(self, result) -> None:
+        # MSC prints 4.4e-08 and 2.7e-07 Hz.  The bound is the zero-frequency
+        # tolerance of 04_modal_analysis.md, four decades below the first elastic mode.
+        assert np.all(result.frequencies_hz[:2] < 1e-4)
+
+    def test_every_mode_has_unit_generalized_mass(self, result) -> None:
+        assert result.generalized_masses == pytest.approx(1.0, rel=1e-9)

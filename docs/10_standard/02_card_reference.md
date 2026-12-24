@@ -1180,8 +1180,9 @@ When CID ≠ 0, the offset and inertia tensor are rotated to global before assem
 
 > **Singular mass warning (SOL 103):** a CONM2 with zero offset and zero inertia on a
 > model with `rho = 0.0` MAT1s populates only the three translational DOFs at its grid
-> — the global mass matrix is singular. `solve_modes` applies Tikhonov regularisation
-> to zero-mass DOFs; see `docs/10_standard/04_modal_analysis.md`.
+> — the global mass matrix is singular. `solve_modes` condenses the massless DOFs out
+> statically, and the model has only as many modes as it has mass-carrying DOFs; see
+> "Massless DOFs" in `docs/10_standard/04_modal_analysis.md`.
 
 **Examples:**
 ```
