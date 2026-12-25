@@ -5,7 +5,7 @@ from typing import Any, Optional, Union
 
 import numpy as np
 
-from sbeam.types import FloatArray, LuFactor, SparseMatrix
+from sbeam.types import ComplexArray, FloatArray, LuFactor, SparseMatrix
 
 
 @dataclass
@@ -256,6 +256,37 @@ class Sol101Result:
 
 
 @dataclass
+class GafBlock:
+    """One generalized aerodynamic force matrix Q_hh(M, k) (#12)."""
+    mach: float
+    k: float                 # reduced frequency ω·REFC/(2V); 0.0 is the steady matrix
+    q_hh: ComplexArray       # (n_modes, n_modes); multiplied by q = ρV²/2 by the consumer
+
+
+@dataclass
+class GafSet:
+    """The Q_hh(M, k) of one MKAERO1 table on one mode set, in ``QHHL`` block order.
+
+    Order (design note ``matrix_gaf_export.md`` D5): each distinct Mach in the order it
+    first appears on the cards; within a Mach, k = 0 first, then its k values in card
+    and field order.
+    """
+    refc: float                               # AERO REFC, the deck's length unit
+    blocks: list[GafBlock]
+    # per Mach, one line per correction card applied there (D7)
+    corrections: dict[float, list[str]] = field(default_factory=dict)
+
+    @property
+    def b(self) -> float:
+        """Reference semichord REFC/2: Flaps' reduced frequency is rf = k/b."""
+        return 0.5 * self.refc
+
+    def qhhl(self) -> ComplexArray:
+        """The blocks side by side: (n_modes, n_modes·N), MSC's QHHL layout."""
+        return np.hstack([blk.q_hh for blk in self.blocks])
+
+
+@dataclass
 class Sol103Result:
     frequencies_hz: FloatArray      # shape (n_modes,) — natural frequencies in Hz
     mode_shapes: FloatArray         # shape (n_dofs, n_modes) — full global DOF mode shapes
@@ -268,6 +299,7 @@ class Sol103Result:
     free_dofs: Optional[list[int]] = None   # a-set indices into the g-set
     K_free: Optional[Union[FloatArray, SparseMatrix]] = None   # (n_a, n_a) a-set stiffness
     M_free: Optional[Union[FloatArray, SparseMatrix]] = None   # (n_a, n_a) a-set mass
+    gaf: Optional[GafSet] = None    # Q_hh(M, k) written with this subcase's MODEXP (#12)
 
 
 @dataclass

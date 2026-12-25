@@ -27,6 +27,18 @@ mission statement changes:
 
 ---
 
+## Matrix export beyond the Flaps handoff (parked 2026-12-24; cut from #12)
+
+The 2026-06-11 matrix-export proposal held more than the agreed scope
+(`25_notes/matrix_gaf_export.md` §2). None of the following has a named consumer (P1
+rule 10); activating one means opening an issue that names it:
+
+- `KGG`, `MGG`, `KAA`, `MAA` and a g-set DOF map, through an `EXPORT` case-control command.
+- Matrix Market and uncompressed `.mat` writers, and a `manifest.json` for the bundle.
+- ZAERO's GAF-import matrix names (`QHHsiijj`, `SMHH`, `SKHH`, `SPHI`) and its
+  `SAVE`/`ACQUIRE` of AIC matrices.
+- `MKAERO2` (Mach-frequency pairs).
+
 ## Aero fidelity follow-ons
 
 ### G0-e — Closed-loop control layer (ASE bridge)

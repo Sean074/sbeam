@@ -1,0 +1,60 @@
+$ gaf_table_wing.bdf — MKAERO1 and AERO on a cantilever wing (#12)
+$ Structure, panel and spline of val_spline2_cantilever.bdf (4 CBARs along Y, a flat 4 x 2
+$ CAERO1, SPLINE2 through CORD2R 1), as SOL 103 with the reduced modal model export.
+$
+$ The two MKAERO1 cards share Mach 0.5, so QHHL has the blocks
+$   Mach 0.5: k = 0, 0.1, 0.3, 1.0, 0.05      Mach 0.0: k = 0, 0.05
+$ (each distinct Mach in the order it first appears; k = 0 first; design note
+$ matrix_gaf_export.md D5).  The first card's Mach list ends at the blank after .5.
+$
+$ Until the doublet-lattice kernel exists (#14) the run stops at the first k > 0:
+$ this deck is read, cross-parsed by pyNastran and run through the driver at k = 0 by
+$ tests/solver/test_gaf.py, which empties the k lists in memory.
+$
+SOL 103
+CEND
+TITLE = GAF table on a cantilever wing
+SPC = 1
+METHOD = 20
+SET 1 = 1 THRU 5
+MODEXP(OP4) = 1
+BEGIN BULK
+GRID, 1, , 0.0, 0.0, 0.0
+GRID, 2, , 0.0, 1.0, 0.0
+GRID, 3, , 0.0, 2.0, 0.0
+GRID, 4, , 0.0, 3.0, 0.0
+GRID, 5, , 0.0, 4.0, 0.0
+MAT1, 1, 7.0e10, , 0.33, 2700.0
+PBAR, 1, 1, 0.01, 8.333e-6, 8.333e-6, 1.406e-5
+CBAR, 1, 1, 1, 2, 0.0, 0.0, 1.0
+CBAR, 2, 1, 2, 3, 0.0, 0.0, 1.0
+CBAR, 3, 1, 3, 4, 0.0, 0.0, 1.0
+CBAR, 4, 1, 4, 5, 0.0, 0.0, 1.0
+SPC1, 1, 123456, 1
+$ Mass 0.2 aft of the beam axis with a pitch inertia at each station: the modes couple
+$ bending and torsion, so they carry streamwise incidence and Q_hh is not zero
+CONM2, 11, 2, , 5.0, 0.2, 0.0, 0.0
++, 0.0, , 0.5, , , 0.0
+CONM2, 12, 3, , 5.0, 0.2, 0.0, 0.0
++, 0.0, , 0.5, , , 0.0
+CONM2, 13, 4, , 5.0, 0.2, 0.0, 0.0
++, 0.0, , 0.5, , , 0.0
+CONM2, 14, 5, , 5.0, 0.2, 0.0, 0.0
++, 0.0, , 0.5, , , 0.0
+EIGRL, 20, , , 4
+$ AEROS and AERO carry the same reference chord
+AEROS, 0, 0, 1.0, 4.0, 4.0, 0, 0
+AERO, 0, 50.0, 1.0, 1.225, 0, 0
+PAERO1, 10
+CAERO1, 200, 10, 0, 4, 2, 0, 0, 0
++, 0.0, 0.0, 0.0, 1.0, 0.0, 4.0, 0.0, 1.0
+CORD2R, 1, 0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0
++, 1.0, 0.0, 0.0
+SET1, 10, 1, 2, 3, 4, 5
+SPLINE2, 300, 200, 200, 207, 10, 0.0, 1.0, 1
++, 0.0, 0.0
+MKAERO1, .5
++, .1, .3, 1.0
+MKAERO1, 0.0, .5
++, .05
+ENDDATA

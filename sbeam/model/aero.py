@@ -18,6 +18,32 @@ class Aeros:
 
 
 @dataclass
+class Aero:
+    """MSC AERO: the reference data of unsteady aerodynamics ([MSC-QRG-2024-1] p. 1118).
+
+    sbeam uses REFC only: the reference length of the reduced frequency
+    k = ω·REFC/(2V) of the GAF export (#12).  VELOCITY and RHOREF belong to the
+    flutter or response solution, which sbeam does not run; they are kept as read.
+    """
+    acsid:    int
+    velocity: Optional[float]
+    refc:     float
+    rhoref:   float
+    symxz:    int
+    symxy:    int
+
+
+@dataclass
+class Mkaero1:
+    """MSC MKAERO1: one Mach × reduced-frequency table ([MSC-QRG-2024-1] p. 2257).
+
+    All (m, k) combinations of one card are used (remark 2).
+    """
+    machs: list[float]
+    ks:    list[float]
+
+
+@dataclass
 class Caero1:
     eid:    int
     pid:    int          # → Paero1

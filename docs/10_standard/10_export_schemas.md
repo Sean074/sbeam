@@ -30,6 +30,7 @@ All files are written next to the input by `sbeam/main.py`, as `<stem>.<name>`.
 | `maneuver_section_loads.csv`, `maneuver_section_envelope.csv` | `load_export.write_maneuver_section_loads_csv`, `..._envelope_csv` | an `MANVR` subcase has `MONSECT` |
 
 | `<stem>.op4`, `<stem>_dofmap.csv`, `<stem>.uf` | `modal_export.export_modal_model` | a SOL 103 subcase has `MODEXP` (§7). With MODEXP in several subcases the stem gains `_sc<id>` |
+| `<stem>_qhh.csv`, and `QHHL` inside `<stem>.op4` | `modal_export.write_qhh_csv`, `write_op4` | the deck of that subcase has `MKAERO1` (§7) |
 
 The viewer's download buttons call the `build_*_text` twin of each maneuver writer, so a
 downloaded file is byte-identical to the CLI's. SOL 101/103 write the f06 only, unless a
@@ -214,6 +215,25 @@ MSC-written `flaps_env/work/demo/ha145b.op4`, at higher precision.
 | `KHH` | n × n | 6 | ΦᵀKΦ — diag(ω²), rigid block zero |
 | `PHIA` | n_a × n | 2 (1 if square) | a-set modes; rows in `dofmap.csv` |
 | `PHIX` | 6·n_grids × n | 2 (1 if square) | modes at the SET n grids, SET order, T1 T2 T3 R1 R2 R3, basic |
+
+**`QHHL`** (#12) is added to the OP4 when the deck has `MKAERO1`: the generalized
+aerodynamic forces Q_hh(M, k) on the modes of `PHIA`, n × n·N, complex double (TYPE 4),
+FORM 2 (1 for a single block). Block j is columns (j−1)·n+1 to j·n. q·Q_hh adds to the
+right-hand side, (K − q·Q)u = f: MSC's QHH, the A of Flaps' −q·A, with no sign change and
+no transpose. In a complex column record each entry is two words, real then imaginary,
+and NW counts words; the layout is the one MSC wrote in the `QHHL` of the Flaps 2.3.4
+demo `ha145b.op4` and in pyNastran's `models/aero/bah_plane/bah_plane_qhh.op4`.
+
+Block order: each distinct Mach in the order it first appears on the `MKAERO1` cards;
+within a Mach, **k = 0 first**, then its k values in card and field order. So N is the
+table's pairs plus one block per Mach. The k = 0 block is the steady matrix; it is
+written as complex with a zero imaginary part, because Flaps crashes on a real matrix
+whose name starts with `Q`. MSC's own `QHHL` has no k = 0 block
+(`12_deviation_register.md` §5).
+
+**`<stem>_qhh.csv`** — three `#` header lines, then `block,mach,k,rf,b`, one row per
+block: the authority for the block order. `k` = ω·REFC/(2V) with REFC from `AERO`;
+`b` = REFC/2 and `rf` = k/b = ω/V, Flaps' reduced frequency, in the deck's length unit.
 
 **`<stem>_dofmap.csv`** — three `#` header lines (normalisation, units = the deck's, whether
 rigid modes were replaced), then `matrix,row,grid,component` for every PHIA and PHIX row

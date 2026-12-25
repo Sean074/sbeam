@@ -11,7 +11,7 @@ from sbeam.results.results import (
     BarForce, BarStress, ManeuverResult, MonitorEnvelope, MonitorLoad,
     RodForce, RodStress,
     SectionCutEnvelope, SectionCutResult,
-    Sol101Result, Sol103Result, Sol144TrimResult, Sol144DivergResult,
+    GafSet, Sol101Result, Sol103Result, Sol144TrimResult, Sol144DivergResult,
     peak_grid_force,
 )
 from sbeam.results.section_cuts import component_legend, component_names, labelled
@@ -668,6 +668,26 @@ def _generalized_stiffness(result: Sol103Result) -> FloatArray:
     return np.asarray(result.eigenvalues) * np.asarray(result.generalized_masses)
 
 
+def _gaf_block_lines(gaf: GafSet) -> list[str]:
+    """The QHHL blocks written with MODEXP, and the corrections applied at each Mach (#12)."""
+    lines = ["                 G E N E R A L I Z E D   A E R O D Y N A M I C   F O R C E S"
+             "   ( Q H H L )",
+             "",
+             f"      REFC = {_fmt(gaf.refc).strip()}     B = REFC/2 = {_fmt(gaf.b).strip()}"
+             "     RF = K/B",
+             "",
+             _hdr("     BLOCK", "MACH", "K", "RF")]
+    for j, blk in enumerate(gaf.blocks, start=1):
+        lines.append(f"{j:>10}{_fmt(blk.mach)}{_fmt(blk.k)}{_fmt(blk.k / gaf.b)}")
+    lines.append("")
+    lines.append("      CORRECTIONS APPLIED AT EACH MACH")
+    for mach, cards in gaf.corrections.items():
+        for text in cards or ["NONE"]:
+            lines.append(f"      MACH {_fmt(mach).strip()}: {text}")
+    lines.append("")
+    return lines
+
+
 def _build_f06_sol103_text(
     case_control: CaseControl,
     bulk: BulkData,
@@ -734,6 +754,9 @@ def _build_f06_sol103_text(
                 f"{_fmt(r[0])}{_fmt(r[1])}{_fmt(r[2])}"
             )
         lines.append("")
+
+    if result.gaf is not None:
+        lines += _gaf_block_lines(result.gaf)
 
     lines.append("                                       * * * END OF JOB * * *")
     lines.append("")

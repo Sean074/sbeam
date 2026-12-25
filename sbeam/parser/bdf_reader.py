@@ -65,6 +65,7 @@ _UNSUPPORTED_CARDS: dict[str, str] = {
     "DMIJI": "aero direct matrix input on interference bodies (sbeam has no CAERO2)",
     # damping
     "TABDMP1": "modal damping table (the MANVR transient takes its damping from ZETA)",
+    "MKAERO2": "Mach-frequency pairs; give the table as MKAERO1 (#12)",
     # ZAERO cards whose names sbeam borrowed with its own layout until v0.4.1 (#87).  ZAERO's
     # meaning is not implemented; sbeam's cards now carry names no vendor defines
     "MLOADS": "ZAERO maneuver loads (ASE state space); sbeam's transient driver is now MANVR (#87)",
@@ -250,6 +251,7 @@ def parse_bdf(filepath: StrPath, text: Optional[str] = None) -> tuple[CaseContro
     cc.include = cc.includes[0] if cc.includes else None
     bulk = parse_bulk_data(_bulk_section(lines[begin + 1:], origins[begin + 1:]))
     _check_mass_case_selectors(cc, bulk)
+    _check_gaf_request(cc, bulk)
     _merge_grdpnt(cc, bulk)
     return cc, bulk
 
@@ -266,6 +268,18 @@ def _merge_grdpnt(cc: CaseControl, bulk: BulkData) -> None:
         raise ValueError(f"PARAM,GRDPNT is {cc.grdpnt} in case control and {bulk.grdpnt} in "
                          "the bulk data; give it once (the QRG states no precedence, p.570)")
     bulk.grdpnt = cc.grdpnt
+
+
+def _check_gaf_request(cc: CaseControl, bulk: BulkData) -> None:
+    """MKAERO1 is acted on only by a SOL 103 subcase with MODEXP (#12, D4)."""
+    if not bulk.mkaero1s:
+        return
+    if cc.sol != 103 or not any(sc.modexp_set is not None for sc in cc.subcases):
+        raise ValueError(
+            "MKAERO1 card(s) present but no SOL 103 subcase has MODEXP: the generalized "
+            "aerodynamic forces are written with the modal model that MODEXP exports, so "
+            "the table would not be acted on. Add MODEXP(OP4) = n to a SOL 103 subcase, or "
+            "remove MKAERO1 and AERO")
 
 
 def _check_mass_case_selectors(cc: CaseControl, bulk: BulkData) -> None:

@@ -73,12 +73,23 @@ def main() -> None:
             # MODEXP (#100): the reduced modal model for sgear / Flaps
             exports = [sc for sc in cc.subcases if sc.modexp_set is not None]
             if exports:
-                from sbeam.results.modal_export import export_modal_model
+                from sbeam.results.modal_export import build_modal_model, export_modal_model
+                gaf_cache = None
                 for sc in exports:
                     stem = str(bdf_path.with_suffix("")) + (
                         f"_sc{sc.subcase_id}" if len(exports) > 1 else "")
-                    for path in export_modal_model(stem, cc, bulk, sc,
-                                                   results[sc.subcase_id]):
+                    result = results[sc.subcase_id]
+                    model = build_modal_model(cc, bulk, sc, result)
+                    if bulk.mkaero1s:
+                        # Q_hh(M, k) on the exported modes (#12); one AIC per Mach per job
+                        from sbeam.assembly.load_vector import build_grid_index
+                        from sbeam.solver.gaf import build_gaf_set
+                        from sbeam.solver.sol144_util import AeroCache
+                        grid_index = build_grid_index(bulk)
+                        gaf_cache = gaf_cache or AeroCache(bulk, grid_index)
+                        result.gaf = build_gaf_set(bulk, grid_index, model.phi_g, gaf_cache)
+                    for path in export_modal_model(stem, cc, bulk, sc, result,
+                                                   model=model, gaf=result.gaf):
                         print(f"Written: {path}")
         elif cc.sol == 144:
             # SOL 144 needs a prebuilt AeroModel + grid_index (not the two-arg

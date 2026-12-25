@@ -373,4 +373,5 @@ Besides the primary outputs (`frequencies_hz`, `mode_shapes`, `eigenvalues`,
 | `K_free` / `M_free` | (n_a, n_a) a-set stiffness / mass (dense, or sparse CSR when no rigid elements) |
 
 These are consumed downstream by the Phase G0 modal basis (Step 61) and the
-`matrix_gaf_export` GAF loop without re-running the reduction.
+GAF driver `solver/gaf.py` (#12: Q_hh over the `MKAERO1` table, written as `QHHL`;
+`10_export_schemas.md` §7) without re-running the reduction.

@@ -136,6 +136,13 @@ Full command tables: `02_card_reference.md`, "Case Control Keywords".
 | Derivatives against MSC's half-model listings | Twice MSC's on a full-span deck of the same airplane | Half-model values | AAUG p.234–235 (`09_conventions.md` §6) | by design | — |
 | Derivative coefficient frame | Basic axes; the f06 prints MSC's basic-to-reference transformation `[T]` | Reference (RCSID) axes | AAUG p.233 (`09_conventions.md` §1, #82) | by design | — |
 | AEROS `ACSID` | A CORD2R rotated from basic is refused: the freestream is basic +x | Any rectangular system | `02_card_reference.md` AEROS (#58) | refused | — |
+| `AERO` | Read for REFC only. ACSID, SYMXZ and SYMXY must be blank or 0. VELOCITY and RHOREF are checked and not used. Refused in a deck with no `MKAERO1`, and when its REFC differs from the AEROS REFC | Required in every unsteady solution; any rectangular ACSID; symmetry | [MSC-QRG-2024-1] p. 1118 (#12) | by design | — |
+| `MKAERO1` Mach | 0 ≤ m < 1; m = 0 accepted | "Real > 0.0" | [MSC-QRG-2024-1] p. 2257; ZAERO takes MACH ≥ 0.0, [ZAERO-UM-9-2] p. 4-258 (#12) | by design | — |
+| `MKAERO1` k > 0 | Refused at the run until the doublet-lattice kernel exists; only k = 0 is computed | Computed | [MSC-QRG-2024-1] p. 2257 | refused | #14 |
+| `MKAERO1` repeated (m, k) pair | Refused | Not stated | [MSC-QRG-2024-1] p. 2257 (#12) | refused | — |
+| `MKAERO1` use | Read only by a SOL 103 subcase with `MODEXP`; refused in any other deck | Read by SOL 145 and 146 | `02_card_reference.md` MKAERO1 (#12) | by design | — |
+| `QHHL` k = 0 block | Written first for every Mach of the table | No k = 0 block: the card cannot list k = 0 | [MSC-QRG-2024-1] p. 2257 remark 1; [ZAERO-UM-9-2] p. 4-262 remark 8 (#12) | by design | — |
+| `MKAERO2` | Refused | Mach-frequency pairs | `02_card_reference.md` (#12) | refused | — |
 | `PARAM,AUNITS` | ≠ 1 refused: TRIM `URDD*` are in model units | Accelerations entered in g | `09_conventions.md` §7 (#55) | refused | — |
 | CAERO1 `IGID` | More than one value in a deck refused: one AIC over every panel | Groups with different IGIDs are uncoupled | QRG p.1343 (#76) | refused | — |
 | CAERO1 `NSPAN` and `LSPAN` both given | Refused (same for `NCHORD`/`LCHORD`) | LSPAN used "only if NSPAN is zero or blank" | QRG p.1343 | defect | #89 |

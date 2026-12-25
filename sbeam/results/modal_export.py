@@ -25,7 +25,7 @@ import csv
 import warnings
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional, Sequence
+from typing import Optional, Sequence, Union
 
 import numpy as np
 
@@ -35,8 +35,8 @@ from sbeam.assembly.rigid_body import build_rigid_vectors_g
 from sbeam.gpwg import reduce_rigid_body_mass, rigid_body_mass_matrix
 from sbeam.model.bulk_data import BulkData
 from sbeam.parser.case_control import CaseControl, SubcaseControl
-from sbeam.results.results import Sol103Result
-from sbeam.types import FloatArray
+from sbeam.results.results import GafSet, Sol103Result
+from sbeam.types import ComplexArray, FloatArray
 
 _COMPONENTS = ("T1", "T2", "T3", "R1", "R2", "R3")
 #: A mode is rigid when its eigenvalue is below this fraction of the largest one
@@ -161,28 +161,52 @@ def _centre_of_gravity(bulk: BulkData) -> FloatArray:
 # writers
 # ---------------------------------------------------------------------------
 
-def write_op4(path: str, matrices: Sequence[tuple[str, FloatArray, int]]) -> None:
-    """MSC OUTPUT4 ASCII, real double precision (TYPE 2), format 1P,3E23.16.
+def write_op4(path: str,
+              matrices: Sequence[tuple[str, Union[FloatArray, ComplexArray], int]]) -> None:
+    """MSC OUTPUT4 ASCII, double precision, format 1P,3E23.16.
 
     ``matrices`` is ``(name, array, form)``: FORM 1 square, 2 rectangular, 6 symmetric.
+    A real array is TYPE 2.  A complex array is TYPE 4: each entry is two words, real
+    then imaginary, and NW of a column record counts words (twice the rows written).
+    That layout is the one MSC wrote in pyNastran's ``models/aero/bah_plane/
+    bah_plane_qhh.op4`` (``10 10 1 4QHH``, column records ``ICOL 1 20``); pyNastran
+    reading the file back is the gate (#12, D9).
     """
     lines: list[str] = []
     for name, a, form in matrices:
-        a = np.asarray(a, dtype=float)
+        is_complex = np.iscomplexobj(a)
+        a = np.asarray(a, dtype=np.complex128 if is_complex else float)
         nrow, ncol = a.shape
-        lines.append(f"{ncol:8d}{nrow:8d}{form:8d}{2:8d}{name:<8s}1P,3E23.16")
+        lines.append(f"{ncol:8d}{nrow:8d}{form:8d}{4 if is_complex else 2:8d}"
+                     f"{name:<8s}1P,3E23.16")
         for j in range(ncol):
             nz = np.flatnonzero(a[:, j])
             if not len(nz):
                 continue
             first, last = int(nz[0]), int(nz[-1])
-            values = a[first:last + 1, j]
+            column = a[first:last + 1, j]
+            values = (np.column_stack([column.real, column.imag]).ravel()
+                      if is_complex else column)
             lines.append(f"{j + 1:8d}{first + 1:8d}{len(values):8d}")
             for k in range(0, len(values), 3):
                 lines.append("".join(f"{v:23.16E}" for v in values[k:k + 3]))
         lines.append(f"{ncol + 1:8d}{1:8d}{1:8d}")
         lines.append(f"{1.0:23.16E}")
     Path(path).write_text("\n".join(lines) + "\n")
+
+
+def write_qhh_csv(path: str, gaf: GafSet) -> None:
+    """Mach, k and Flaps' rf of every QHHL block: the authority for the block order (#12)."""
+    with open(path, "w", newline="") as fh:
+        fh.write("# sbeam generalized aerodynamic forces (#12). QHHL in the .op4 is "
+                 "n_modes x n_modes*N, complex;\n# block j is columns (j-1)*n_modes+1 to "
+                 "j*n_modes. q*QHH adds to the right-hand side (MSC's QHH).\n"
+                 "# k = omega*REFC/(2V); rf = k/b = omega/V with b = REFC/2, in the deck's "
+                 "length unit. k = 0 is the steady matrix.\n")
+        w = csv.writer(fh)
+        w.writerow(["block", "mach", "k", "rf", "b"])
+        for j, blk in enumerate(gaf.blocks, start=1):
+            w.writerow([j, repr(blk.mach), repr(blk.k), repr(blk.k / gaf.b), repr(gaf.b)])
 
 
 def write_dofmap(path: str, model: ModalModel) -> None:
@@ -259,19 +283,38 @@ def write_universal(path: str, bulk: BulkData, model: ModalModel,
 
 def export_modal_model(stem: str, cc: CaseControl, bulk: BulkData,
                        subcase: SubcaseControl, result: Sol103Result,
-                       formats: Optional[Sequence[str]] = None) -> list[str]:
-    """Write the files one MODEXP request asks for; returns their paths."""
-    model = build_modal_model(cc, bulk, subcase, result)
+                       formats: Optional[Sequence[str]] = None,
+                       model: Optional[ModalModel] = None,
+                       gaf: Optional[GafSet] = None) -> list[str]:
+    """Write the files one MODEXP request asks for; returns their paths.
+
+    ``model`` is the subcase's modal model when the caller has already built it.  ``gaf``
+    is the Q_hh(M, k) set on that model's modes (``solver.gaf.build_gaf_set`` with
+    ``model.phi_g``): it adds ``QHHL`` to the OP4 and writes ``<stem>_qhh.csv`` (#12).
+    """
+    if model is None:
+        model = build_modal_model(cc, bulk, subcase, result)
     formats = formats or subcase.modexp_formats or ("OP4", "UF")
+    if gaf is not None and "OP4" not in formats:
+        raise ValueError(f"Subcase {subcase.subcase_id}: the MKAERO1 table is written as "
+                         "QHHL in the OP4 file, but MODEXP does not ask for OP4; add the "
+                         "OP4 describer")
     written: list[str] = []
     if "OP4" in formats:
         n_m, n_a, n_x = model.mhh.shape[0], model.phia.shape[0], model.phix.shape[0]
-        write_op4(f"{stem}.op4", [
+        matrices: list[tuple[str, Union[FloatArray, ComplexArray], int]] = [
             ("MHH", model.mhh, 6), ("KHH", model.khh, 6),
             ("PHIA", model.phia, 1 if n_a == n_m else 2),
-            ("PHIX", model.phix, 1 if n_x == n_m else 2)])
+            ("PHIX", model.phix, 1 if n_x == n_m else 2)]
+        if gaf is not None:
+            # complex even at k = 0: Flaps crashes on a real matrix named Q… (formats.md)
+            matrices.append(("QHHL", gaf.qhhl(), 1 if len(gaf.blocks) == 1 else 2))
+        write_op4(f"{stem}.op4", matrices)
         write_dofmap(f"{stem}_dofmap.csv", model)
         written += [f"{stem}.op4", f"{stem}_dofmap.csv"]
+        if gaf is not None:
+            write_qhh_csv(f"{stem}_qhh.csv", gaf)
+            written.append(f"{stem}_qhh.csv")
     if "UF" in formats:
         write_universal(f"{stem}.uf", bulk, model, title=cc.title or "sbeam")
         written.append(f"{stem}.uf")

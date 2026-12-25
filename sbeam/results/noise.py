@@ -154,7 +154,8 @@ UNTREATED: dict[type, dict[str, str]] = {
         **_why("eigenvalue table: a rigid-body eigenvalue is small, not zero by "
                "symmetry (#94)", "frequencies_hz", "eigenvalues", "generalized_masses"),
         **_why("solver operand; the modal export writes it at 16 digits",
-               "phi_free", "free_dofs", "K_free", "M_free")},
+               "phi_free", "free_dofs", "K_free", "M_free"),
+        "gaf": "matrix for another program; the OP4 writes it at 16 digits (#12)"},
     Sol144TrimResult: {
         **_why("identifier or flag", "subcase_id", "trim_sid", "load_sid", "trim_mode",
                "yaw_rate_iters", "massset_sid", "massset_label", "box_ids",

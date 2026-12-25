@@ -35,6 +35,46 @@ def cross_reference(bulk: BulkData) -> None:
     _check_maneuver_loads(bulk, all_trim_labels)
     _check_massset(bulk)
     _check_displacement_frames(bulk)
+    _check_gaf_table(bulk)
+
+
+def gaf_pairs(bulk: BulkData) -> list[tuple[float, float]]:
+    """Every (Mach, k) pair of the MKAERO1 cards, in deck order: card, Mach, k.
+
+    All combinations of one card are used ([MSC-QRG-2024-1] p. 2257 remark 2).
+    """
+    return [(m, k) for card in bulk.mkaero1s for m in card.machs for k in card.ks]
+
+
+def _check_gaf_table(bulk: BulkData) -> None:
+    """MKAERO1 and AERO as one request (#12, design note ``matrix_gaf_export.md`` D1, D3)."""
+    if bulk.aero is None and not bulk.mkaero1s:
+        return
+    if bulk.aero is None:
+        raise ValueError("MKAERO1 card(s) present but no AERO card found; AERO gives REFC, "
+                         "the reference length of the reduced frequency (QRG p.1118)")
+    if not bulk.mkaero1s:
+        raise ValueError("AERO card present but no MKAERO1 card found; sbeam reads AERO "
+                         "only for the generalized aerodynamic forces of an MKAERO1 table, "
+                         "so it would not be acted on. Remove it or add MKAERO1")
+    if not bulk.caero1s:
+        raise ValueError("MKAERO1 card(s) present but the deck has no CAERO1 panel")
+    if bulk.aeros is not None and abs(bulk.aero.refc - bulk.aeros.cref) > 1e-9 * bulk.aero.refc:
+        raise ValueError(f"AERO REFC = {bulk.aero.refc} and AEROS REFC = {bulk.aeros.cref} "
+                         "differ; one deck has one reference chord")
+    seen: set[tuple[float, float]] = set()
+    for pair in gaf_pairs(bulk):
+        if pair in seen:
+            raise ValueError(f"MKAERO1: the pair (Mach {pair[0]}, k {pair[1]}) is given by "
+                             "more than one card; each pair is computed once")
+        seen.add(pair)
+    # Two Machs closer than the aerodynamic model resolves (six decimals, AeroCache)
+    # would be two labelled blocks holding one matrix.
+    machs = sorted({m for m, _ in seen})
+    for lo, hi in zip(machs, machs[1:]):
+        if round(lo, 6) == round(hi, 6):
+            raise ValueError(f"MKAERO1: Mach {lo} and Mach {hi} differ by less than 1e-6; "
+                             "sbeam would compute one matrix for both. Give one of them")
 
 
 def check_frame_orientations(

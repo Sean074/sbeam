@@ -147,13 +147,14 @@ sbeam/
 │   ├── sol144_derivs.py  # Rigid/restrained/unrestrained + hinge-moment derivatives
 │   ├── sol144_diverg.py  # Divergence eigenproblems + DIVERG-card sweep
 │   ├── sol144_static.py  # Step-50 no-trim reference path (test scaffolding, DEF-R3)
+│   ├── gaf.py            # Q_hh(M, k) over the MKAERO1 table on the MODEXP modes; k = 0 until the DLM (#12, #14)
 │   └── maneuver_qs.py    # Phase G0 quasi-steady transient maneuver loads (restrained l-set Newmark-β)
 ├── results/
 │   ├── results.py        # Results dataclass (displacements, forces, modes)
 │   ├── f06_writer.py     # .f06-format text output (SOL 101/103/144 trim + divergence blocks)
 │   ├── noise.py          # Round-off residuals are written as zero: the one rule every writer applies (#126)
 │   ├── load_export.py    # Trimmed aero + net maneuver FORCE/MOMENT card export; monitor-point CSV
-│   ├── modal_export.py   # MODEXP: MHH/KHH/PHIA/PHIX OP4, DOF map, Universal file (#100)
+│   ├── modal_export.py   # MODEXP: MHH/KHH/PHIA/PHIX OP4, DOF map, Universal file (#100); QHHL and the block csv (#12)
 │   ├── monitor_points.py # MONPNT1/MONPNT3 integrated section loads (prepare/evaluate split; static + per transient sample)
 │   └── maneuver_output.py # Phase G0 MANPRNT ASCII time histories + critical-step net-load export
 ├── gpwg.py               # Mass and centre-of-gravity calculation
@@ -487,6 +488,7 @@ The V-suite above gates its own decks under `tests/integration/bdf/` (L = 1 m, A
 | `val_ss_static.bdf` | 101 | Mid-span Tz = PL³/48EI; P/2 at each support | rel 1e-9 | Closed-form |
 | `val_cantilever_modes.bdf` | 103 | f₁ (β₁ = 1.875104) ≈ 2.578 Hz; f₂ (β₂ = 4.694091) ≈ 16.159 Hz; ascending order | rel 1e-5 / 2e-4 | Closed-form |
 | `goland_wing_modes.bdf` | 103 | Flaps demo Goland wing with a massless RBE2 + PLOTEL outline (#107: frequencies and PHIX unchanged, outline follows u + θ × r, tip chord twists in mode 5); flap / torsion 7.370 / 14.119 Hz (Flaps 2.3.4). Tributary, cg = 0 variant: 49.48 / 87.10 rad/s closed form. MODEXP export read back by pyNastran | rel 5e-3; OP4 1e-12 | Flaps 2.3.4 (`flaps_env/docs/demo_results.md`) for 7.370 / 14.119 Hz; closed-form for the cg = 0 variant; pyNastran for the OP4 read-back. Gate: `tests/results/test_modal_export.py` |
+| `tests/integration/bdf/gaf_table_wing.bdf`, `ha144a_fullspan_sbeam.bdf` | 103 | GAF export (#12; gates of `25_notes/matrix_gaf_export.md`): rigid heave and pitch columns of Q_hh on HA144A at M 0.9, k = 0 give MSC's rigid C_Zα 5.071 and C_Mα −2.871 ([DTIC-ADA370433] Table 3.1.1); Q_hh on its elastic modes equals the a-set product of the SOL 144 ROM path, and the ROM result itself on the restrained wing; block order; a complex `QHHL` read back by pyNastran; k > 0 refused until #14 (`tests/solver/test_gaf.py`, `tests/parser/test_gaf_cards.py`, `tests/results/test_modal_export.py`, `tests/compat/test_op4_roundtrip.py`) | rel 0.005 (MSC's four figures); rel 1e-12 between routes | MSC printed table; pyNastran |
 | `val_free_free_modes.bdf` | 103 | Six rigid-body modes < 1e-3 Hz; mode 7 elastic (>1e3 separation); f₇ (β = 4.730041) ≈ 16.407 Hz | 1e-3 Hz / rel 2e-4 | Closed-form |
 | `beam_vib.bdf` | 103 | Massless cantilever, tip CONM2 (#94): bending pair f = √(3EI/mL³)/2π ≈ 0.3559 Hz, axial f = √(EA/mL)/2π ≈ 22.51 Hz; three modes returned for `ND = 5`, with the warning | rel 1e-9 | Closed-form |
 | `val_cantilever_offset_mass_modes.bdf` | 103 | Coupled bending-torsion pair from a transverse-offset tip CONM2: f₁ ≈ 0.1489 Hz, f₂ ≈ 0.7466 Hz vs the tip-dominant 2-DOF closed form (Rayleigh beam-mass corrections); twist participation Rx·d/Tz ≈ +0.10 / −0.99; zeroing the offset decouples the families | rel 2e-3 | Closed-form (2-DOF, with Rayleigh corrections) |

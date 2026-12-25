@@ -52,3 +52,29 @@ def test_pynastran_reads_every_matrix(deck, grids, tmp_path):
     assert np.allclose(phia.T @ (m_free @ phia), mm.mhh, atol=1e-8)
     scale = np.abs(mm.khh).max()
     assert np.allclose(phia.T @ (k_free @ phia), mm.khh, atol=1e-8 * scale)
+
+
+def test_pynastran_reads_a_complex_qhhl(tmp_path):
+    """G6 (#12): a known complex n × n·N matrix, written as TYPE 4, reads back term for term.
+
+    The first block is real-valued (a k = 0 block), the second has both parts, and the
+    matrix has a zero column and a column whose first rows are zero, so the ICOL / IROW /
+    NW records are exercised.
+    """
+    from sbeam.results.modal_export import write_op4
+    rng = np.random.default_rng(12)
+    n, n_blocks = 4, 3
+    q = rng.standard_normal((n, n * n_blocks)) + 1j * rng.standard_normal((n, n * n_blocks))
+    q[:, :n] = q[:, :n].real                      # k = 0: complex type, real value
+    q[:, 5] = 0.0
+    q[:2, 6] = 0.0
+    mhh = np.eye(n)
+    write_op4(str(tmp_path / "q.op4"), [("MHH", mhh, 6), ("QHHL", q, 2)])
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        got = read_op4(str(tmp_path / "q.op4"), debug=False)
+    assert sorted(got) == ["MHH", "QHHL"]
+    mat = got["QHHL"][1] if isinstance(got["QHHL"], tuple) else got["QHHL"].data
+    mat = mat.toarray() if hasattr(mat, "toarray") else np.asarray(mat)
+    assert mat.shape == q.shape and np.iscomplexobj(mat)
+    assert np.abs(mat - q).max() <= 1e-15 * np.abs(q).max()

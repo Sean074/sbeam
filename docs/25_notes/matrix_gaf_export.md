@@ -1,6 +1,6 @@
 # GAF export: MKAERO1, the Mach × k loop and `QHHL` in OP4 (#12)
 
-**Status:** AGREED 2026-12-24 (S. O'Meara; Q1–Q4 ruled in §7). Replaces the proposal of
+**Status:** SHIPPED 2026-12-24 (#12; review findings in #143). AGREED 2026-12-24 (S. O'Meara; Q1–Q4 ruled in §7). Replaces the proposal of
 2026-06-11, which is in git history; that text predates MODEXP (#100), the audit of
 2026-11-16 and the Flaps conventions of 2026-11-22, and nothing of it was built.
 

@@ -259,3 +259,187 @@ class TestVisualisationOutline:
         write_universal(str(tmp_path / "v.uf"), bulk, mm)
         traces = TestTraceLines._ds82((tmp_path / "v.uf").read_text())
         assert len(traces) == 1 and len(traces[0][1]) == 3 * (12 + 37)
+
+
+# ---------------------------------------------------------------------------
+# QHHL and the block csv (#12, design note matrix_gaf_export.md)
+# ---------------------------------------------------------------------------
+
+GAF_WING = Path(__file__).parents[1] / "integration" / "bdf" / "gaf_table_wing.bdf"
+
+
+def _read_op4_text(path):
+    """{name: (ncol, nrow, form, type, array)} from an ASCII OP4, read by this file's own
+    few lines so the test does not depend on the writer (pyNastran is the independent
+    reader, tests/compat/test_op4_roundtrip.py)."""
+    lines = Path(path).read_text().splitlines()
+    out, i = {}, 0
+    while i < len(lines):
+        ncol, nrow, form, typ = (int(lines[i][8 * k:8 * k + 8]) for k in range(4))
+        name = lines[i][32:40].strip()
+        a = np.zeros((nrow, ncol), dtype=complex if typ == 4 else float)
+        i += 1
+        while True:
+            icol, irow, nw = (int(lines[i][8 * k:8 * k + 8]) for k in range(3))
+            n_lines = -(-nw // 3)
+            words = [float(lines[i + 1 + r][23 * c:23 * c + 23])
+                     for r in range(n_lines)
+                     for c in range(len(lines[i + 1 + r]) // 23)]
+            i += 1 + n_lines
+            if icol > ncol:
+                break
+            if typ == 4:
+                a[irow - 1:irow - 1 + nw // 2, icol - 1] = (
+                    np.array(words[0::2]) + 1j * np.array(words[1::2]))
+            else:
+                a[irow - 1:irow - 1 + nw, icol - 1] = words
+        out[name] = (ncol, nrow, form, typ, a)
+    return out
+
+
+class TestGafExport:
+    @pytest.fixture()
+    def steady(self, tmp_path):
+        """The wing deck with its k lists emptied: what runs before the DLM (#14)."""
+        from sbeam.model.aero import Mkaero1
+        from sbeam.solver.gaf import build_gaf_set
+        cc, bulk = _quiet(parse_bdf, GAF_WING)
+        bulk.mkaero1s = [Mkaero1(machs=[0.5, 0.0], ks=[])]
+        sc = cc.subcases[0]
+        r = run_sol103(bulk, sc)
+        mm = _quiet(build_modal_model, cc, bulk, sc, r)
+        gaf = _quiet(build_gaf_set, bulk, build_grid_index(bulk), mm.phi_g)
+        paths = export_modal_model(str(tmp_path / "w"), cc, bulk, sc, r, model=mm, gaf=gaf)
+        return cc, bulk, r, mm, gaf, paths, tmp_path
+
+    def test_files(self, steady):
+        *_, paths, _tmp = steady
+        assert [Path(p).name for p in paths] == ["w.op4", "w_dofmap.csv", "w_qhh.csv"]
+
+    def test_qhhl_is_complex_and_holds_every_block(self, steady):
+        _cc, _bulk, _r, mm, gaf, _paths, tmp = steady
+        op4 = _read_op4_text(tmp / "w.op4")
+        assert list(op4) == ["MHH", "KHH", "PHIA", "PHIX", "QHHL"]
+        n = mm.mhh.shape[0]
+        ncol, nrow, form, typ, q = op4["QHHL"]
+        assert (ncol, nrow, form, typ) == (2 * n, n, 2, 4)
+        assert [op4[name][3] for name in ("MHH", "KHH", "PHIA", "PHIX")] == [2, 2, 2, 2]
+        ref = gaf.qhhl()
+        assert np.abs(q - ref).max() <= 1e-15 * np.abs(ref).max()
+        assert np.all(q.imag == 0.0)                  # k = 0 blocks: complex type, real value
+
+    def test_real_matrices_are_written_as_before(self, steady):
+        """G7: adding QHHL changes no byte of the four real matrices."""
+        cc, bulk, r, mm, _gaf, _paths, tmp = steady
+        export_modal_model(str(tmp / "plain"), cc, bulk, cc.subcases[0], r, model=mm)
+        with_q = (tmp / "w.op4").read_text()
+        plain = (tmp / "plain.op4").read_text()
+        assert with_q.startswith(plain)
+        assert "QHHL" not in plain and not (tmp / "plain_qhh.csv").exists()
+
+    def test_block_csv(self, steady):
+        *_, tmp = steady
+        rows = [ln for ln in (tmp / "w_qhh.csv").read_text().splitlines()
+                if not ln.startswith("#")]
+        assert rows == ["block,mach,k,rf,b", "1,0.5,0.0,0.0,0.5", "2,0.0,0.0,0.0,0.5"]
+
+    def test_csv_rf_is_k_over_b(self, tmp_path):
+        """rf = k/b, b = REFC/2: Goland's k = 0.0915 at b = 0.915 m is rf = 0.1 1/m
+        (flaps_env docs/formats.md §GAF)."""
+        from sbeam.results.modal_export import write_qhh_csv
+        from sbeam.results.results import GafBlock, GafSet
+        q = np.zeros((1, 1), dtype=complex)
+        write_qhh_csv(str(tmp_path / "g.csv"), GafSet(refc=1.83, blocks=[
+            GafBlock(0.5, 0.0, q), GafBlock(0.5, 0.0915, q)]))
+        last = (tmp_path / "g.csv").read_text().splitlines()[-1].split(",")
+        assert last[:3] == ["2", "0.5", "0.0915"]
+        assert float(last[3]) == pytest.approx(0.1, rel=1e-12)
+        assert float(last[4]) == pytest.approx(0.915, rel=1e-12)
+
+    def test_gaf_needs_the_op4_describer(self, steady):
+        cc, bulk, r, mm, gaf, _paths, tmp = steady
+        with pytest.raises(ValueError, match="MODEXP does not ask for OP4"):
+            export_modal_model(str(tmp / "x"), cc, bulk, cc.subcases[0], r,
+                               formats=("UF",), model=mm, gaf=gaf)
+
+    def test_f06_lists_blocks_and_corrections(self, steady):
+        from sbeam.results.f06_writer import build_f06_sol103_text
+        cc, bulk, r, _mm, gaf, _paths, _tmp = steady
+        assert "Q H H L" not in build_f06_sol103_text(cc, bulk, r, 1)
+        r.gaf = gaf
+        text = build_f06_sol103_text(cc, bulk, r, 1)
+        block = text[text.index("G E N E R A L I Z E D   A E R O D Y N A M I C"):]
+        rows = [ln.split() for ln in block.splitlines() if ln.split()[:1] in (["1"], ["2"])]
+        assert [float(x) for x in rows[0]] == [1.0, 0.5, 0.0, 0.0]
+        assert [float(x) for x in rows[1]] == [2.0, 0.0, 0.0, 0.0]
+        assert "MACH 5.000000E-01: NONE" in block and "MACH 0.000000E+00: NONE" in block
+
+    def test_complex_column_layout(self, tmp_path):
+        """TYPE 4, NW counts words: two per entry, real then imaginary (the layout MSC wrote
+        in pyNastran's bah_plane_qhh.op4: ``10 10 1 4QHH`` with column records ``j 1 20``)."""
+        from sbeam.results.modal_export import write_op4
+        a = np.array([[1 + 2j, 0], [3 - 4j, 5j]])
+        write_op4(str(tmp_path / "c.op4"), [("QHHL", a, 1)])
+        lines = (tmp_path / "c.op4").read_text().splitlines()
+        assert lines[0] == "       2       2       1       4QHHL    1P,3E23.16"
+        assert lines[1] == "       1       1       4"
+        assert [float(lines[2][23 * c:23 * c + 23]) for c in range(3)] == [1.0, 2.0, 3.0]
+        assert float(lines[3]) == -4.0
+        assert lines[4] == "       2       2       2"          # column 2 starts at row 2
+        assert [float(lines[5][23 * c:23 * c + 23]) for c in range(2)] == [0.0, 5.0]
+        assert lines[6] == "       3       1       1"
+        assert _read_op4_text(tmp_path / "c.op4")["QHHL"][4] == pytest.approx(a)
+
+
+class TestGafFromTheCommandLine:
+    def test_a_deck_with_k_above_zero_stops_naming_the_dlm(self, tmp_path, monkeypatch, capsys):
+        """D6: every MSC-legal table has a k > 0, so until #14 the run stops there and
+        writes no OP4."""
+        import sys
+        from sbeam.main import main
+        deck = tmp_path / "wing.bdf"
+        deck.write_text(GAF_WING.read_text())
+        monkeypatch.setattr(sys, "argv", ["sbeam", str(deck)])
+        with pytest.raises(SystemExit) as stop:
+            main()
+        assert "MKAERO1 k = 0.1 at Mach 0.5 needs the doublet-lattice kernel" in str(stop.value)
+        assert "#14" in str(stop.value)
+        assert not (tmp_path / "wing.op4").exists()
+
+    def test_a_steady_table_writes_qhhl_csv_and_the_f06_block(self, tmp_path, monkeypatch):
+        """The wiring in ``main``: one modal model, Q_hh on its modes, three files and
+        the f06 block.  The k lists are emptied as the deck is read, since MSC's card
+        cannot hold a table without k > 0."""
+        import sys
+        import sbeam.main as main_mod
+        from sbeam.model.aero import Mkaero1
+        deck = tmp_path / "wing.bdf"
+        deck.write_text(GAF_WING.read_text())
+        real = main_mod.parse_bdf
+
+        def steady(path, *a, **k):
+            cc, bulk = real(path, *a, **k)
+            bulk.mkaero1s = [Mkaero1(machs=[0.5, 0.0], ks=[])]
+            return cc, bulk
+
+        monkeypatch.setattr(main_mod, "parse_bdf", steady)
+        monkeypatch.setattr(sys, "argv", ["sbeam", str(deck)])
+        _quiet(main_mod.main)
+        op4 = _read_op4_text(tmp_path / "wing.op4")
+        n = op4["MHH"][0]
+        assert op4["QHHL"][:4] == (2 * n, n, 2, 4)
+        assert (tmp_path / "wing_qhh.csv").exists() and not (tmp_path / "wing.uf").exists()
+        f06 = (tmp_path / "wing.f06").read_text()
+        assert "G E N E R A L I Z E D   A E R O D Y N A M I C   F O R C E S" in f06
+        # the block written is the one of the modes written: Q = PHIAᵀ Q_aa PHIA
+        cc, bulk = steady(str(deck))
+        gi = build_grid_index(bulk)
+        from sbeam.aero.aero_model import build_aero_model
+        from sbeam.aero.coupling import build_qaa
+        from sbeam.assembly.reduction import reduce_to_aset
+        aero = _quiet(build_aero_model, bulk, grid_index=gi, mach=0.5)
+        q_aa = reduce_to_aset(bulk, gi, 1).reduce_matrix(
+            build_qaa(aero, aero.require_g_load(), aero.require_g_slope()))
+        phia = op4["PHIA"][4]
+        ref = phia.T @ q_aa @ phia
+        assert np.abs(op4["QHHL"][4][:, :n].real - ref).max() <= 1e-10 * np.abs(ref).max()
