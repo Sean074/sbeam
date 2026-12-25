@@ -390,6 +390,20 @@ class TestGafExport:
         assert lines[6] == "       3       1       1"
         assert _read_op4_text(tmp_path / "c.op4")["QHHL"][4] == pytest.approx(a)
 
+    def test_a_value_wider_than_its_field_is_refused(self, tmp_path):
+        """A negative value with a three-digit exponent is 24 characters in E23.16 and
+        would put every later field of the line one character out (#143 item 7)."""
+        from sbeam.results.modal_export import write_op4
+        a = np.array([[1.0, 0.0], [0.0, -1.25e-120]])
+        with pytest.raises(ValueError, match=r"write_op4: KHH row 2 column 2 is -1\.25e-120"):
+            write_op4(str(tmp_path / "w.op4"), [("KHH", a, 6)])
+        assert not (tmp_path / "w.op4").exists()
+        b = np.array([[1.0 - 3e-150j]])
+        with pytest.raises(ValueError, match="write_op4: QHHL row 1 column 1 is -3e-150"):
+            write_op4(str(tmp_path / "w.op4"), [("QHHL", b, 1)])
+        write_op4(str(tmp_path / "w.op4"), [("KHH", np.array([[-1e-99], [2e120]]), 2)])
+        assert len((tmp_path / "w.op4").read_text().splitlines()[2]) == 46
+
 
 class TestGafFromTheCommandLine:
     def test_the_wing_deck_writes_qhhl_csv_and_the_f06_block(self, tmp_path, monkeypatch):

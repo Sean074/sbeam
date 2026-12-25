@@ -188,8 +188,17 @@ def write_op4(path: str,
             values = (np.column_stack([column.real, column.imag]).ravel()
                       if is_complex else column)
             lines.append(f"{j + 1:8d}{first + 1:8d}{len(values):8d}")
-            for k in range(0, len(values), 3):
-                lines.append("".join(f"{v:23.16E}" for v in values[k:k + 3]))
+            words = [f"{v:23.16E}" for v in values]
+            for n, word in enumerate(words):
+                if len(word) != 23:
+                    # a three-digit exponent with a minus sign is 24 characters: the
+                    # next reader would take the fields one character out of step
+                    row = first + (n // 2 if is_complex else n) + 1
+                    raise ValueError(
+                        f"write_op4: {name} row {row} column {j + 1} is {float(values[n])!r}, "
+                        "which does not fit the E23.16 field of the OP4 file")
+            for k in range(0, len(words), 3):
+                lines.append("".join(words[k:k + 3]))
         lines.append(f"{ncol + 1:8d}{1:8d}{1:8d}")
         lines.append(f"{1.0:23.16E}")
     Path(path).write_text("\n".join(lines) + "\n")

@@ -206,7 +206,9 @@ subcase when the static path adopts it):
 `NCOL NROW FORM TYPE NAME FORMAT` written `(4I8, A8, A)` with TYPE 2 and FORMAT
 `1P,3E23.16`; then, per column with a non-zero entry, `ICOL IROW NW` `(3I8)` with IROW the
 first non-zero row and NW the count to the last non-zero row, and the NW values three per
-line (`E23.16`); then a terminator `NCOL+1 1 1` and one value. The layout follows the
+line (`E23.16`); then a terminator `NCOL+1 1 1` and one value. A value that does not fit
+its field (a negative one with a three-digit exponent) stops the write, with the matrix,
+row and column named. The layout follows the
 MSC-written `flaps_env/work/demo/ha145b.op4`, at higher precision.
 
 | Matrix | Shape | FORM | Content |

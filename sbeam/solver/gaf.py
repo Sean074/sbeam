@@ -46,12 +46,18 @@ def gaf_request_faults(cc: CaseControl, bulk: BulkData) -> list[str]:
             faults.append(f"Subcase {sc.subcase_id}: the MKAERO1 table is written as QHHL "
                           "in the OP4 file, but MODEXP does not ask for OP4; add the OP4 "
                           "describer")
-    strips = sorted(c.eid for c in bulk.caero1s.values() if c.pid in bulk.pstrips)
-    if strips:
-        faults.append(f"CAERO1 {strips[0]} is a PSTRIP strip body: sbeam has no unsteady "
-                      "aerodynamics for strip panels, so the MKAERO1 table cannot be "
-                      "computed for this model")
+    faults.extend(_strip_body_faults(bulk))
     return faults
+
+
+def _strip_body_faults(bulk: BulkData) -> list[str]:
+    """A PSTRIP strip body has no unsteady aerodynamics: no MKAERO1 table with one."""
+    strips = sorted(c.eid for c in bulk.caero1s.values() if c.pid in bulk.pstrips)
+    if not strips:
+        return []
+    return [f"CAERO1 {strips[0]} is a PSTRIP strip body: sbeam has no unsteady "
+            "aerodynamics for strip panels, so the MKAERO1 table cannot be "
+            "computed for this model"]
 
 
 def gaf_table(bulk: BulkData) -> list[tuple[float, float]]:
@@ -122,6 +128,10 @@ def build_gaf_set(bulk: BulkData, grid_index: dict[int, int], phi_g: FloatArray,
     if phi_g.ndim != 2 or phi_g.shape[0] != 6 * len(grid_index):
         raise ValueError(f"build_gaf_set: phi_g must have {6 * len(grid_index)} rows "
                          f"(six per grid); got shape {phi_g.shape}")
+    for fault in _strip_body_faults(bulk):
+        # also what makes _correction_lines true: with no strip body, every WKK and
+        # AECORR card of the deck is on a lattice panel and build_aero_model applies it
+        raise ValueError(f"build_gaf_set: {fault}")
     table = gaf_table(bulk)
     cache = aero_cache if aero_cache is not None else AeroCache(bulk, grid_index)
     _warn_k_limit(bulk, cache.get(table[0][0]), bulk.aero.refc)

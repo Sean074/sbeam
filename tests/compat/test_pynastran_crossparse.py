@@ -514,6 +514,38 @@ def test_crafted_cards_agree(lines, tmp_path):
     assert _crafted(_GRIDS + lines, tmp_path) == []
 
 
+@pytest.mark.parametrize("lines", [
+    ["MKAERO1, .1, .7", "+, .3, .6, 1.0"],
+    ["MKAERO1       .1      .7", "              .3      .6     1.0"],
+], ids=["free", "fixed"])
+def test_qrg_mkaero1_example_reads_as_pynastran_reads_it(lines, tmp_path):
+    """The QRG's own example card (p. 2257), not a repository deck (#143 item 5): the
+    same Machs and reduced frequencies, so the same six pairs."""
+    model, failed = _pynastran(lines, tmp_path)
+    assert not failed
+    card = _read_cards(lines).mkaero1s[0]
+    assert [list(c.machs) for c in model.mkaeros] == [card.machs] == [[0.1, 0.7]]
+    assert [list(c.reduced_freqs) for c in model.mkaeros] == [card.ks] == [[0.3, 0.6, 1.0]]
+
+
+@pytest.mark.parametrize("lines, card", [
+    (["MKAERO1, .5", "+, 1"], "MKAERO1"),
+    (["AEROS, 0, 0, 1, 4, 4"], "AEROS"),
+])
+def test_an_integer_in_a_real_field_is_read_by_sbeam_and_refused_by_pynastran(lines, card,
+                                                                              tmp_path):
+    """sbeam reads ``1`` in a Real field as 1.0 on every card (one reader, ``to_float``);
+    pyNastran refuses the card: "must be a float (not an integer)" (deviation register
+    §1; #143 item 4)."""
+    bulk = _read_cards(lines)
+    if card == "MKAERO1":
+        assert bulk.mkaero1s[0].ks == [1.0]
+    else:
+        assert (bulk.aeros.cref, bulk.aeros.bref, bulk.aeros.sref) == (1.0, 4.0, 4.0)
+    _model, failed = _pynastran(lines, tmp_path)
+    assert failed == {card}
+
+
 @pytest.mark.parametrize("lines, match", [
     (["CBAR,1,1,1,2,13,0,0"], "reads as the grid G0"),                    # #67
     (["CBAR,1,1,1,2,0.,1.,0.", "+,,,0.,0.,5.,0.,0.,5."], "offset W3A"),    # #67

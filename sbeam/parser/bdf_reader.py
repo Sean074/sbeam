@@ -10,7 +10,8 @@ import os
 import re
 import warnings
 from collections import Counter
-from typing import Optional
+from contextlib import contextmanager
+from typing import Generator, Optional
 
 from sbeam.model.bulk_data import BulkData
 from sbeam.parser import bulk_aero, bulk_dmi, bulk_structural, bulk_trim
@@ -103,6 +104,41 @@ assert len(HANDLED_CARDS) == len(_FIELD_HANDLERS) + len(_CONT_HANDLERS) + len(_M
     "a bulk keyword is registered by more than one handler table"
 
 
+#: What Python says when ``int()`` or ``float()`` is given text it cannot read, and what
+#: the field should have held.  Every card handler converts its fields with these two.
+_CONVERSION_FAULTS = (
+    (re.compile(r"invalid literal for int\(\) with base 10: '(.*)'$"), "an integer"),
+    (re.compile(r"could not convert string to float: '(.*)'$"), "a number"),
+)
+
+
+@contextmanager
+def _naming_the_field(keyword: str, fields: list[str],
+                      conts: list[list[str]]) -> Generator[None, None, None]:
+    """Turn a field that does not convert into an error naming the card and the field.
+
+    A handler's own ``ValueError`` already names its card and passes through.  The bare
+    conversion error of ``int()`` or ``float()`` names neither (process rule 9), so it is
+    rewritten here, once for every card: the field is found by its text in the card.
+    """
+    try:
+        yield
+    except ValueError as exc:
+        for pattern, kind in _CONVERSION_FAULTS:
+            match = pattern.match(str(exc))
+            if match is None:
+                continue
+            text = match.group(1).strip()
+            where = [f"field {i + 1}" for i, f in enumerate(fields) if i and f.strip() == text]
+            where += [f"continuation {c + 1} field {i + 1}" for c, row in enumerate(conts)
+                      for i, f in enumerate(row) if i and f.strip() == text]
+            card = ", ".join(f.strip() for f in fields).rstrip(", ")
+            raise ValueError(
+                f"{keyword} {' and '.join(where) or 'card'}: '{text}' is not {kind} "
+                f"(card: {card})") from None
+        raise
+
+
 def _read_cards(lines: list[str]) -> BulkData:
     """Read every card into a BulkData, checking each card on its own (phase 1 of 2).
 
@@ -122,12 +158,15 @@ def _read_cards(lines: list[str]) -> BulkData:
             unsupported[keyword] += 1
         elif keyword in _FIELD_HANDLERS:
             _refuse_unread(keyword, fields, conts, 0)
-            _FIELD_HANDLERS[keyword](fields, bulk)
+            with _naming_the_field(keyword, fields, conts):
+                _FIELD_HANDLERS[keyword](fields, bulk)
         elif keyword in _CONT_HANDLERS:
             _refuse_unread(keyword, fields, conts, 1)
-            _CONT_HANDLERS[keyword](fields, conts[0] if conts else None, bulk)
+            with _naming_the_field(keyword, fields, conts):
+                _CONT_HANDLERS[keyword](fields, conts[0] if conts else None, bulk)
         elif keyword in _MULTI_HANDLERS:
-            _MULTI_HANDLERS[keyword](fields, conts, bulk)
+            with _naming_the_field(keyword, fields, conts):
+                _MULTI_HANDLERS[keyword](fields, conts, bulk)
         elif keyword in _HARMLESS_CARDS:
             warnings.warn(f"BDF card '{keyword}' ignored ({_HARMLESS_CARDS[keyword]})",
                           UserWarning, stacklevel=3)

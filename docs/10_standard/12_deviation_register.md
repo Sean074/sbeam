@@ -45,6 +45,8 @@ Manual; COSMIC = NASTRAN-93 `um/BULK.TXT`.
 | Item | sbeam | Vendor | Citation | Disposition | Issue |
 |---|---|---|---|---|---|
 | Executive section | Not separated from case control. `CEND` is accepted and not required; `ID`, `TIME`, `DIAG`, `NASTRAN`, `ASSIGN` are skipped | Executive control ends at `CEND`, which is optional: "If CEND is not specified, then the program will automatically insert one" | QRG p.150 | ignored | — |
+| Integer in a Real field | Read as the real: `1` is 1.0, on every card (one reader, `bulk_fields.to_float`) | MSC: *unverified*. pyNastran refuses the card: "must be a float (not an integer)" | `tests/compat/test_pynastran_crossparse.py` (#143) | by design | — |
+| A field that is not a number | Refused, naming the card, the field and the text | Fatal | `tests/parser/test_field_conversion.py` (#143) | refused | — |
 | `INCLUDE` relative filename | Resolved against the directory of the file holding the `INCLUDE` | Left to the installation | QRG p.1984 | by design | — |
 | Bulk cards in a file INCLUDEd above `BEGIN BULK` | Refused, naming the file | The case-control INCLUDE page shows this form; the File Management and Bulk Data pages place the INCLUDE below `BEGIN BULK` | QRG p.465, p.131, p.1984 | refused | — |
 | Card after `ENDDATA` | Refused | `ENDDATA` ends the bulk data; what MSC does with a later card is not stated | QRG p.1808 | refused | — |

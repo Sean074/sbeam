@@ -257,6 +257,26 @@ def test_phi_of_the_wrong_size_is_refused(wing):
         build_gaf_set(bulk, gi, np.zeros((7, 2)))
 
 
+def test_a_run_of_the_table_warns_of_k_above_the_box_limit(wing):
+    """Through the driver, on the deck as written (#143 item 8)."""
+    cc, bulk, gi = wing
+    modes = _quiet(run_sol103, bulk, cc.subcases[0])
+    with pytest.warns(UserWarning, match=r"1 is above REFC/\(4·Δx\) = 0\.5 for CAERO1 200"):
+        build_gaf_set(bulk, gi, modes.mode_shapes)
+
+
+def test_a_strip_body_is_refused_by_the_driver_too(wing):
+    """Not only by the precheck: so every correction the f06 block lists is one the
+    aerodynamic model applies (#143 item 6)."""
+    _cc, bulk, gi = wing
+    bulk.pstrips[bulk.caero1s[200].pid] = object()          # type: ignore[assignment]
+    try:
+        with pytest.raises(ValueError, match="build_gaf_set: CAERO1 200 is a PSTRIP strip"):
+            build_gaf_set(bulk, gi, np.zeros((6 * len(gi), 1)))
+    finally:
+        del bulk.pstrips[bulk.caero1s[200].pid]
+
+
 def test_k_above_the_box_limit_warns_by_panel(wing):
     """REFC/(4·Δx) = 1/(4·0.5) = 0.5 for the two-box chord; the deck lists k = 1.0."""
     cc, bulk, gi = wing
