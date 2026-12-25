@@ -273,7 +273,8 @@ this page by the tests: a number changed here, or a change in the solver, fails 
 | Global assembly, constraints, the static solve, reactions | [SOL 101 guide](../10_standard/03_static_analysis.md) |
 | CBAR forces and stresses, with their signs | [SOL 101 guide](../10_standard/03_static_analysis.md), CBAR End Forces and Moments; CBAR Stress at Recovery Points |
 | Pin releases; the rod element | [SOL 101 guide](../10_standard/03_static_analysis.md) |
-| CONM2 mass, the eigensolver, normalisation, modal effective mass | [SOL 103 guide](../10_standard/04_modal_analysis.md) |
+| The CONM2 mass block, the CBUSH spring, degrees of freedom with no mass, the reduced modal model: equations | [Modal model](04_modal_model.md) |
+| CONM2 fields, the eigensolver, normalisation, modal effective mass: behaviour | [SOL 103 guide](../10_standard/04_modal_analysis.md) |
 | RBE2, RBE3 and RBAR | [SOL 101 guide](../10_standard/03_static_analysis.md), RBE3 Constraint Assembly |
 | PBAR and CBAR fields | [Card reference](../10_standard/02_card_reference.md) |
 | The full verification-case tables | [Program overview](../10_standard/00_program_overview.md) |

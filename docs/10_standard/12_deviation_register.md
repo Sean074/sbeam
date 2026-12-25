@@ -143,7 +143,7 @@ Full command tables: `02_card_reference.md`, "Case Control Keywords".
 | `QHHL` block order | Each distinct Mach in the order it first appears, then its k values in card order (k = 0 first) | Card by card: for each `MKAERO1` card, each of its Machs with the card's k values | Order read from MSC's own file, `tests/integration/data/bah_plane_qhh.op4` (#14); the same for a deck with one card | by design | — |
 | `MKAERO1` with a `PSTRIP` panel | Refused: a strip body has no unsteady aerodynamics | `PSTRIP` is an sbeam card | `02_card_reference.md` MKAERO1 (#14) | refused | — |
 | Control point on another panel's strip-edge line, k > 0 | Refused, naming both panels; within 5 % of a strip half-width of it, a warning | Not stated; MSC advises aligned strips | [MSC-AAUG-2021-3] p. 107 (#14) | refused | — |
-| Corrections at k > 0 | `WKK` and `AECORR` factors of steady flow multiply the complex pressures | `WKK` likewise multiplies the forces | `20_theory/03_unsteady_aerodynamics.md` §4 (#14) | by design | — |
+| Corrections at k > 0 | `WKK` and `AECORR` factors of steady flow multiply the complex pressures | `WKK` likewise multiplies the forces | `20_theory/03_unsteady_aerodynamics.md` §8 (#14) | by design | — |
 | `MKAERO1` repeated (m, k) pair | Refused | Not stated | [MSC-QRG-2024-1] p. 2257 (#12) | refused | — |
 | `MKAERO1` use | Read only by a SOL 103 subcase with `MODEXP`; refused in any other deck | Read by SOL 145 and 146 | `02_card_reference.md` MKAERO1 (#12) | by design | — |
 | `QHHL` k = 0 block | Written first for every Mach of the table | No k = 0 block: the card cannot list k = 0 | [MSC-QRG-2024-1] p. 2257 remark 1; [ZAERO-UM-9-2] p. 4-262 remark 8 (#12) | by design | — |
