@@ -29,6 +29,7 @@ give the printed page; the conversion of the existing ones is #141.
 | `ZAERO-UM-9-2` | *ZUM*; *ZUM 9.2* | The layout of every ZAERO card sbeam reads; the deviation register |
 | `ZAERO-TM-9-2` | *ZTM*; *ZAERO Theoretical Manual* | ZONA6 AIC and correction methods; the modal form of the static aeroelastic trim (Ch. 12) |
 | `DTIC-ADA370433` | *ADA370433* | The HA144 cases as printed in the ASTROS\*/ZAERO applications manual |
+| `FLAPS-UM-2-3-4` | *Flaps manual*; *Flaps Users' Manual 2.3.4* | The flutter equation and the import and `pz` commands that fix the sign, layout and reduced frequency of the GAF export (`25_notes/matrix_gaf_export.md`) |
 | `NASTRAN-93` | *COSMIC* | Card rules MSC does not print (continuation fields, CRBE3 remarks) |
 | `NASTRAN-95` | *NASTRAN-95* | Benchmark decks and source read as an independent implementation |
 | `PANELAERO` | *PanelAero* | Independent panel code used in the wing-root interference study (AE15) |
