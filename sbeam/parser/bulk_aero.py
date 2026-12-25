@@ -41,9 +41,10 @@ def _handle_aero(fields: list[str], bulk: BulkData) -> None:
                          "remark 1)")
     f = fields + [""] * (9 - len(fields))
     acsid = to_int_opt(f[1])
-    if acsid != 0:
-        raise ValueError(f"AERO: ACSID = {acsid} is not supported; sbeam takes the flow "
-                         "along basic +x, so ACSID must be blank or 0")
+    if acsid < 0:
+        raise ValueError(f"AERO: ACSID = {acsid} must be >= 0 (QRG p.1118)")
+    # a non-zero ACSID is the gust direction of SOL 146 (solver/sol146.gust_frame); any
+    # other solution refuses it (bdf_reader._check_aero_acsid)
     if not f[3].strip():
         raise ValueError("AERO: REFC (field 4) is required (Real > 0.0, QRG p.1118)")
     refc = to_float(f[3])

@@ -78,7 +78,6 @@ Full command tables: `02_card_reference.md`, "Case Control Keywords".
 | `OLOAD` | Prints a GRAV echo only; no applied-load vector | Applied load vector | *unverified* | defect | #22 |
 | `AESYMXZ`, `AESYMXY` | Refused; symmetry is read from `AEROS` only | Override the `AEROS` symmetry | QRG p.251, p.252 remark 1 | refused | — |
 | `SUBCOM`, `SYMCOM`, `SYM`, `REPCASE`, `SUBSEQ`, `SYMSEQ` | Refused | Subcase combinations | QRG p.210, p.654, p.667 | refused | — |
-| `GUST` | Refused, so it is not read as an abbreviation of sbeam's `GUSTLF` | SOL 146 gust selector | QRG p.452 | refused | — |
 | SOL 144 subcase with neither `TRIM` nor `DIVERG` | Refused before the run: sbeam has no case to solve for it | Not stated on the command pages | QRG p.682 (TRIM), p.316 (DIVERG) (#124) | refused | — |
 | `LOAD` in a SOL 144 subcase with `DIVERG` and no `TRIM` | Refused before the run: the divergence eigenproblem takes no applied load | Not stated | QRG p.316 (#6, #124) | refused | — |
 | `COMPILE`, `ALTER`, `MALTER`, `ENDALTER` | Refused | DMAP | — | refused | — |
@@ -138,14 +137,14 @@ Full command tables: `02_card_reference.md`, "Case Control Keywords".
 | Derivatives against MSC's half-model listings | Twice MSC's on a full-span deck of the same airplane | Half-model values | AAUG p.234–235 (`09_conventions.md` §6) | by design | — |
 | Derivative coefficient frame | Basic axes; the f06 prints MSC's basic-to-reference transformation `[T]` | Reference (RCSID) axes | AAUG p.233 (`09_conventions.md` §1, #82) | by design | — |
 | AEROS `ACSID` | A CORD2R rotated from basic is refused: the freestream is basic +x | Any rectangular system | `02_card_reference.md` AEROS (#58) | refused | — |
-| `AERO` | Read for REFC only. ACSID, SYMXZ and SYMXY must be blank or 0. VELOCITY and RHOREF are checked and not used. Refused in a deck with no `MKAERO1`, and when its REFC differs from the AEROS REFC | Required in every unsteady solution; any rectangular ACSID; symmetry | [MSC-QRG-2024-1] p. 1118 (#12) | by design | — |
+| `AERO` | SYMXZ and SYMXY must be blank or 0. ACSID is blank or 0 outside SOL 146; in SOL 146 it may name a CORD2R whose x axis is basic +x (the gust direction, §7). VELOCITY and RHOREF are used by SOL 146 only. Refused in a deck with neither `MKAERO1` nor `GUST`, and when its REFC differs from the AEROS REFC | Required in every unsteady solution; any rectangular ACSID; symmetry | [MSC-QRG-2024-1] p. 1118 (#12, #16) | by design | — |
 | `MKAERO1` Mach | 0 ≤ m < 1; m = 0 accepted | "Real > 0.0" | [MSC-QRG-2024-1] p. 2257; ZAERO takes MACH ≥ 0.0, [ZAERO-UM-9-2] p. 4-258 (#12) | by design | — |
 | `QHHL` block order | Each distinct Mach in the order it first appears, then its k values in card order (k = 0 first) | Card by card: for each `MKAERO1` card, each of its Machs with the card's k values | Order read from MSC's own file, `tests/integration/data/bah_plane_qhh.op4` (#14); the same for a deck with one card | by design | — |
 | `MKAERO1` with a `PSTRIP` panel | Refused: a strip body has no unsteady aerodynamics | `PSTRIP` is an sbeam card | `02_card_reference.md` MKAERO1 (#14) | refused | — |
 | Control point on another panel's strip-edge line, k > 0 | Refused, naming both panels; within 5 % of a strip half-width of it, a warning | Not stated; MSC advises aligned strips | [MSC-AAUG-2021-3] p. 107 (#14) | refused | — |
 | Corrections at k > 0 | `WKK` and `AECORR` factors of steady flow multiply the complex pressures | `WKK` likewise multiplies the forces | `20_theory/03_unsteady_aerodynamics.md` §8 (#14) | by design | — |
 | `MKAERO1` repeated (m, k) pair | Refused | Not stated | [MSC-QRG-2024-1] p. 2257 (#12) | refused | — |
-| `MKAERO1` use | Read only by a SOL 103 subcase with `MODEXP`; refused in any other deck | Read by SOL 145 and 146 | `02_card_reference.md` MKAERO1 (#12) | by design | — |
+| `MKAERO1` use | Acted on only by a SOL 103 subcase with `MODEXP`. Accepted in SOL 146 and not used (the report says so); refused in any other deck | Read by SOL 145 and 146 | `02_card_reference.md` MKAERO1 (#12, #16) | by design | — |
 | `QHHL` k = 0 block | Written first for every Mach of the table | No k = 0 block: the card cannot list k = 0 | [MSC-QRG-2024-1] p. 2257 remark 1; [ZAERO-UM-9-2] p. 4-262 remark 8 (#12) | by design | — |
 | `MKAERO2` | Refused | Mach-frequency pairs | `02_card_reference.md` (#12) | refused | — |
 | `PARAM,AUNITS` | ≠ 1 refused: TRIM `URDD*` are in model units | Accelerations entered in g | `09_conventions.md` §7 (#55) | refused | — |
@@ -180,6 +179,38 @@ Full command tables: `02_card_reference.md`, "Case Control Keywords".
 | `MONPNT3` | Refused: no grid point forces | Sums grid point forces to a monitor point | QRG p.2307–2308 | refused | #103 |
 | Monitor output | Columns TOTAL, AERO, INERTIA, APPLIED, REACTION; type printed as `MONPNT1` (aerodynamic) or `MONPNT3` (structural) | Columns RIGID AIR, ELASTIC RESTRAINED, INERTIAL, RIGID APPLIED, ELASTIC APPLIED; aerodynamic and structural headings | AAUG p.236, p.238 | defect | #103 |
 | f06 layouts | MSC's layout for the blocks listed in `03`/`04`/`05c`; not a byte-for-byte copy. Comparison with MSC goes through OP2/pyNastran | — | #90 | by design | #93 |
+
+---
+
+## 7. Dynamic gust response (SOL 146)
+
+Citations in this section are printed pages. Field-by-field dispositions of the ten cards
+are in their "Vendor fields" tables.
+
+| Item | sbeam | Vendor | Citation | Disposition | Issue |
+|---|---|---|---|---|---|
+| Aerodynamics against frequency | `Q_hh` and the gust column are computed at every analysis frequency | Computed on the `MKAERO1` table and interpolated in k | [MSC-AAUG-2021-3] p. 83 (#16, ruling Q3) | by design | — |
+| `MKAERO1`, `PARAM,MACH` | The aerodynamics are at `PARAM,MACH` exactly; `MKAERO1` is not needed | The table's Mach nearest to `PARAM,MACH` | [MSC-QRG-2024-1] p. 862 | by design | — |
+| Gust direction | The z axis of `AERO ACSID`, which must be 0 or a CORD2R with x along basic +x | +z of the aerodynamic coordinate system, any rectangular system | [MSC-QRG-2024-1] p. 1917 remark 2 | refused | — |
+| Discrete gust, term at f = 0 | Never solved. Every response is zero at t = 0; `GUST X0` must be upstream of every control point | "Solutions for modal DOFs from rigid body modes at zero excitation frequencies may be discarded. Solutions for nonzero modes are retained" | [MSC-QRG-2024-1] p. 1843, `FREQ1` remark 5; [ZAERO-TM-9-2] p. 10-4 | by design | — |
+| Discrete gust, period | `TSTEP` beyond 1/DF, a gust not over by 1/DF, and `FREQ1` frequencies that are not harmonics of 1/DF are refused; a response not decayed by 1/DF is warned | Guidelines for the user; nothing refused | [MSC-AAUG-2021-3] p. 84 | refused | — |
+| Harmonic gust at f = 0 | Refused when the model has a rigid-body mode | The rigid-body solutions at f = 0 may be discarded, the others kept | [MSC-QRG-2024-1] p. 1843, `FREQ1` remark 5 | refused | — |
+| Case control `DLOAD` | Names the `TLOAD1` or `RLOAD1` directly; the `DLOAD` bulk card is refused | May name a `DLOAD` bulk card that combines several | [MSC-QRG-2024-1] p. 285, p. 1573 | refused | — |
+| Dynamic loads other than the gust | `DAREA` scale factors must be 0: the gust is the only excitation | Applied loads may be combined with the gust | [MSC-QRG-2024-1] p. 285 remark 3, p. 1554 | refused | — |
+| `TLOAD1`, `RLOAD1` | `DELAY`, `DPHASE`, enforced motion (`TYPE`), `US0`, `VS0` refused; a `TLOAD1` function must be a `TABLED1` | All read | [MSC-QRG-2024-1] p. 2942, p. 2698 | refused | — |
+| Frequency lists | `FREQ1` only; one per set ID | `FREQ`, `FREQ2` to `FREQ5`; sets of one ID are merged | [MSC-QRG-2024-1] p. 1843 remark 4 | refused | — |
+| Modal damping | `PARAM,KDAMP` = 1 (viscous) only; one `TABDMP1`, by `SDAMPING` | `KDAMP` = −1 makes it complex stiffness; `PARAM,G`, `W3`, `W4` | [MSC-QRG-2024-1] p. 2856 remarks 9, 10 | refused | — |
+| `RANDPS` | One auto spectrum per subcase (J = K, Y = 0) | Cross spectra between subcases; several entries summed | [MSC-QRG-2024-1] p. 2655 | refused | — |
+| `RANDOM` | A `RANDPS` set ID | Also a `SET` of several, and `RANDT1` autocorrelation lags | [MSC-QRG-2024-1] p. 558 | refused | — |
+| Mode selection | `EIGRL ND`; `PARAM,LMODES` refused | `LMODES`, `LFREQ`, `HFREQ` | [MSC-QRG-2024-1] p. 861 | refused | — |
+| Output | Monitor points and section cuts, printed for every subcase whatever is requested; a deck with none is refused. No displacement, element force or SPC force output: a request for one is warned | Nothing by default; grid, element and monitor output on request, XYPLOT for random results | [MSC-AAUG-2021-3] p. 646 | by design | — |
+| Load recovery | Summation of forces: aerodynamic, inertia, modal damping, and support reactions from the static balance of those forces | Mode displacement by default; mode acceleration on request (*unverified*: not read for SOL 146) | `20_theory/05_dynamic_gust.md` §4 | by design | — |
+| Correlation coefficients of monitor loads | Printed for a random subcase | Not an MSC output of SOL 146 on the pages read; ZAERO prints them for its equal-probability ellipse | [ZAERO-TM-9-2] §11.3 p. 11-5 (#16, ruling Q5) | by design | — |
+| `SUPORT` | Refused in SOL 146: rigid-body modes are those the SPC set leaves free, recognised by their shape | Used with rigid-body modes (*unverified* for SOL 146) | — | refused | — |
+| Stability | Not checked; a response that has not decayed is warned | "The system should be stable": a guideline | [MSC-AAUG-2021-3] p. 84 | by design | — |
+| `RANDPS` naming a subcase the deck does not have | Refused | Not read for this row (*unverified*) | — | refused | — |
+| Mass | Baseline mass; `MASSCASE` and `MASSSET` refused in a SOL 146 subcase | `MASSSET` applies | — | refused | — |
+| Printed example HA146C | Does not run: `GENEL`, `CMASS2`, `CONM1`, `CELAS2`, `MPC` | MSC's verification example of SOL 146 | Design note `25_notes/dynamic_gust_sol146.md`, gate G6 | refused | #92 (MPC) |
 
 ---
 

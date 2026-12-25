@@ -786,6 +786,18 @@ def _handle_eigrl(fields: list[str], bulk: BulkData) -> None:
 
 
 def _handle_param(fields: list[str], bulk: BulkData) -> None:
+    name = fields[1].strip().upper() if len(fields) > 1 else ""
+    if name in ("Q", "MACH"):
+        # the flight condition of SOL 146 ([MSC-AAUG-2021-3] Eq. 2-183 p. 82; #16)
+        value = to_float_or_none(fields[2]) if len(fields) > 2 else None
+        attr = "param_q" if name == "Q" else "param_mach"
+        if value is None or (name == "Q" and not value > 0.0) or not 0.0 <= value:
+            raise ValueError(f"PARAM,{name}: a value {'> 0' if name == 'Q' else '>= 0'} "
+                             "is needed")
+        if getattr(bulk, attr) is not None and getattr(bulk, attr) != value:
+            raise ValueError(f"PARAM,{name} is given twice with different values")
+        setattr(bulk, attr, value)
+        return
     grdpnt = check_param(fields)
     if grdpnt is not None:
         bulk.grdpnt = grdpnt
@@ -832,6 +844,22 @@ def check_param(fields: list[str]) -> Optional[int]:
             )
         return
     value_s = fields[2].strip() if len(fields) > 2 else ""
+    if name in ("Q", "MACH"):
+        raise ValueError(f"PARAM,{name} in case control is not read; give it in the bulk "
+                         "data")
+    if name == "GUSTAERO":
+        # -1 asks MSC to form the gust aerodynamics (QRG, Parameters, GUSTAERO); sbeam
+        # forms them whenever a subcase selects a GUST, so either value changes nothing
+        if value_s and value_s not in ("1", "-1"):
+            raise ValueError(f"PARAM,GUSTAERO,{value_s}: the value must be 1 or -1")
+        return
+    if name == "KDAMP":
+        # 1 (default): modal damping as a viscous B matrix; -1: as (1 + ig)K
+        # (QRG p. 2856, TABDMP1 remark 9).  sbeam has the default only
+        if value_s and value_s != "1":
+            raise ValueError(f"PARAM,KDAMP,{value_s} is not supported: sbeam applies "
+                             "modal damping as viscous damping (KDAMP = 1) only")
+        return
     if name in _REFUSED_PARAMS:
         default, what = _REFUSED_PARAMS[name]
         try:

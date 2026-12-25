@@ -40,6 +40,7 @@ A figure sits in a `figures/` folder inside the entry that uses it
 | [`05a_aero_vlm.md`](10_standard/05a_aero_vlm.md) | Phase A — VLM aerodynamics: CAERO1 meshing, AIC, corrections (WKK/WT2/CPINJ), section synthesiser, body panels, viewer aero tab |
 | [`05b_splining.md`](10_standard/05b_splining.md) | Phase B — structure ↔ aero splining (SPLINE2/BODYATT/LOADINJ, `build_g_spline`, load transfer) |
 | [`05c_sol144_maneuver.md`](10_standard/05c_sol144_maneuver.md) | Phases C + G0 — SOL 144 trim/derivatives/divergence, running & output, transient maneuver loads (MANVR), monitor points |
+| [`05d_sol146_gust.md`](10_standard/05d_sol146_gust.md) | SOL 146 — dynamic response to a gust: discrete gust by the Fourier method, harmonic gust, continuous turbulence; the deck, the period rules, loads and the report |
 | [`06_viewer.md`](10_standard/06_viewer.md) | Streamlit/Plotly pre/post-processing viewer |
 | [`07_code_review_process.md`](10_standard/07_code_review_process.md) | Critical code-review process (tiered S/M/L, 2026-08-04) |
 | [`08_release_process.md`](10_standard/08_release_process.md) | Versioning and release process (slim gate + cadence rule, 2026-08-04) |
@@ -56,6 +57,7 @@ A figure sits in a `figures/` folder inside the entry that uses it
 | [`01_citation_register.md`](20_theory/01_citation_register.md) | The sstandards citation register, vendored unedited: bibliographic data and page offsets |
 | [`03_unsteady_aerodynamics.md`](20_theory/03_unsteady_aerodynamics.md) | The doublet-lattice method derived: integral equation, kernel, Laschka's fit, the parabolic line integral in and out of plane, the steady part from the vortex lattice, corrections, downwash of a moving surface, Q(M, k) and its use in the flutter equation, mesh limits, where the box force acts |
 | [`04_modal_model.md`](20_theory/04_modal_model.md) | The `CONM2` mass block, the `CBUSH` spring with rigid links, the eigenproblem with massless degrees of freedom, the reduced modal model and its rigid-body modes |
+| [`05_dynamic_gust.md`](20_theory/05_dynamic_gust.md) | The gust response derived: equation of motion in the frequency domain, the gust column, loads by summation of forces, the Fourier method and its period, turbulence statistics and the correlation of two loads |
 | [`00_beam_methods.md`](20_theory/00_beam_methods.md) | Euler-Bernoulli theory; the CBAR stiffness and mass matrices derived with the code's signs; mesh convergence; the code against the closed forms (#132); gated by `tests/docs/test_beam_methods.py` |
 | [`01_aeroelastics_theory.md`](20_theory/01_aeroelastics_theory.md) | VLM, AIC corrections, splining, SOL 144 theory |
 | [`02_realistic_airplane_sol144.md`](20_theory/02_realistic_airplane_sol144.md) | Tutorial: the Cessna 210 flagship SOL 144 sample family — the deck layer by layer (structure, mass, mesh, splines, corrections, trim, monitors, mass cases, transient, body panels), then the f06 read block by block against hand-check anchors |

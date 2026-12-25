@@ -139,6 +139,17 @@ def main() -> None:
                             bulk, sc, aero, aero_cache=cache)
             build_text = build_f06_sol144_text
             sol144_results = results
+        elif cc.sol == 146:
+            # one aerodynamic model at PARAM,MACH; every subcase is a gust response (#16)
+            from sbeam.aero.aero_model import build_aero_model
+            from sbeam.assembly.load_vector import build_grid_index
+            from sbeam.results.f06_sol146 import build_f06_sol146_text
+            from sbeam.solver.sol146 import run_sol146
+            assert bulk.param_mach is not None        # require_runnable
+            aero = build_aero_model(bulk, grid_index=build_grid_index(bulk),
+                                    mach=bulk.param_mach)
+            results = {sc.subcase_id: run_sol146(bulk, sc, aero) for sc in cc.subcases}
+            build_text = build_f06_sol146_text
         else:
             sys.exit(f"Error: SOL {cc.sol} is not supported")
     except Exception as exc:

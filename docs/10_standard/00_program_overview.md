@@ -109,6 +109,7 @@ sbeam/
 │   ├── bulk_structural.py # Card handlers: CORD2R, GRID, properties, materials, elements, mass, SPC/SUPORT, static loads, EIGRL, PARAM
 │   ├── bulk_aero.py      # Card handlers: AEROS, CAERO1, corrections, splines, AELIST/AECOMP, MONPNT1/3, MONSECT
 │   ├── bulk_trim.py      # Card handlers: AESTAT/AESURF, TRIM*, DIVERG, GUSTLF, TABLED1, MANVR family
+│   ├── bulk_dynamic.py   # Card handlers of SOL 146: GUST, TLOAD1, RLOAD1, DAREA, FREQ1, TSTEP, TABDMP1, RANDPS, TABRNDG, TABRND1 (#16)
 │   ├── bulk_dmi.py       # MSC DMIJ W2GJ / DMIK WKK matrices mapped onto the native W2GJ/WKK data (#104)
 │   ├── bulk_xref.py      # Cross-card reference checks, run after every card is read
 │   ├── bdf_field.py      # BDF real-field write formatter + matching read (parse_real)
@@ -126,6 +127,7 @@ sbeam/
 │   ├── coordinate_system.py  # Cord2r dataclass
 │   ├── aero.py               # Aero/trim card dataclasses (Aeros, Caero1, Paero1, Pstrip, Stripk, Aefact, W2gj, Wkk, Aecorr, Set1, Spline0/1/2, Attach, Aestat, Aesurf, Aelist, Trim, Diverg, …)
 │   ├── maneuver.py           # sbeam MANVR card set (Mloads, Mldtrim, Mldcomd, Mldtime, Mldprnt, Tabled1) for Phase G0
+│   ├── dynamic.py            # SOL 146 card dataclasses; FREQ1 and TSTEP lists, TABDMP1, TABRNDG and TABRND1 evaluation (#16)
 │   └── maneuver_presets.py   # Balanced-maneuver TRIM authoring presets (load factor / steady rate → AESTAT values, Step 53)
 ├── assembly/
 │   ├── elements.py           # Line-element registry: CBAR + CROD/CONROD records, rod frame/stiffness/mass, rod_section (#38)
@@ -148,10 +150,12 @@ sbeam/
 │   ├── sol144_diverg.py  # Divergence eigenproblems + DIVERG-card sweep
 │   ├── sol144_static.py  # Step-50 no-trim reference path (test scaffolding, DEF-R3)
 │   ├── gaf.py            # Q_hh(M, k) over the MKAERO1 table on the MODEXP modes (#12, #14)
+│   ├── sol146.py         # Dynamic gust response in the frequency domain: Fourier method, frequency response, random (#16)
 │   └── maneuver_qs.py    # Phase G0 quasi-steady transient maneuver loads (restrained l-set Newmark-β)
 ├── results/
 │   ├── results.py        # Results dataclass (displacements, forces, modes)
 │   ├── f06_writer.py     # .f06-format text output (SOL 101/103/144 trim + divergence blocks)
+│   ├── f06_sol146.py     # The SOL 146 report block (#16)
 │   ├── noise.py          # Round-off residuals are written as zero: the one rule every writer applies (#126)
 │   ├── load_export.py    # Trimmed aero + net maneuver FORCE/MOMENT card export; monitor-point CSV
 │   ├── modal_export.py   # MODEXP: MHH/KHH/PHIA/PHIX OP4, DOF map, Universal file (#100); QHHL and the block csv (#12)
@@ -170,7 +174,7 @@ sbeam/
     ├── spline.py         # build_spline_operators(): g_slope / g_disp / g_load / g_cp from SPLINE2 + BODYATT + LOADINJ
     ├── coupling.py       # build_qaa (flexible aero stiffness), build_fg, build_gaf (modal GAF Qhh)
     ├── dlm.py            # Doublet-lattice kernel: the oscillatory normalwash matrix of the boxes (#14)
-    ├── unsteady.py       # Q_gg(M, k) for k > 0: steady matrix + kernel increment, corrections, ik·D² downwash (#14)
+    ├── unsteady.py       # Q_gg(M, k) for k > 0: steady matrix + kernel increment, corrections, ik·D² downwash (#14); pressure operator and gust column (#16)
     └── aero_model.py     # AeroModel dataclass + build_aero_model() factory
 ```
 
@@ -479,7 +483,10 @@ states its reference in this column; "None" is allowed but must be written.
 | V28 | `v28_bah_wing_modes.bdf` | 103 | BAH wing with a tail boom, mass all in CONM2s (R1 of the wing grids massless, #94): elastic modes 2.454016, 3.753996, 8.702604, 9.002153, 14.50673, 22.15915 Hz; free plunge and pitch below 1e-4 Hz; unit generalized mass | 1e-6 rel (MSC's printed digits) | MSC.NASTRAN (2005) REAL EIGENVALUES table, printed in `models/aero/bah_plane/bah_plane.f06` of the pyNastran repository |
 | V29 | `v29_bah_plane_qhh.bdf` | 103 | BAH wing with a tail 0.5 off the wing plane, full-span rebuild of pyNastran's `bah_plane` (#14): Q_hh on the five aerodynamically active elastic modes MSC prints, at Mach 0 and 0.2 and k = 0.001 to 10 (30 blocks), real and imaginary parts; the steady block against MSC's k = 0.001 block | 1e-4 of each block's largest term; 1e-5 for the steady block | The `QHH` MSC.NASTRAN wrote for that model, `tests/integration/data/bah_plane_qhh.op4` |
 
-V1–V7 use: E=2.0×10¹¹ Pa, ρ=7850 kg/m³, A=0.05 m², I=8.333×10⁻⁴ m⁴, L=1.0 m, 10 CBAR elements. V8–V29 use parameters defined in their BDF files; see `tests/integration/test_verification.py` for exact values.
+| V30 | `v30_goland_gust.bdf` | 146 | Goland wing, clamped, in a triangular gust by the Fourier method (#16; gates of `25_notes/dynamic_gust_sol146.md`, tests `tests/solver/test_sol146.py`, `tests/aero/test_gust_column.py`). G1: mid-span section lift of an AR 20 wing in a sinusoidal gust against Sears at k = 0.1, 0.4, 1, 2. G2: the gust force at ω = 0 is the trim solution's incidence column, and the loads with every mode kept are the direct static solution. G3: the Fourier series of a one-mode oscillator under a 1 − cos force against the equation integrated in time. G5: the period rules refuse or warn. G7: a 5435 kg rigid aircraft free in plunge in a gust 50 chords long against the quasi-steady plunge equation integrated in the test (peak acceleration 1.767 against 1.785 m/s²). Guards from the review: forces and support reactions close to 1e-8 with 8 and 16 modes, restrained and free in plunge; a 0.064 Hz elastic mode beside a 15 kHz one is not taken as rigid; a lateral gust on a fin is the `SIDES` column | G1 3 %; G2 1e-12 and 1e-8; G3 0.5 %; G7 5 % | Sears: [NASA-CR-172232] Table I p. 27. Closed forms. **No MSC or ZAERO number**: HA146C (G6) does not run |
+| V31 | `v31_goland_turbulence.bdf` | 146 | The same wing in von Kármán turbulence (`RLOAD1`, `RANDPS`, `TABRNDG`; L/U = 7.62 s). G4: ∫S df = WG² for both spectra; RMS and N₀ of a one-mode system. G8: correlation coefficients ±1 and 0 on constructed transfer functions. On the deck: the input RMS over 0 to 17 Hz is 0.989 of WG; root shear and bending RMS are the static load of the RMS gust within 2 %, because the gust power lies far below the first mode, while the root torque carries resonant power of the 14.1 Hz torsion pair (7 % above static); N₀ of a straight spectrum against the hand integral; the two wings are images | G4 0.5 %; deck 2 % | Closed forms; the spectrum of [MSC-QRG-2024-1] p. 2894 |
+
+V1–V7 use: E=2.0×10¹¹ Pa, ρ=7850 kg/m³, A=0.05 m², I=8.333×10⁻⁴ m⁴, L=1.0 m, 10 CBAR elements. V8–V31 use parameters defined in their BDF files; see `tests/integration/test_verification.py` for exact values (V30 and V31: `tests/solver/test_sol146.py`).
 
 ### Integration tests — shipped sample decks (VAL2)
 
@@ -606,6 +613,7 @@ the vendor's behaviour and the manual page.
 | `CBUSH` restrictions | MSC layout (#62). `CID` 0 or a CORD2R; a grounded or coincident-grid spring needs a `CID`; GO and `OCID` are refused; the spring sits at `S` along GA–GB on rigid links (#97); massless; `PBUSH` damping (`B1`–`B6`) is deferred to the dynamic solvers |
 | `CROD`/`CONROD` rod-only grids | No AUTOSPC: a grid touched only by rods has free rotations and must have them SPC'd; rod mass carries no torsional inertia; no `PLOAD1`/thermal element loads (#38) |
 | Known-unsupported cards refuse the deck | `PLOAD1`/`PLOAD4`, `CBEAM`/`PBEAM`/`PBARL`, `CORD2C`, `MPC`, dynamic loads, … are counted and the parse raises one `ValueError` instead of dropping them silently (#45). Table and alternatives: `02_card_reference.md` "Unsupported cards"; PLOAD1 support itself is parked |
+| SOL 146 is a gust response only (#16) | One-dimensional gust, vertical or lateral; no applied dynamic load, no control input, no enforced motion. Frequency lists are `FREQ1` (evenly spaced). Output is monitor points and section cuts. Baseline mass only. Full list: `12_deviation_register.md` §7 |
 | `MAT1` thermal fields ignored | `A`, `TREF` and `GE` are parsed but unused — there is no thermal load path |
 
 **Propulsion**
@@ -647,7 +655,7 @@ card table. Open defects and unresolved questions are tracked in
 
 The authoritative open-items list is GitHub issues (mission + milestone map:
 `docs/30_future/00_backlog.md`; parked items in `02_parked.md`). SOL 108/109/111/112 are parked —
-superseded for the loads mission by the G0 solvers and the planned SOL 146.
+superseded for the loads mission by the G0 solvers and SOL 146.
 
 **Version strategy (2026-08-04, R13):** version numbers are decoupled from phase
 completion. A release is cut whenever the slim release gate passes (see

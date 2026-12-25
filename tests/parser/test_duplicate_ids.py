@@ -70,8 +70,10 @@ def test_separate_id_spaces_may_reuse_an_eid():
 # its header plus column entries, its repeats tested in test_aero_matrices); PARAM
 # stores nothing, and SPLINE1 and MONPNT3 (#86) are refused outright as not implemented.
 # MKAERO1 has no ID: several cards make one table (its repeats: test_gaf_cards).
+# DAREA: the points of one set; RANDPS: one entry per subcase (a second for the same
+# subcase is refused: test_sol146_cards).
 _ACCUMULATING = {"FORCE", "MOMENT", "SPC", "SPC1", "SUPORT", "TRIMINEQ", "DMIJ", "DMIK",
-                 "MKAERO1"}
+                 "MKAERO1", "DAREA", "RANDPS"}
 _NOT_STORED = {"PARAM", "SPLINE1", "MONPNT3"}
 
 # ID-keyed cards no repository deck uses (examples from 02_card_reference.md)
@@ -83,6 +85,7 @@ _HAND_WRITTEN = {
     "MASSSET": ["MASSSET, 11, 1.0, 1.0, 0"],          # MSC mass combination (#102)
     # No sample deck has an RBE3 since #60 moved beam_vib1/simple_beam to RBAR
     "RBE3": ["RBE3, 30, , 10, 123, 2.0, 123, 1, 2, 1.0, 123, 3"],
+    "TABRND1": ["TABRND1, 3", "+, 2.5, .01057, 2.6, .01362, ENDT"],     # QRG p. 2891
     "TRIMWGT": ["TRIMWGT, 20, ANGLEA, 1.0, CL, 0.5", "+,       CM, 0.1"],
     "TRIMVAR": ["TRIMVAR, 10, ANGLEA, -0.3, 0.3, , , , 0.05"],
     "WKK": ["WKK, 10, 100, 1.1, 1.1, 1.1, 1.1, 1.1, 1.1", "+,   1.1, 1.1"],

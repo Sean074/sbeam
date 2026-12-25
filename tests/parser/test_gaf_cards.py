@@ -120,6 +120,15 @@ def test_g2_mkaero1_needs_aero_and_aero_needs_mkaero1(tmp_path):
         _parse(_deck(tmp_path, drop=("MKAERO1", "+, .1, .3, 1.0", "+, .05")))
 
 
+def test_g2_aero_acsid_is_refused_outside_sol_146(tmp_path):
+    """A non-zero ACSID is the gust direction of SOL 146 (#16); here it would not be
+    acted on."""
+    path = _deck(tmp_path, swap={"AERO, 0, 50.0, 1.0, 1.225, 0, 0":
+                                 "AERO, 1, 50.0, 1.0, 1.225, 0, 0"})
+    with pytest.raises(ValueError, match=r"ACSID = 1 is not supported in SOL 103"):
+        _parse(path)
+
+
 def test_g2_aero_and_aeros_refc_must_agree(tmp_path):
     path = _deck(tmp_path, swap={"AERO, 0, 50.0, 1.0, 1.225, 0, 0":
                                  "AERO, 0, 50.0, 1.2, 1.225, 0, 0"})
@@ -130,7 +139,7 @@ def test_g2_aero_and_aeros_refc_must_agree(tmp_path):
 @pytest.mark.parametrize("card, message", [
     ("AERO, 0, 50.0, 1.0, 1.225, 1, 0", r"SYMXZ = 1 is not supported"),
     ("AERO, 0, 50.0, 1.0, 1.225, 0, -1", r"SYMXY = -1 is not supported"),
-    ("AERO, 1, 50.0, 1.0, 1.225", r"ACSID = 1 is not supported"),
+    ("AERO, -1, 50.0, 1.0, 1.225", r"ACSID = -1 must be >= 0"),
     ("AERO, 0, 50.0, , 1.225", r"REFC \(field 4\) is required"),
     ("AERO, 0, 50.0, 0.0, 1.225", r"REFC must be > 0\.0"),
     ("AERO, 0, 50.0, 1.0", r"RHOREF \(field 5\) is required"),

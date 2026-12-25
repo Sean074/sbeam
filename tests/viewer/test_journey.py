@@ -127,6 +127,6 @@ def test_journey(name: str, tmp_path: Path) -> None:
     _assert_clean(at, "run")
     results = [at.session_state[k] for k in (
         "sol101_result", "sol103_result", "sol144_result",
-        "sol144_diverg_result", "maneuver_result")]
+        "sol144_diverg_result", "maneuver_result", "sol146_result")]
     assert any(r is not None for r in results), "the run produced no result"
     assert differences(cc_before, at.session_state["case_control"], "cc after run") == []

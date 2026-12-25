@@ -54,9 +54,14 @@ def _check_gaf_table(bulk: BulkData) -> None:
         raise ValueError("MKAERO1 card(s) present but no AERO card found; AERO gives REFC, "
                          "the reference length of the reduced frequency (QRG p.1118)")
     if not bulk.mkaero1s:
-        raise ValueError("AERO card present but no MKAERO1 card found; sbeam reads AERO "
-                         "only for the generalized aerodynamic forces of an MKAERO1 table, "
-                         "so it would not be acted on. Remove it or add MKAERO1")
+        if bulk.gusts:
+            # SOL 146 reads AERO (VELOCITY, REFC, RHOREF) and computes its aerodynamics
+            # at each analysis frequency: it needs no table (#16, D3)
+            return
+        raise ValueError("AERO card present but no MKAERO1 card or GUST card found; sbeam "
+                         "reads AERO for the generalized aerodynamic forces of an MKAERO1 "
+                         "table and for the gust response of SOL 146, so it would not be "
+                         "acted on. Remove it or add MKAERO1")
     if not bulk.caero1s:
         raise ValueError("MKAERO1 card(s) present but the deck has no CAERO1 panel")
     if bulk.aeros is not None and abs(bulk.aero.refc - bulk.aeros.cref) > 1e-9 * bulk.aero.refc:

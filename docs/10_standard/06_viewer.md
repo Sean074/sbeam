@@ -359,6 +359,11 @@ AESURF cards are present, "monitor loads" when MONPNT1/MONPNT3 cards are present
 "section-cut running loads" when MONSECT cards are present, and "box
 ΔCp/forces" on an AEROF/APRES request; an MANVR subcase reads "Transient maneuver loads
 (MANVR n); outputs time histories, MANPRNT export, critical-sample loads[, monitor loads]".
+**SOL 146 (#16):** the summary names the kind of gust response and its selectors; the
+editor offers SOL 146 and `METHOD`, and carries `GUST`, `DLOAD`, `FREQUENCY`, `TSTEP`,
+`SDAMPING` and `RANDOM` unchanged (they are cleared when the solution is changed). Run
+Analysis solves each subcase and the Results tab shows its report as text, with the f06
+export; there are no plots of the response.
 Built by
 `summarize_case_control(cc, bulk)` via the `_SOL_SUMMARY` registry (`{101, 103, 144}` with a
 generic field-dump fallback for unknown SOLs — new solutions slot in by adding a registry

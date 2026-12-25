@@ -94,9 +94,15 @@ def _correction_lines(bulk: BulkData) -> list[str]:
     return lines
 
 
-def _warn_k_limit(bulk: BulkData, aero: AeroModel, refc: float) -> None:
-    """k should stay below REFC/(4Δx) ([MSC-QRG-2024-1] MKAERO1 remark 5, p. 2257)."""
-    k_max = max((k for card in bulk.mkaero1s for k in card.ks), default=0.0)
+def _warn_k_limit(bulk: BulkData, aero: AeroModel, refc: float,
+                  k_max: Optional[float] = None, source: str = "MKAERO1") -> None:
+    """k should stay below REFC/(4Δx) ([MSC-QRG-2024-1] MKAERO1 remark 5, p. 2257).
+
+    ``k_max`` defaults to the largest k of the MKAERO1 table; SOL 146 gives the reduced
+    frequency of its highest analysis frequency and names itself in ``source``.
+    """
+    if k_max is None:
+        k_max = max((k for card in bulk.mkaero1s for k in card.ks), default=0.0)
     dx_of: dict[int, float] = {}
     for box in aero.boxes:
         # streamwise length of the box: corners are root-LE, tip-LE, tip-TE, root-TE
@@ -108,10 +114,14 @@ def _warn_k_limit(bulk: BulkData, aero: AeroModel, refc: float) -> None:
         limit = refc / (4.0 * dx)
         if k_max > limit:
             warnings.warn(
-                f"MKAERO1: the largest reduced frequency {k_max:g} is above REFC/(4·Δx) = "
+                f"{source}: the largest reduced frequency {k_max:g} is above REFC/(4·Δx) = "
                 f"{limit:.4g} for CAERO1 {eid} (largest box chord {dx:.4g}); MSC advises "
                 "k below a quarter of the boxes on a chord (QRG p.2257 remark 5)",
                 UserWarning, stacklevel=3)
+
+
+#: The one owner of the doublet-lattice frequency limit; SOL 146 calls it too (#16)
+warn_k_limit = _warn_k_limit
 
 
 def build_gaf_set(bulk: BulkData, grid_index: dict[int, int], phi_g: FloatArray,

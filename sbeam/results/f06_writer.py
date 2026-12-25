@@ -1344,6 +1344,9 @@ def _build_f06_sol144_maneuver_text(
 # Public aliases (R22): callers that need the assembled f06 *text* (main.py CLI,
 # viewer) should import these, not the underscore-prefixed names — a rename of the
 # private builders would otherwise silently break those cross-module imports.
+# shared with the SOL 146 block (results/f06_sol146.py)
+fmt = _fmt
+headings = _headings
 build_f06_sol101_text = _build_f06_sol101_text
 build_f06_sol103_text = _build_f06_sol103_text
 build_f06_sol144_text = _build_f06_sol144_text

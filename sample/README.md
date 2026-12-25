@@ -9,7 +9,7 @@ decks to are in [`docs/10_standard/00_program_overview.md`](../docs/10_standard/
 |---|---|---|
 | [`beam/`](#beam) | Small structural models to start from | 101, 103 |
 | [`validation/`](#validation) | Decks checked against a closed form or a published number | 101, 103, 144 |
-| [`goland_wing/`](#goland_wing) | The Goland wing, exported as a reduced modal model | 103 |
+| [`goland_wing/`](#goland_wing) | The Goland wing: exported as a reduced modal model, and in a gust | 103, 146 |
 | [`ha144a/`](#ha144a) | MSC's HA144A forward-swept-wing airplane and its variants | 144 |
 | [`cessna210_flagship/`](#cessna210_flagship) | A realistic light airplane: one bulk file, several thin drivers | 144 |
 
@@ -94,6 +94,7 @@ Static aeroelastic trim:
 |---|---|---|
 | `goland_wing_modes.bdf` | 103 | The Goland wing as the Flaps demo builds it, with `MODEXP` writing the reduced modal model (OP4 + Universal file) that sgear and Flaps read (#100, #107). |
 | `goland_wing_gaf.bdf` | 103 | The same wing as a full-span model with a doublet-lattice panel on each side and an `MKAERO1` table: `MODEXP` also writes the generalized aerodynamic forces `QHHL` that Flaps solves for flutter (#145). |
+| `goland_wing_gust.bdf` | 146 | The same full-span wing, clamped, in a gust (#16): subcase 1 a discrete gust by the Fourier method (`TLOAD1`, time histories and envelope of the root loads), subcase 2 von Kármán turbulence (`RLOAD1`, `RANDPS`, `TABRNDG`: RMS, N₀ and correlation of the root loads). |
 
 ## `ha144a/`
 

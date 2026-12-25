@@ -119,14 +119,16 @@ Parser behaviour (formats, ordering rules, cross-reference validation): `01_beam
 | `run_sol144_diverg` | `from sbeam.solver.sol144 import run_sol144_diverg` | `(bulk, subcase, aero, aero_cache=None)` | `Sol144DivergResult` |
 | `run_maneuver_qs` | `from sbeam.solver.maneuver_qs import run_maneuver_qs` | `(bulk, subcase, aero, aero_cache=None)` | `ManeuverResult` — direct l-set transient solver. |
 | `run_maneuver_modal` | `from sbeam.solver.maneuver_modal import run_maneuver_modal` | `(bulk, subcase, aero, aero_cache=None, basis_cache=None)` | `ManeuverResult` — modal transient solver. |
+| `run_sol146` | `from sbeam.solver.sol146 import run_sol146` | `(bulk, subcase, aero)`; `aero` built at `bulk.param_mach` | `Sol146Result` (#16): `kind` (`TRANSIENT`, `FREQUENCY`, `RANDOM`); `channels` (one `LoadChannel` per monitor component and section-cut station component; `.tag` is its label); `frequencies_hz`, `h_load` and `h_modal`, the transfer functions per unit gust angle; for a discrete gust `times`, `gust_history`, `load_history`, `decay`; for turbulence `load_rms`, `load_n0`, `load_psd`, `correlation`, `input_rms`. `grid_transfer(gid, component, derivative)` and `grid_history(gid, component, derivative)` give a grid's motion. Guide: `05d_sol146_gust.md` |
 | `ManeuverBasisCache` | `from sbeam.solver.maneuver_modal import ManeuverBasisCache` | `(bulk, aero)` | One free-free modal basis per job, shared across modal `MANVR` subcases. |
 
 A SOL 144 subcase is routed by its case-control requests, exactly as the CLI does it:
 `mloads_sid` set → a maneuver solver (`bulk.mloads[sid].selects_modal` picks modal over
 direct); else `diverg_sid` set without `trim_sid` → `run_sol144_diverg`; else
 `run_sol144_trim`, followed by `run_sol144_diverg` if `diverg_sid` is also set. §4 shows
-the loop. Solver guides: `03_static_analysis.md`, `04_modal_analysis.md`,
-`05c_sol144_maneuver.md`.
+the loop. A SOL 146 subcase goes to `run_sol146`; its report block is written by
+`build_f06_sol146_text` (§3.5). Solver guides: `03_static_analysis.md`,
+`04_modal_analysis.md`, `05c_sol144_maneuver.md`, `05d_sol146_gust.md`.
 
 ### 3.4 Results
 
@@ -152,6 +154,7 @@ commented at its definition, and the ones below are the ones consumers read.
 | Name | Import | Signature |
 |---|---|---|
 | `build_f06_sol101_text`, `build_f06_sol103_text`, `build_f06_sol144_text`, `build_f06_sol144_diverg_text`, `build_f06_sol144_maneuver_text` | `from sbeam.results.f06_writer import …` | `(case_control, bulk, result, subcase_id) -> str`, one f06 block per subcase; concatenate for a multi-subcase file as the CLI does. |
+| `build_f06_sol146_text` | `from sbeam.results.f06_sol146 import build_f06_sol146_text` | `(case_control, bulk, result, subcase_id=1) -> str` | The SOL 146 block of one subcase (#16): flight condition, modes and damping, then the envelope and time histories, the peak frequency response, or the random results. |
 | `build_f06_gpwg_text` | `from sbeam.results.f06_writer import build_f06_gpwg_text` | `(bulk, case_control=None) -> str` | MSC's grid point weight generator block for `PARAM,GRDPNT` (#90), `""` when GRDPNT is unset; the CLI writes it once, ahead of the subcase blocks. |
 | `export_modal_model` | `from sbeam.results.modal_export import export_modal_model` | `(stem, cc, bulk, subcase, result, formats=None, model=None, gaf=None) -> list[str]` | The MODEXP files for one SOL 103 subcase (#100): `<stem>.op4` (MHH, KHH, PHIA, PHIX), `<stem>_dofmap.csv`, `<stem>.uf`. `build_modal_model` returns the matrices without writing. |
 | `build_gaf_set` | `from sbeam.solver.gaf import build_gaf_set` | `(bulk, grid_index, phi_g, aero_cache=None) -> GafSet` | Q_hh(M, k) for every block of the deck's `MKAERO1` table on the g-set modes `phi_g` (`ModalModel.phi_g`), in `QHHL` block order (#12). Pass the result as `gaf=` to `export_modal_model`. |

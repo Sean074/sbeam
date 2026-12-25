@@ -52,6 +52,7 @@ def _session_defaults() -> dict[str, Any]:
         "sol144_result": None,
         "sol144_diverg_result": None,
         "maneuver_result": None,
+        "sol146_result": None,
         "aero_model_144": None,
         "aero_model": None,
         "aero_result": None,
@@ -677,6 +678,7 @@ def _run_analysis(bulk: BulkData) -> None:
                     results[sc.subcase_id] = run_sol101(bulk, sc)
             st.session_state.sol101_result = results
             st.session_state.sol103_result = None
+            st.session_state.sol146_result = None
             st.success(f"SOL 101 complete — {len(results)} subcase(s).")
         elif cc.sol == 103:
             from sbeam.solver.sol103 import run_sol103
@@ -686,14 +688,38 @@ def _run_analysis(bulk: BulkData) -> None:
                     results[sc.subcase_id] = run_sol103(bulk, sc)
             st.session_state.sol103_result = results
             st.session_state.sol101_result = None
+            st.session_state.sol146_result = None
             n = next(iter(results.values())).frequencies_hz.shape[0]
             st.success(f"SOL 103 complete — {n} modes, {len(results)} subcase(s).")
         elif cc.sol == 144:
             _run_sol144(bulk, cc)
+        elif cc.sol == 146:
+            _run_sol146(bulk, cc)
         else:
             st.error(f"SOL {cc.sol} is not supported.")
     except Exception as exc:
         st.error(f"Solver error: {exc}")
+
+
+def _run_sol146(bulk: BulkData, cc: CaseControl) -> None:
+    """Run a SOL 146 deck (#16): one gust response per subcase, shown as its report."""
+    from sbeam.aero.aero_model import build_aero_model
+    from sbeam.assembly.load_vector import build_grid_index
+    from sbeam.solver.precheck import require_runnable
+    from sbeam.solver.sol146 import run_sol146
+
+    require_runnable(cc, bulk)
+    with st.spinner("Running SOL 146…"):
+        aero = build_aero_model(bulk, grid_index=build_grid_index(bulk),
+                                mach=bulk.param_mach)
+        results = {sc.subcase_id: run_sol146(bulk, sc, aero) for sc in cc.subcases}
+    st.session_state.sol146_result = results
+    st.session_state.sol101_result = None
+    st.session_state.sol103_result = None
+    st.session_state.sol144_result = None
+    st.session_state.sol144_diverg_result = None
+    st.session_state.maneuver_result = None
+    st.success(f"SOL 146 complete — {len(results)} subcase(s).")
 
 
 def _run_sol144(bulk: BulkData, cc: CaseControl) -> None:
@@ -745,6 +771,7 @@ def _run_sol144(bulk: BulkData, cc: CaseControl) -> None:
     st.session_state.maneuver_result = maneuver_results or None
     st.session_state.sol101_result = None
     st.session_state.sol103_result = None
+    st.session_state.sol146_result = None
     n = len(trim_results) + len(diverg_results) + len(maneuver_results)
     st.success(f"SOL 144 complete — {n} subcase(s).")
 
@@ -763,9 +790,10 @@ def _render_f06_export(bulk: BulkData) -> None:
     sol144 = st.session_state.sol144_result
     sol144_div = st.session_state.sol144_diverg_result
     sol144_man = st.session_state.get("maneuver_result")
+    sol146 = st.session_state.get("sol146_result")
     if cc is None or (sol101 is None and sol103 is None
                       and sol144 is None and sol144_div is None
-                      and sol144_man is None):
+                      and sol144_man is None and sol146 is None):
         return
 
     uploaded_name = st.session_state._uploaded_filename or "results.bdf"
@@ -782,6 +810,10 @@ def _render_f06_export(bulk: BulkData) -> None:
     elif sol103 is not None:
         for sc_id, result in sorted(sol103.items()):
             parts.append(build_f06_sol103_text(cc, bulk, result, sc_id))
+    elif sol146 is not None:
+        from sbeam.results.f06_sol146 import build_f06_sol146_text
+        for sc_id, result in sorted(sol146.items()):
+            parts.append(build_f06_sol146_text(cc, bulk, result, sc_id))
     else:
         for sc_id, result in sorted((sol144 or {}).items()):
             parts.append(build_f06_sol144_text(cc, bulk, result, sc_id))
@@ -1156,6 +1188,17 @@ def main() -> None:
                 st.session_state.sol144_diverg_result,
                 st.session_state.maneuver_result,
             )
+            _render_f06_export(bulk)
+
+        elif st.session_state.sol146_result is not None:
+            # SOL 146 (#16): the report of each subcase as text; no plots yet
+            from sbeam.results.f06_sol146 import build_f06_sol146_text
+            cc_146 = st.session_state.case_control
+            for sc_id, result in sorted(st.session_state.sol146_result.items()):
+                with st.expander(f"Subcase {sc_id}: {result.kind.lower()} gust response",
+                                 expanded=False):
+                    st.code(build_f06_sol146_text(cc_146, bulk, result, sc_id),
+                            language=None)
             _render_f06_export(bulk)
 
         else:
