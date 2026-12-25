@@ -80,7 +80,7 @@ A figure sits in a `figures/` folder inside the entry that uses it
 | [`amode_card.md`](25_notes/amode_card.md) | AMODE assumed-mode card — design proposal |
 | [`rbmref_card.md`](25_notes/rbmref_card.md) | RBMREF rigid-body-mode reference card — design proposal |
 | [`spline9_hermite_beam_spline.md`](25_notes/spline9_hermite_beam_spline.md) | SPLINE9 FE-consistent Hermite beam spline (sbeam extension) — design proposal |
-| [`dlm_rfa_flutter_gust.md`](25_notes/dlm_rfa_flutter_gust.md) | DLM / RFA flutter & gust (Phase D) — design proposal |
+| [`dlm_rfa_flutter_gust.md`](25_notes/dlm_rfa_flutter_gust.md) | Doublet-lattice kernel: `Q_hh(M, k)` for k > 0 (#14) — agreed 2026-12-24 |
 | [`matrix_gaf_export.md`](25_notes/matrix_gaf_export.md) | GAF export: MKAERO1, AERO, the Mach × k driver and `QHHL` in OP4 (#12) — agreed 2026-12-24 |
 | [`matrix_reuse_store.md`](25_notes/matrix_reuse_store.md) | Matrix **reuse store** (precompute/save/reload K, M, aero; dual-mode SOL 144) — design proposal |
 
