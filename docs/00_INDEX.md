@@ -86,6 +86,7 @@ A figure sits in a `figures/` folder inside the entry that uses it
 | [`spline9_hermite_beam_spline.md`](25_notes/spline9_hermite_beam_spline.md) | SPLINE9 FE-consistent Hermite beam spline (sbeam extension) — design proposal |
 | [`dlm_rfa_flutter_gust.md`](25_notes/dlm_rfa_flutter_gust.md) | Doublet-lattice kernel: `Q_hh(M, k)` for k > 0 (#14) — agreed 2026-12-24 |
 | [`dynamic_gust_sol146.md`](25_notes/dynamic_gust_sol146.md) | Dynamic gust loads: SOL 146 in the frequency domain, gust column, discrete gust and turbulence; the rational-function fit at k → 0, its checks and remedies (#16, #147) — agreed 2026-12-25 |
+| [`rfa_state_space.md`](25_notes/rfa_state_space.md) | Roger fit of Q(k) constrained at k = 0, the gust column and monitor-load rows, the state space, its file contract; the k → 0 study (#147) — agreed 2026-12-25 |
 | [`matrix_gaf_export.md`](25_notes/matrix_gaf_export.md) | GAF export: MKAERO1, AERO, the Mach × k driver and `QHHL` in OP4 (#12) — agreed 2026-12-24 |
 | [`matrix_reuse_store.md`](25_notes/matrix_reuse_store.md) | Matrix **reuse store** (precompute/save/reload K, M, aero; dual-mode SOL 144) — design proposal |
 
