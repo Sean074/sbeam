@@ -55,6 +55,7 @@ SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
         "docs/20_theory/00_sources.md",
         "docs/20_theory/00_beam_methods.md",
         "docs/20_theory/01_aeroelastics_theory.md",
+        "docs/20_theory/03_unsteady_aerodynamics.md",
         "docs/20_theory/aeroelastic_derivatives.md",
         "docs/20_theory/studies/a1_spanwise_spacing.md",
         "docs/20_theory/studies/a2_wing_root_interference.md",

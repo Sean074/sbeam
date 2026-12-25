@@ -12,28 +12,23 @@ the AERO card ([MSC-QRG-2024-1] p. 1118).
 
 k = 0 is the steady vortex-lattice matrix, always computed and written first for each
 Mach (D5; ZAERO adds k = 0 in the same way, [ZAERO-UM-9-2] MKAEROZ remark 8, p. 4-262).
-k > 0 needs the doublet-lattice kernel, which is #14: ``qgg_at`` is the one place that
-changes when it lands.
+k > 0 is the doublet-lattice matrix of ``aero/unsteady.py`` (#14, design note
+``docs/25_notes/dlm_rfa_flutter_gust.md``), reached through ``qgg_at``.
 """
 
 import warnings
-from typing import Optional
+from typing import Optional, Union
 
 import numpy as np
 
 from sbeam.aero.aero_model import AeroModel
 from sbeam.aero.coupling import build_qaa
+from sbeam.aero.unsteady import build_qgg_unsteady
 from sbeam.model.bulk_data import BulkData
 from sbeam.parser.case_control import CaseControl
 from sbeam.results.results import GafBlock, GafSet
 from sbeam.solver.sol144_util import AeroCache
 from sbeam.types import ComplexArray, FloatArray
-
-
-_NEEDS_KERNEL = (
-    "MKAERO1 k = {k:g} at Mach {mach:g} needs the doublet-lattice kernel, which sbeam "
-    "does not have yet (#14); only k = 0 can be computed, and it is always computed "
-    "without being listed")
 
 
 def gaf_request_faults(cc: CaseControl, bulk: BulkData) -> list[str]:
@@ -51,9 +46,11 @@ def gaf_request_faults(cc: CaseControl, bulk: BulkData) -> list[str]:
             faults.append(f"Subcase {sc.subcase_id}: the MKAERO1 table is written as QHHL "
                           "in the OP4 file, but MODEXP does not ask for OP4; add the OP4 "
                           "describer")
-    first = next(((m, k) for m, k in gaf_table(bulk) if k != 0.0), None)
-    if first is not None:
-        faults.append(_NEEDS_KERNEL.format(k=first[1], mach=first[0]))
+    strips = sorted(c.eid for c in bulk.caero1s.values() if c.pid in bulk.pstrips)
+    if strips:
+        faults.append(f"CAERO1 {strips[0]} is a PSTRIP strip body: sbeam has no unsteady "
+                      "aerodynamics for strip panels, so the MKAERO1 table cannot be "
+                      "computed for this model")
     return faults
 
 
@@ -70,14 +67,16 @@ def gaf_table(bulk: BulkData) -> list[tuple[float, float]]:
     return [(mach, k) for mach, ks in ks_of.items() for k in [0.0] + ks]
 
 
-def qgg_at(aero: AeroModel, k: float) -> FloatArray:
+def qgg_at(aero: AeroModel, k: float, refc: float) -> Union[FloatArray, ComplexArray]:
     """Aerodynamic stiffness Q_gg(M, k) on the g-set, at the Mach ``aero`` was built for.
 
-    k = 0 is the corrected steady matrix of SOL 144 (``coupling.build_qaa``).
+    k = 0 is the corrected steady matrix of SOL 144 (``coupling.build_qaa``), real;
+    k > 0 is the doublet-lattice matrix (``unsteady.build_qgg_unsteady``), complex.
+    ``refc`` is the AERO REFC that k is referred to.
     """
     if k == 0.0:
         return build_qaa(aero, aero.require_g_load(), aero.require_g_slope())
-    raise ValueError(_NEEDS_KERNEL.format(k=k, mach=aero.mach))
+    return build_qgg_unsteady(aero, k, refc)
 
 
 def _correction_lines(bulk: BulkData) -> list[str]:
@@ -124,16 +123,13 @@ def build_gaf_set(bulk: BulkData, grid_index: dict[int, int], phi_g: FloatArray,
         raise ValueError(f"build_gaf_set: phi_g must have {6 * len(grid_index)} rows "
                          f"(six per grid); got shape {phi_g.shape}")
     table = gaf_table(bulk)
-    for mach, k in table:            # refuse before any matrix is built (also precheck)
-        if k != 0.0:
-            raise ValueError(_NEEDS_KERNEL.format(k=k, mach=mach))
     cache = aero_cache if aero_cache is not None else AeroCache(bulk, grid_index)
     _warn_k_limit(bulk, cache.get(table[0][0]), bulk.aero.refc)
 
     correction_lines = _correction_lines(bulk)
     blocks: list[GafBlock] = []
     for mach, k in table:
-        q_gg = qgg_at(cache.get(mach), k)
+        q_gg = qgg_at(cache.get(mach), k, bulk.aero.refc)
         q_hh: ComplexArray = np.asarray(phi_g.T @ q_gg @ phi_g, dtype=np.complex128)
         blocks.append(GafBlock(mach=mach, k=k, q_hh=q_hh))
     return GafSet(refc=bulk.aero.refc, blocks=blocks,

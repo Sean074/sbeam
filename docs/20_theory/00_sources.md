@@ -32,7 +32,7 @@ give the printed page; the conversion of the existing ones is #141.
 | `FLAPS-UM-2-3-4` | *Flaps manual*; *Flaps Users' Manual 2.3.4* | The flutter equation and the import and `pz` commands that fix the sign, layout and reduced frequency of the GAF export (`25_notes/matrix_gaf_export.md`) |
 | `NASTRAN-93` | *COSMIC* | Card rules MSC does not print (continuation fields, CRBE3 remarks) |
 | `NASTRAN-95` | *NASTRAN-95* | Benchmark decks and source read as an independent implementation |
-| `PANELAERO` | *PanelAero* | Independent panel code used in the wing-root interference study (AE15) |
+| `PANELAERO` | *PanelAero* | Independent panel code: the wing-root interference study (AE15); the out-of-plane doublet-lattice terms and their element-by-element check (#14) |
 
 ### Reports, papers and books
 
@@ -41,6 +41,9 @@ give the printed page; the conversion of the existing ones is #141.
 | `NASA-CR-145949` | *NASA-CR-145949* | Beam element formulation |
 | `BISPLINGHOFF-1955` | *Bisplinghoff et al. 1955* | Closed-form divergence of the uniform wing; the Goland wing (§9.3); strip-theory aerodynamics (Ch. 5) |
 | `KATZ-2001` | *Katz & Plotkin* | Vortex-lattice method |
+| `WL-TR-92-3028` | *Blair* | The doublet-lattice kernel, Laschka's integral fit, the parabolic line integral and the printed 3 × 3 benchmark (`03_unsteady_aerodynamics.md`, `aero/dlm.py`) |
+| `RODDEN-1998` | *Rodden, Taylor & McIntosh* | MSC's parabolic default and quartic option of the doublet-lattice method |
+| `NACA-R-496` | *Theodorsen* | The lift of an oscillating section: the two-dimensional gate of the doublet-lattice matrix |
 | `RISO-2018` | *Riso et al.* | Linear restrained trim (Sec. II.A), read beside the derivatives tutorial |
 | `ZEILER-1997` | *Zeiler* | Mean-axis and inertia-relief derivation, read beside the derivatives tutorial |
 

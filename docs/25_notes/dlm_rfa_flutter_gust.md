@@ -1,6 +1,6 @@
 # Doublet-lattice kernel: Q_hh(M, k) for k > 0 (#14)
 
-**Status:** AGREED 2026-12-24 (S. O'Meara; Q1–Q5 ruled in §7). Replaces the proposal of 2026-07-05, which is in git
+**Status:** SHIPPED 2026-12-25 (#14; review findings in #144). AGREED 2026-12-24 (S. O'Meara; Q1–Q5 ruled in §7). Replaces the proposal of 2026-07-05, which is in git
 history: that text planned SOL 145, a rational-function fit and SOL 146 on top of the
 kernel. SOL 145 is out of the mission (flutter is solved in Flaps); the fit and the gust
 response have no named consumer and are parked (§2).

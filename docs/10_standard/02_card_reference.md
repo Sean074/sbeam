@@ -1807,13 +1807,17 @@ MKAERO1  m1  m2  m3  m4  m5  m6  m7  m8
   written as `QHHL` in that subcase's OP4, on the modes it exports, with `<stem>_qhh.csv`
   (`10_export_schemas.md` §7). `MKAERO1` in any other deck is refused. `AERO` is required
   with it, and so is at least one `CAERO1`.
-- **k > 0 needs the doublet-lattice kernel (#14).** Until it exists the run stops before
-  the first solve, naming the first pair with k > 0. Since MSC requires a k > 0 on the card, no deck
-  writes `QHHL` yet; the driver `solver.gaf.build_gaf_set` computes the k = 0 matrices.
+- **k > 0 is the doublet-lattice matrix** (#14; `20_theory/03_unsteady_aerodynamics.md`),
+  by MSC's default method: parabolic along the doublet line. Panels may lie in different
+  planes (a fin, a tail above the wing). Refused, before the first solve where the deck
+  shows it: a `PSTRIP` strip body in the model (it has no unsteady aerodynamics), and a
+  control point that lies on the line of another panel's strip edge (align the strips).
+  A control point within 5 % of a strip half-width of such a line draws a warning: the
+  matrix is then sensitive to that distance.
 - **Largest k.** Above REFC/(4·Δx) for a panel, with Δx its largest box chord, sbeam
   warns and names the panel (remark 5 states the limit as advice).
-- Correction cards (`WKK`, `AECORR`) apply at every Mach of the table as they do in
-  SOL 144. An `AECORR` ratio is formed at the card's own Mach, and the f06 lists, for each
+- Correction cards (`WKK`, `AECORR`) apply at every Mach and every k of the table as they
+  do in SOL 144: the factor found in steady flow multiplies the complex pressures. An `AECORR` ratio is formed at the card's own Mach, and the f06 lists, for each
   table Mach, the cards applied and the Mach each ratio is from.
 
 **Example:**

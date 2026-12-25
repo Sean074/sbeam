@@ -300,7 +300,7 @@ def _read_op4_text(path):
 class TestGafExport:
     @pytest.fixture()
     def steady(self, tmp_path):
-        """The wing deck with its k lists emptied: what runs before the DLM (#14)."""
+        """The wing deck with its k lists emptied: the two steady blocks alone."""
         from sbeam.model.aero import Mkaero1
         from sbeam.solver.gaf import build_gaf_set
         cc, bulk = _quiet(parse_bdf, GAF_WING)
@@ -392,54 +392,44 @@ class TestGafExport:
 
 
 class TestGafFromTheCommandLine:
-    def test_a_deck_with_k_above_zero_stops_naming_the_dlm(self, tmp_path, monkeypatch, capsys):
-        """D6: every MSC-legal table has a k > 0, so until #14 the run stops there and
-        writes no OP4."""
-        import sys
-        from sbeam.main import main
-        deck = tmp_path / "wing.bdf"
-        deck.write_text(GAF_WING.read_text())
-        monkeypatch.setattr(sys, "argv", ["sbeam", str(deck)])
-        with pytest.raises(SystemExit) as stop:
-            main()
-        assert "MKAERO1 k = 0.1 at Mach 0.5 needs the doublet-lattice kernel" in str(stop.value)
-        assert "#14" in str(stop.value)
-        assert not (tmp_path / "wing.op4").exists()
-
-    def test_a_steady_table_writes_qhhl_csv_and_the_f06_block(self, tmp_path, monkeypatch):
-        """The wiring in ``main``: one modal model, Q_hh on its modes, three files and
-        the f06 block.  The k lists are emptied as the deck is read, since MSC's card
-        cannot hold a table without k > 0."""
+    def test_the_wing_deck_writes_qhhl_csv_and_the_f06_block(self, tmp_path, monkeypatch):
+        """The wiring in ``main``, on the deck as written: one modal model, Q_hh on its
+        modes for the seven blocks of the two MKAERO1 cards, three files and the f06
+        block."""
         import sys
         import sbeam.main as main_mod
-        from sbeam.model.aero import Mkaero1
         deck = tmp_path / "wing.bdf"
         deck.write_text(GAF_WING.read_text())
-        real = main_mod.parse_bdf
-
-        def steady(path, *a, **k):
-            cc, bulk = real(path, *a, **k)
-            bulk.mkaero1s = [Mkaero1(machs=[0.5, 0.0], ks=[])]
-            return cc, bulk
-
-        monkeypatch.setattr(main_mod, "parse_bdf", steady)
         monkeypatch.setattr(sys, "argv", ["sbeam", str(deck)])
         _quiet(main_mod.main)
         op4 = _read_op4_text(tmp_path / "wing.op4")
         n = op4["MHH"][0]
-        assert op4["QHHL"][:4] == (2 * n, n, 2, 4)
-        assert (tmp_path / "wing_qhh.csv").exists() and not (tmp_path / "wing.uf").exists()
+        assert op4["QHHL"][:4] == (7 * n, n, 2, 4)
+        assert not (tmp_path / "wing.uf").exists()
+        rows = [ln.split(",") for ln in (tmp_path / "wing_qhh.csv").read_text().splitlines()
+                if not ln.startswith("#")][1:]
+        assert [(float(r[1]), float(r[2])) for r in rows] == [
+            (0.5, 0.0), (0.5, 0.1), (0.5, 0.3), (0.5, 1.0), (0.5, 0.05), (0.0, 0.0), (0.0, 0.05)]
         f06 = (tmp_path / "wing.f06").read_text()
-        assert "G E N E R A L I Z E D   A E R O D Y N A M I C   F O R C E S" in f06
-        # the block written is the one of the modes written: Q = PHIAᵀ Q_aa PHIA
-        cc, bulk = steady(str(deck))
+        block = f06[f06.index("G E N E R A L I Z E D   A E R O D Y N A M I C   F O R C E S"):]
+        assert sum(ln.split()[:1] == [str(j)] for ln in block.splitlines()
+                   for j in range(1, 8)) == 7
+        # the blocks written are those of the modes written.  k = 0: Q = PHIAᵀ Q_aa PHIA
+        cc, bulk = _quiet(parse_bdf, deck)
         gi = build_grid_index(bulk)
         from sbeam.aero.aero_model import build_aero_model
         from sbeam.aero.coupling import build_qaa
+        from sbeam.aero.unsteady import build_qgg_unsteady
         from sbeam.assembly.reduction import reduce_to_aset
         aero = _quiet(build_aero_model, bulk, grid_index=gi, mach=0.5)
-        q_aa = reduce_to_aset(bulk, gi, 1).reduce_matrix(
-            build_qaa(aero, aero.require_g_load(), aero.require_g_slope()))
-        phia = op4["PHIA"][4]
-        ref = phia.T @ q_aa @ phia
-        assert np.abs(op4["QHHL"][4][:, :n].real - ref).max() <= 1e-10 * np.abs(ref).max()
+        red = reduce_to_aset(bulk, gi, 1)
+        phia, q = op4["PHIA"][4], op4["QHHL"][4]
+        steady = phia.T @ red.reduce_matrix(
+            build_qaa(aero, aero.require_g_load(), aero.require_g_slope())) @ phia
+        assert np.abs(q[:, :n].real - steady).max() <= 1e-10 * np.abs(steady).max()
+        assert np.all(q[:, :n].imag == 0.0)
+        # k = 1.0, the fourth block
+        q_gg = build_qgg_unsteady(aero, 1.0, bulk.aero.refc)
+        ref = phia.T @ (red.reduce_matrix(q_gg.real) + 1j * red.reduce_matrix(q_gg.imag)) @ phia
+        assert np.abs(q[:, 3 * n:4 * n] - ref).max() <= 1e-10 * np.abs(ref).max()
+        assert np.abs(ref.imag).max() > 0.1 * np.abs(ref).max()

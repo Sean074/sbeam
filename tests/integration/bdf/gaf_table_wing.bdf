@@ -7,9 +7,8 @@ $   Mach 0.5: k = 0, 0.1, 0.3, 1.0, 0.05      Mach 0.0: k = 0, 0.05
 $ (each distinct Mach in the order it first appears; k = 0 first; design note
 $ matrix_gaf_export.md D5).  The first card's Mach list ends at the blank after .5.
 $
-$ Until the doublet-lattice kernel exists (#14) the run stops at the first k > 0:
-$ this deck is read, cross-parsed by pyNastran and run through the driver at k = 0 by
-$ tests/solver/test_gaf.py, which empties the k lists in memory.
+$ k = 1.0 is above REFC/(4 x box chord) = 0.5 for this two-box chord, so the run warns
+$ (MKAERO1 remark 5): the deck is a table-order and wiring case, not a converged one.
 $
 SOL 103
 CEND

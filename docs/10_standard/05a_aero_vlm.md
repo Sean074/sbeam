@@ -357,8 +357,8 @@ Deflection-to-downwash matrix for steady (k = 0) analysis. Returns `−I` (negat
 identity): the input is the per-box **incidence** (nose-up positive) delivered by the
 spline, and `w = −incidence`, so a nose-up incidence (lift-increasing) becomes a
 negative normalwash. This is the *opposite* sign sense to a baseline `wg` slope (see
-`build_wg`). Phase D DLM will replace this matrix with the full unsteady kernel without
-changing the caller interface.
+`build_wg`). For k > 0 `aero/unsteady.py` drives the same matrix with the incidence less
+the plunge velocity of the control point (`20_theory/03_unsteady_aerodynamics.md` §5).
 
 ### `yaw_rate_force_scale` / `build_fjx_yaw` / `build_fj_rigidrate_yaw` (Step 67a)
 

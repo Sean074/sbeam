@@ -2208,6 +2208,18 @@ wheels = [
 ]
 
 [[package]]
+name = "panelaero"
+version = "2025.8"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy", version = "1.26.4", source = { registry = "https://pypi.org/simple" } },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/8d/c3/de1f4a59171752e5d8e98791f6dfed6e827515003e61c6ac423a253535ad/panelaero-2025.8.tar.gz", hash = "sha256:4e91b3f20648e98317320dc5e8c6d9eb0bcc708e970f021c9736813f8a14e433", size = 14208, upload-time = "2025-08-27T12:03:27.635Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/6e/d5/af4ca5ce4ffc73411acde0608f5a15cae2ccc6d8cf71e159a458f88f0c4b/panelaero-2025.8-py3-none-any.whl", hash = "sha256:724b94aebeb44f51b23710c085c6c5b5c5f30d56b93fb6a0f79362a51cc79fe1", size = 15601, upload-time = "2025-08-27T12:03:26.569Z" },
+]
+
+[[package]]
 name = "pillow"
 version = "11.3.0"
 source = { registry = "https://pypi.org/simple" }
@@ -3258,6 +3270,7 @@ dependencies = [
 [package.optional-dependencies]
 compat = [
     { name = "numpy", version = "1.26.4", source = { registry = "https://pypi.org/simple" } },
+    { name = "panelaero" },
     { name = "pynastran" },
     { name = "pytest" },
     { name = "pytest-cov" },
@@ -3288,6 +3301,7 @@ requires-dist = [
     { name = "numpy", marker = "extra == 'dev'", specifier = "==2.0.2" },
     { name = "pandas" },
     { name = "pandas", marker = "extra == 'dev'", specifier = "==2.3.3" },
+    { name = "panelaero", marker = "extra == 'compat'", specifier = "==2025.8" },
     { name = "pip", marker = "extra == 'dev'" },
     { name = "plotly", marker = "extra == 'dev'", specifier = "==6.7.0" },
     { name = "plotly", marker = "extra == 'viewer'" },

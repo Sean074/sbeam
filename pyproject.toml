@@ -58,6 +58,9 @@ dev = [
 # dependency: sbeam/ never imports it.
 compat = [
     "pyNastran==1.4.1",
+    # DLR PanelAero: the independent doublet-lattice program of tests/compat/
+    # test_panelaero_dlm.py (#14).  Test-only, as pyNastran is.
+    "panelaero==2025.8",
     "numpy==1.26.4",
     "scipy==1.13.1",
     "pytest==8.4.2",

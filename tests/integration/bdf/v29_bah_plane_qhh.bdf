@@ -1,0 +1,148 @@
+$ V29: BAH wing with a tail — generalized aerodynamic forces against MSC NASTRAN's QHH (#14)
+$
+$ The public pyNastran model models/aero/bah_plane (bah_plane_qhh.bdf, structure_bah.inc,
+$ aero_bah.inc, interface_bah.inc), rebuilt card by card as a full-span model:
+$   - MSC's deck is a half model (AERO SYMXZ = 1) whose flow runs along basic -x (AERO
+$     ACSID 2). sbeam is full-span with the flow along basic +x, so every coordinate is
+$     turned half a turn about y (x -> -x, z -> -z) and the starboard half is mirrored
+$     to port: grids n+100, elements and masses n+50, panels and splines n+1000. The
+$     tail is then 0.5 above the wing plane.
+$   - grid 1 is on the plane of symmetry: its CONM2 carries twice the half model's mass
+$     and pitch inertia.
+$   - the tail chain of RBARs is one RBE2 on grid 1 (the same rigid body; sbeam refuses
+$     chained RBARs, #60); EIGR LAN is EIGRL; SET1 THRU is written out.
+$   - the SOL 145 cards (FLUTTER, FLFACT, TABDMP1, PARAM LMODES) are left out; the two
+$     MKAERO1 cards are MSC's.
+$ The symmetric modes of this model, scaled to unit generalized mass, are the half
+$ model's modes divided by sqrt(2), and Q_hh on them equals the half model's Q_hh.
+$
+$ Reference: tests/integration/data/bah_plane_qhh.op4, the file MSC.NASTRAN wrote for
+$ that model (30 blocks of 10 x 10: Mach 0 and 0.2, k = 0.001 to 10). See the README
+$ beside it. Gate: tests/integration/test_verification.py, TestV29BahPlaneQhh.
+$
+SOL 103
+CEND
+TITLE = BAH WING WITH TAIL - GENERALIZED AERODYNAMIC FORCES
+SPC = 101
+METHOD = 401
+SET 1 = ALL
+MODEXP(OP4) = 1
+BEGIN BULK
+GRID,1,0,0.0,0.0,0.0
+GRID,2,0,0.0,2.286,0.0
+GRID,102,0,0.0,-2.286,0.0
+GRID,3,0,0.0,4.724,0.0
+GRID,103,0,0.0,-4.724,0.0
+GRID,4,0,0.0,6.807,0.0
+GRID,104,0,0.0,-6.807,0.0
+GRID,5,0,0.0,9.347,0.0
+GRID,105,0,0.0,-9.347,0.0
+GRID,6,0,0.0,11.63,0.0
+GRID,106,0,0.0,-11.63,0.0
+GRID,7,0,-1.126,2.286,0.0
+GRID,107,0,-1.126,-2.286,0.0
+GRID,8,0,-2.751,4.724,0.0
+GRID,108,0,-2.751,-4.724,0.0
+GRID,9,0,-0.7034,6.807,0.0
+GRID,109,0,-0.7034,-6.807,0.0
+GRID,10,0,-0.6725,9.347,0.0
+GRID,110,0,-0.6725,-9.347,0.0
+GRID,11,0,-0.506,11.63,0.0
+GRID,111,0,-0.506,-11.63,0.0
+GRID,12,0,0.7709,2.286,0.0
+GRID,112,0,0.7709,-2.286,0.0
+GRID,13,0,2.053,4.724,0.0
+GRID,113,0,2.053,-4.724,0.0
+GRID,14,0,0.805,6.807,0.0
+GRID,114,0,0.805,-6.807,0.0
+GRID,15,0,0.774,9.347,0.0
+GRID,115,0,0.774,-9.347,0.0
+GRID,16,0,0.7091,11.63,0.0
+GRID,116,0,0.7091,-11.63,0.0
+GRID,17,0,13.0,0.0,0.0
+GRID,18,0,13.0,0.0,0.5
+GRID,19,0,13.0,2.5,0.5
+GRID,119,0,13.0,-2.5,0.5
+GRID,20,0,13.0,4.5,0.5
+GRID,120,0,13.0,-4.5,0.5
+PBAR,201,501,0.8,0.0025,0.236,0.00252
+PBAR,202,501,0.8,0.00168,0.0159,0.00252
+PBAR,203,501,0.8,0.00113,0.109,0.00204
+PBAR,204,501,0.8,0.000783,0.0741,0.00116
+PBAR,205,501,0.8,0.000523,0.0495,0.000615
+MAT1,501,70.e9, ,0.3
+CBAR,101,201,1,2,0.,1.,1.
+CBAR,151,201,1,102,0.,-1.,1.
+CBAR,102,202,2,3,0.,1.,1.
+CBAR,152,202,102,103,0.,-1.,1.
+CBAR,103,203,3,4,0.,1.,1.
+CBAR,153,203,103,104,0.,-1.,1.
+CBAR,104,204,4,5,0.,1.,1.
+CBAR,154,204,104,105,0.,-1.,1.
+CBAR,105,205,5,6,0.,1.,1.
+CBAR,155,205,105,106,0.,-1.,1.
+RBE2,2106,2,123456,7,12
+RBE2,2156,102,123456,107,112
+RBE2,2107,3,123456,8,13
+RBE2,2157,103,123456,108,113
+RBE2,2108,4,123456,9,14
+RBE2,2158,104,123456,109,114
+RBE2,2109,5,123456,10,15
+RBE2,2159,105,123456,110,115
+RBE2,2110,6,123456,11,16
+RBE2,2160,106,123456,111,116
+RBE2,2210,1,123456,17,18,19,20,119,120
+CONM2,100,1,0,15729.6,0.,0.,0.
++, , ,4.E5
+CONM2,1,7,0,1364.8,0.,0.,0.
+CONM2,51,107,0,1364.8,0.,0.,0.
+CONM2,2,8,0,2305.2,0.,0.,0.
+CONM2,52,108,0,2305.2,0.,0.,0.
+CONM2,3,9,0,949.2,0.,0.,0.
+CONM2,53,109,0,949.2,0.,0.,0.
+CONM2,4,10,0,768.4,0.,0.,0.
+CONM2,54,110,0,768.4,0.,0.,0.
+CONM2,5,11,0,153.68,0.,0.,0.
+CONM2,55,111,0,153.68,0.,0.,0.
+CONM2,6,12,0,1364.8,0.,0.,0.
+CONM2,56,112,0,1364.8,0.,0.,0.
+CONM2,7,13,0,2305.2,0.,0.,0.
+CONM2,57,113,0,2305.2,0.,0.,0.
+CONM2,8,14,0,949.2,0.,0.,0.
+CONM2,58,114,0,949.2,0.,0.,0.
+CONM2,9,15,0,768.4,0.,0.,0.
+CONM2,59,115,0,768.4,0.,0.,0.
+CONM2,10,16,0,153.68,0.,0.,0.
+CONM2,60,116,0,153.68,0.,0.,0.
+SPC1,101,1246,1
+EIGRL,401,,,24
+AEROS,0,0,4.,25.4,100.,0,0
+AERO,0,1.,4.,1.225,0,0
+PAERO1,701
+CAERO1,601,701,0,20,10, , ,1
++,-2.,0.,0.,5.7,-1.11,12.7,0.,2.5
+CAERO1,1601,701,0,20,10, , ,1
++,-1.11,-12.7,0.,2.5,-2.,0.,0.,5.7
+CAERO1,901,701,0,7,4, , ,1
++,11.,0.,.5,3.5,11.5,5.,.5,2.
+CAERO1,1901,701,0,7,4, , ,1
++,11.5,-5.,.5,2.,11.,0.,.5,3.5
+SET1,1001,1,2,3,4,5,6
+SET1,1101,1,102,103,104,105,106
+SET1,1002,18,19,20
+SET1,1102,18,119,120
+CORD2R,3,0,13.,0.,.5,13.,0.,1.5
++,14.,0.,.5
+SPLINE2,801,601,601,800,1001,0.,1.,0
++,0.,0.
+SPLINE2,1801,1601,1601,1800,1101,0.,1.,0
++,0.,0.
+SPLINE2,802,901,901,928,1002,1.,1.,3
++,0.,0.
+SPLINE2,1802,1901,1901,1928,1102,1.,1.,3
++,0.,0.
+MKAERO1,0.,.2
++,0.001,0.05,0.10,0.20,0.50,1.0,1.2,1.5
+MKAERO1,0.,.2
++,2.0,3.0,4.0,5.0,6.0,7.0,10.
+ENDDATA

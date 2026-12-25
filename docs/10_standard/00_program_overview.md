@@ -147,7 +147,7 @@ sbeam/
 │   ├── sol144_derivs.py  # Rigid/restrained/unrestrained + hinge-moment derivatives
 │   ├── sol144_diverg.py  # Divergence eigenproblems + DIVERG-card sweep
 │   ├── sol144_static.py  # Step-50 no-trim reference path (test scaffolding, DEF-R3)
-│   ├── gaf.py            # Q_hh(M, k) over the MKAERO1 table on the MODEXP modes; k = 0 until the DLM (#12, #14)
+│   ├── gaf.py            # Q_hh(M, k) over the MKAERO1 table on the MODEXP modes (#12, #14)
 │   └── maneuver_qs.py    # Phase G0 quasi-steady transient maneuver loads (restrained l-set Newmark-β)
 ├── results/
 │   ├── results.py        # Results dataclass (displacements, forces, modes)
@@ -169,6 +169,8 @@ sbeam/
     ├── strip.py          # Decoupled strip body panels (PSTRIP/STRIPK; zero-coupling diagonal AIC block)
     ├── spline.py         # build_spline_operators(): g_slope / g_disp / g_load from SPLINE2 + BODYATT + LOADINJ
     ├── coupling.py       # build_qaa (flexible aero stiffness), build_fg, build_gaf (modal GAF Qhh)
+    ├── dlm.py            # Doublet-lattice kernel: the oscillatory normalwash matrix of the boxes (#14)
+    ├── unsteady.py       # Q_gg(M, k) for k > 0: steady matrix + kernel increment, corrections, ik·D² downwash (#14)
     └── aero_model.py     # AeroModel dataclass + build_aero_model() factory
 ```
 
@@ -439,7 +441,7 @@ Each row of the three tables below says where its expected number comes from:
   stored regression value. Such a gate passes while sbeam differs from MSC (audit
   `2026-11-16_nastran_zaero_audit.md` cause C6).
 
-V28 is the one row of the V-suite checked against an MSC number; no row of the gust table is checked against an MSC or ZAERO number. A new row
+V28 and V29 are the rows of the V-suite checked against an MSC number; no row of the gust table is checked against an MSC or ZAERO number. A new row
 states its reference in this column; "None" is allowed but must be written.
 
 ### Integration tests — verification suite
@@ -475,8 +477,9 @@ states its reference in this column; "None" is allowed but must be written.
 | V26 | `v26_engine_on_struts_modes.bdf` | 103 | CONM2 100 kg on two massless struts at ±30°: f_x = 35.588127 Hz, f_z = 61.640444 Hz exact 2-DOF closed form; ρ > 0 lowers the pair by < 1 % (#38 G3) | 1e-8 rel | Closed-form |
 | V27 | `v27_crod_vs_cbar56.bdf` | 101 | CROD vs CBAR `PA=PB=56` with the same A, J: identical δ, θ, AXIAL, TORQUE; CBAR bending/shear columns 0 (#38 G4) | 1e-12 rel | **None** — two sbeam elements compared with each other; V24 carries the closed form |
 | V28 | `v28_bah_wing_modes.bdf` | 103 | BAH wing with a tail boom, mass all in CONM2s (R1 of the wing grids massless, #94): elastic modes 2.454016, 3.753996, 8.702604, 9.002153, 14.50673, 22.15915 Hz; free plunge and pitch below 1e-4 Hz; unit generalized mass | 1e-6 rel (MSC's printed digits) | MSC.NASTRAN (2005) REAL EIGENVALUES table, printed in `models/aero/bah_plane/bah_plane.f06` of the pyNastran repository |
+| V29 | `v29_bah_plane_qhh.bdf` | 103 | BAH wing with a tail 0.5 off the wing plane, full-span rebuild of pyNastran's `bah_plane` (#14): Q_hh on the five aerodynamically active elastic modes MSC prints, at Mach 0 and 0.2 and k = 0.001 to 10 (30 blocks), real and imaginary parts; the steady block against MSC's k = 0.001 block | 1e-4 of each block's largest term; 1e-5 for the steady block | The `QHH` MSC.NASTRAN wrote for that model, `tests/integration/data/bah_plane_qhh.op4` |
 
-V1–V7 use: E=2.0×10¹¹ Pa, ρ=7850 kg/m³, A=0.05 m², I=8.333×10⁻⁴ m⁴, L=1.0 m, 10 CBAR elements. V8–V28 use parameters defined in their BDF files; see `tests/integration/test_verification.py` for exact values.
+V1–V7 use: E=2.0×10¹¹ Pa, ρ=7850 kg/m³, A=0.05 m², I=8.333×10⁻⁴ m⁴, L=1.0 m, 10 CBAR elements. V8–V29 use parameters defined in their BDF files; see `tests/integration/test_verification.py` for exact values.
 
 ### Integration tests — shipped sample decks (VAL2)
 
@@ -488,7 +491,8 @@ The V-suite above gates its own decks under `tests/integration/bdf/` (L = 1 m, A
 | `val_ss_static.bdf` | 101 | Mid-span Tz = PL³/48EI; P/2 at each support | rel 1e-9 | Closed-form |
 | `val_cantilever_modes.bdf` | 103 | f₁ (β₁ = 1.875104) ≈ 2.578 Hz; f₂ (β₂ = 4.694091) ≈ 16.159 Hz; ascending order | rel 1e-5 / 2e-4 | Closed-form |
 | `goland_wing_modes.bdf` | 103 | Flaps demo Goland wing with a massless RBE2 + PLOTEL outline (#107: frequencies and PHIX unchanged, outline follows u + θ × r, tip chord twists in mode 5); flap / torsion 7.370 / 14.119 Hz (Flaps 2.3.4). Tributary, cg = 0 variant: 49.48 / 87.10 rad/s closed form. MODEXP export read back by pyNastran | rel 5e-3; OP4 1e-12 | Flaps 2.3.4 (`flaps_env/docs/demo_results.md`) for 7.370 / 14.119 Hz; closed-form for the cg = 0 variant; pyNastran for the OP4 read-back. Gate: `tests/results/test_modal_export.py` |
-| `tests/integration/bdf/gaf_table_wing.bdf`, `ha144a_fullspan_sbeam.bdf` | 103 | GAF export (#12; gates of `25_notes/matrix_gaf_export.md`): rigid heave and pitch columns of Q_hh on HA144A at M 0.9, k = 0 give MSC's rigid C_Zα 5.071 and C_Mα −2.871 ([DTIC-ADA370433] Table 3.1.1); Q_hh on its elastic modes equals the a-set product of the SOL 144 ROM path, and the ROM result itself on the restrained wing; block order; a complex `QHHL` read back by pyNastran; k > 0 refused until #14 (`tests/solver/test_gaf.py`, `tests/parser/test_gaf_cards.py`, `tests/results/test_modal_export.py`, `tests/compat/test_op4_roundtrip.py`) | rel 0.005 (MSC's four figures); rel 1e-12 between routes | MSC printed table; pyNastran |
+| `tests/integration/bdf/gaf_table_wing.bdf`, `ha144a_fullspan_sbeam.bdf` | 103 | GAF export (#12; gates of `25_notes/matrix_gaf_export.md`): rigid heave and pitch columns of Q_hh on HA144A at M 0.9, k = 0 give MSC's rigid C_Zα 5.071 and C_Mα −2.871 ([DTIC-ADA370433] Table 3.1.1); Q_hh on its elastic modes equals the a-set product of the SOL 144 ROM path, and the ROM result itself on the restrained wing; block order; a complex `QHHL` read back by pyNastran; a regression snapshot of the deck's seven blocks (`tests/solver/test_gaf.py`, `tests/parser/test_gaf_cards.py`, `tests/results/test_modal_export.py`, `tests/compat/test_op4_roundtrip.py`) | rel 0.005 (MSC's four figures); rel 1e-12 between routes | MSC printed table; pyNastran |
+| (no deck) | — | Doublet-lattice kernel (#14; gates of `25_notes/dlm_rfa_flutter_gust.md`): Blair's benchmark, AR 2 wing, 3 × 3 boxes a side, M 0.5, k = 1, plunge: C_L = −2.5038 + 2.8453i and the nine box ΔCp; mid-span section lift of an AR 20 wing in plunge and pitch at k = 0.1, 0.3, 1.0 against Theodorsen; the increment element by element against PanelAero on swept, raised-tail-and-fin and dihedral cases; rigid-motion downwash; a `WKK` of 2 doubles Q at every k (`tests/aero/test_dlm_kernel.py`, `tests/aero/test_unsteady.py`, `tests/compat/test_panelaero_dlm.py`) | 0.1 % (Blair); 3 % and 2° (Theodorsen); 1e-6 (PanelAero); 1e-12 | [WL-TR-92-3028] p. 140; [NACA-R-496]; [PANELAERO] |
 | `val_free_free_modes.bdf` | 103 | Six rigid-body modes < 1e-3 Hz; mode 7 elastic (>1e3 separation); f₇ (β = 4.730041) ≈ 16.407 Hz | 1e-3 Hz / rel 2e-4 | Closed-form |
 | `beam_vib.bdf` | 103 | Massless cantilever, tip CONM2 (#94): bending pair f = √(3EI/mL³)/2π ≈ 0.3559 Hz, axial f = √(EA/mL)/2π ≈ 22.51 Hz; three modes returned for `ND = 5`, with the warning | rel 1e-9 | Closed-form |
 | `val_cantilever_offset_mass_modes.bdf` | 103 | Coupled bending-torsion pair from a transverse-offset tip CONM2: f₁ ≈ 0.1489 Hz, f₂ ≈ 0.7466 Hz vs the tip-dominant 2-DOF closed form (Rayleigh beam-mass corrections); twist participation Rx·d/Tz ≈ +0.10 / −0.99; zeroing the offset decouples the families | rel 2e-3 | Closed-form (2-DOF, with Rayleigh corrections) |

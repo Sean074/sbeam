@@ -11,7 +11,6 @@ Gates of the design note ``docs/25_notes/matrix_gaf_export.md`` §6:
        wing deck.
   G4b  Block order for two cards that share a Mach; the k = 0 block is real.
   G5   One mode set for every Mach.
-  G2   (part) a k > 0 pair is refused naming #14 before any matrix is built.
 """
 import warnings
 
@@ -30,7 +29,6 @@ from sbeam.parser.case_control import SubcaseControl
 from sbeam.solver.gaf import build_gaf_set, gaf_table, qgg_at
 from sbeam.solver.sol103 import run_sol103
 from sbeam.solver.sol144_static import run_aeroelastic_static
-from sbeam.solver.sol144_util import AeroCache
 from tests.samples import sample_path
 
 BDF_DIR = __import__("pathlib").Path(__file__).parents[1] / "integration" / "bdf"
@@ -44,7 +42,7 @@ def _quiet(fn, *a, **k):
 
 
 def _steady_only(bulk, machs):
-    """The table with no k > 0: what can be computed before the DLM (#14).
+    """The table with no k > 0: the steady blocks alone.
 
     MSC's card cannot say this (its continuation is required), so it is set in memory.
     """
@@ -164,24 +162,39 @@ def test_g4b_csv_rows_and_matrix_columns_follow_that_order(wing, tmp_path):
         assert (k == 0.0) == bool(np.all(q[:, j * n:(j + 1) * n].imag == 0.0))
 
 
-def test_g2_k_above_zero_is_refused_before_any_matrix_is_built(wing, monkeypatch):
+#: Frobenius norms of the real and imaginary parts of each block of the wing deck: free
+#: of the sign and the order of the modes.  A regression snapshot (D9 of
+#: ``dlm_rfa_flutter_gust.md``), not a gate: the values are sbeam's own.
+WING_BLOCK_NORMS = [
+    (0.5, 0.0, 0.007670292746550901, 0.0),
+    (0.5, 0.1, 0.006865607214987264, 0.029788904906081506),
+    (0.5, 0.3, 0.009958991891021486, 0.08263624993554668),
+    (0.5, 1.0, 0.190143535344149, 0.24882022401053297),
+    (0.5, 0.05, 0.00745251855141532, 0.015157092308776172),
+    (0.0, 0.0, 0.007274331626485662, 0.0),
+    (0.0, 0.05, 0.00707547330133686, 0.014071221465820927),
+]
+
+
+def test_the_deck_as_written_gives_every_block(wing):
+    """k > 0 runs since #14: seven blocks, the k = 0 block of each Mach real."""
     cc, bulk, gi = wing
     modes = _quiet(run_sol103, bulk, cc.subcases[0])
+    gaf = _quiet(build_gaf_set, bulk, gi, modes.mode_shapes)
+    assert [(b.mach, b.k) for b in gaf.blocks] == gaf_table(bulk)
+    for blk, (mach, k, re_norm, im_norm) in zip(gaf.blocks, WING_BLOCK_NORMS):
+        assert (blk.mach, blk.k) == (mach, k)
+        assert blk.q_hh.dtype == np.complex128
+        assert np.linalg.norm(blk.q_hh.real) == pytest.approx(re_norm, rel=1e-7)
+        assert np.linalg.norm(blk.q_hh.imag) == pytest.approx(im_norm, rel=1e-7, abs=0.0)
+        assert (k == 0.0) == bool(np.all(blk.q_hh.imag == 0.0))
 
-    def _no_aero(*_a, **_k):
-        raise AssertionError("an aerodynamic model was built before the refusal")
 
-    monkeypatch.setattr(AeroCache, "get", _no_aero)
-    with pytest.raises(ValueError, match=r"MKAERO1 k = 0\.1 at Mach 0\.5 needs the "
-                                         r"doublet-lattice kernel.*#14"):
-        build_gaf_set(bulk, gi, modes.mode_shapes)
-
-
-def test_qgg_at_refuses_k_above_zero(wing):
+def test_qgg_at_is_real_at_k_zero_and_complex_above(wing):
     _cc, bulk, gi = wing
     aero = _quiet(build_aero_model, bulk, grid_index=gi, mach=0.5)
-    with pytest.raises(ValueError, match="#14"):
-        qgg_at(aero, 0.2)
+    assert not np.iscomplexobj(qgg_at(aero, 0.0, bulk.aero.refc))
+    assert np.iscomplexobj(qgg_at(aero, 0.2, bulk.aero.refc))
 
 
 def test_g5_one_mode_set_for_every_mach(wing):

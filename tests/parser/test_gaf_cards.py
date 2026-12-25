@@ -162,11 +162,20 @@ def test_machs_the_aero_model_cannot_tell_apart_are_refused(tmp_path):
 # Refused before any solve (precheck.require_runnable)
 # ---------------------------------------------------------------------------
 
-def test_precheck_lists_the_k_above_zero_pair():
+def test_precheck_passes_the_deck_as_written():
+    """k > 0 is computed since #14."""
     from sbeam.solver.precheck import check_case_control
     cc, bulk = _parse(WING)
+    assert check_case_control(cc, bulk) == ([], [])
+
+
+def test_precheck_refuses_a_strip_body_with_mkaero1():
+    """A PSTRIP panel has no unsteady aerodynamics; listed before any solve."""
+    from sbeam.solver.precheck import check_case_control
+    cc, bulk = _parse(WING)
+    bulk.pstrips[bulk.caero1s[200].pid] = object()          # type: ignore[assignment]
     errors, _ = check_case_control(cc, bulk)
-    assert len(errors) == 1 and "MKAERO1 k = 0.1 at Mach 0.5" in errors[0] and "#14" in errors[0]
+    assert len(errors) == 1 and errors[0].startswith("CAERO1 200 is a PSTRIP strip body")
 
 
 def test_precheck_refuses_modexp_without_op4_in_any_subcase(tmp_path):

@@ -226,7 +226,8 @@ demo `ha145b.op4` and in pyNastran's `models/aero/bah_plane/bah_plane_qhh.op4`.
 
 Block order: each distinct Mach in the order it first appears on the `MKAERO1` cards;
 within a Mach, **k = 0 first**, then its k values in card and field order. So N is the
-table's pairs plus one block per Mach. The k = 0 block is the steady matrix; it is
+table's pairs plus one block per Mach. The k > 0 blocks are the doublet-lattice matrices
+(`20_theory/03_unsteady_aerodynamics.md`). The k = 0 block is the steady matrix; it is
 written as complex with a zero imaginary part, because Flaps crashes on a real matrix
 whose name starts with `Q`. MSC's own `QHHL` has no k = 0 block
 (`12_deviation_register.md` §5).
