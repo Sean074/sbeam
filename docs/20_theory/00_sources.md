@@ -44,6 +44,7 @@ give the printed page; the conversion of the existing ones is #141.
 | `WL-TR-92-3028` | *Blair* | The doublet-lattice kernel, Laschka's integral fit, the parabolic line integral and the printed 3 × 3 benchmark (`03_unsteady_aerodynamics.md`, `aero/dlm.py`) |
 | `RODDEN-DLM` | *Rodden, Taylor & McIntosh* | MSC's parabolic default and quartic option of the doublet-lattice method. Design note `25_notes/dlm_rfa_flutter_gust.md` names it `RODDEN-1998`; the paper prints no year |
 | `NACA-R-496` | *Theodorsen* | The lift of an oscillating section: the two-dimensional gate of the doublet-lattice matrix |
+| `NASA-CR-172232` | *Chao & Lan* | Sears' lift of a section in a sinusoidal gust (Table I): the gate of the gust column; the Padé approximant of the gust transfer function (design note `25_notes/dynamic_gust_sol146.md`) |
 | `RISO-2018` | *Riso et al.* | Linear restrained trim (Sec. II.A), read beside the derivatives tutorial |
 | `ZEILER-1997` | *Zeiler* | Mean-axis and inertia-relief derivation, read beside the derivatives tutorial |
 

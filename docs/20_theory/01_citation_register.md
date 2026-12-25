@@ -6,7 +6,7 @@ once. A theory document, a docstring or a test cites a source by its key
 page. The *Copy* column says where the copy is and how its PDF pages map to the
 printed ones.
 
-**Last addition:** 2026-12-25 (`WL-TR-92-3028`, `RODDEN-DLM`; #19).
+**Last addition:** 2026-12-25 (`NASA-CR-172232`; #20).
 
 ## Rules
 
@@ -99,6 +99,7 @@ Key: The report's own number. A report with no number of its own is keyed by its
 | `NACA-TN-4110` | Smiley, R. F., Horne, W. B., *Mechanical Properties of Pneumatic Tires with Special Reference to Modern Aircraft Tires*, NACA TN-4110, 1958 (NTRS 19930084870; reissued as NASA TR R-64, 1960) | Developer's copy, 171 pp.; SHA-256 in sgear note 05 |
 | `NASA-CR-145949` | NASA-CR-145949; author, title and year to record | Not stated |
 | `NASA-CR-165720` | Dodge and Clark, University of Michigan, NASA CR-165720, 1981 (NTRS 19810021561); title to record | Developer's copy, filed under its grant number NSG-1494; SHA-256 in sgear note 05 |
+| `NASA-CR-172232` | Chao, D.-C., Lan, C. E., *Calculation of Wing Response to Gusts and Blast Waves with Vortex Lift Effect*, NASA CR-172232, University of Kansas Center for Research, October 1983 (NTRS N83-35997) | sbeam `.refs/NASA_CR_GustResponse.pdf`. PDF page = printed page + 7 at Table I |
 | `NASA-CR-2000-209921` | NASA/CR-2000-209921: Vol 1, Hiltner, McKee, La Noé, Gregorek; Vol 2, Gregorek, Dresse, La Noé; titles to record | NTRS |
 | `NASA-CR-2005-213561` | Wright, NASA/CR-2005-213561; title to record | NTRS |
 | `NASA-CR-2008-214255` | Wright, NASA/CR-2008-214255 (the LEWICE manual); title to record | NTRS |
