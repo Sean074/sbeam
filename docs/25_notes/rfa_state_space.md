@@ -1,6 +1,6 @@
 # Rational-function fit of Q(k) and the aeroelastic state space (#147)
 
-**Status:** AGREED 2026-12-25 (S. O'Meara; Q1–Q6 ruled in §7). PROPOSED 2026-12-25. Follows `dynamic_gust_sol146.md` Q1 (the developer wants a
+**Status:** SHIPPED 2026-12-25. Ruled after the independent review (S. O'Meara, 2026-12-25): the gust columns take lag roots of their own, `NGUST`, default 8, and a wing-tail gate is added; other departures from this text and the review's open findings are in #151. AGREED 2026-12-25 (S. O'Meara; Q1–Q6 ruled in §7). PROPOSED 2026-12-25. Follows `dynamic_gust_sol146.md` Q1 (the developer wants a
 time-domain model for sgear, time-domain flutter and nonlinear control laws); its §2 lists
 the k → 0 mechanisms F1–F5, the checks R1–R5 and the remedies M1–M6 studied here.
 

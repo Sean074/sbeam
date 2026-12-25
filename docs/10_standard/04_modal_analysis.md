@@ -208,6 +208,9 @@ No effective-mass table is written.
 
 `MODEXP(OP4,UF) = n` in a SOL 103 subcase writes the modal model sgear (C-1 flexible
 airframe) and Flaps read; files and layouts in `10_export_schemas.md` §7.
+With an `MKAERO1` table the OP4 also holds the generalized aerodynamic forces `QHHL`,
+and with `RFAFIT` their rational-function fit for a time-domain model (§8 of that guide;
+`20_theory/06_rational_function_fit.md`).
 
 - **MHH = ΦᵀMΦ, KHH = ΦᵀKΦ** on the a-set, formed explicitly (never assumed to be I and
   diag(ω²)). The modes must be mass-normalised: EIGRL NORM = MAX is refused.

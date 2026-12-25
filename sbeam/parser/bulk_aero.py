@@ -4,7 +4,7 @@ from typing import Optional
 
 from sbeam.model.bulk_data import BulkData
 from sbeam.model.aero import (
-    Aero, Aeros, Mkaero1, Caero1, Paero1, Pstrip, Stripk, Aefact, W2gj, Wkk, Aecorr, Chordcp, Set1,
+    Aero, Aeros, Mkaero1, Rfafit, Caero1, Paero1, Pstrip, Stripk, Aefact, W2gj, Wkk, Aecorr, Chordcp, Set1,
     Spline2, Attach, Spline0, Aelist, Aecomp, Monpnt1, Monsect,
 )
 from sbeam.parser.bulk_fields import FieldHandler, ContHandler, MultiHandler, to_float, to_int, to_int_opt, expand_int_list_with_thru, list_fields, refuse_after
@@ -104,6 +104,41 @@ def _handle_mkaero1(fields: list[str], conts: list[list[str]], bulk: BulkData) -
             raise ValueError(f"{card}: a {name} is repeated ({values}); each (m, k) pair "
                              "is computed once")
     bulk.mkaero1s.append(Mkaero1(machs=machs, ks=ks))
+
+
+def _handle_rfafit(fields: list[str], conts: list[list[str]], bulk: BulkData) -> None:
+    # RFAFIT  NLAG  SLOPE  NGUST  B1 … B5   (sbeam extension, #147: design note
+    # rfa_state_space.md D3; NGUST ruled 2026-12-25 after the independent review)
+    if bulk.rfafit is not None:
+        raise ValueError("Duplicate RFAFIT card: one fit is made per deck")
+    if any(v.strip() for cont in conts for v in cont[1:]):
+        raise ValueError("RFAFIT: a continuation line is not part of the card; it holds "
+                         "NLAG, SLOPE, NGUST and up to five lag roots on one line")
+    f = [v.strip() for v in fields[1:9]] + [""] * 8
+    roots = [to_float(v) for v in list_fields(
+        fields[4:9], [], "RFAFIT", "the lag roots are a list that a blank field ends")]
+    nlag_given = to_int_opt(f[0]) if f[0] else None
+    if roots:
+        if nlag_given is not None and nlag_given != len(roots):
+            raise ValueError(f"RFAFIT: NLAG = {nlag_given} but {len(roots)} lag roots are "
+                             "listed; leave NLAG blank or make it the count")
+        for r in roots:
+            if r <= 0.0:
+                raise ValueError(f"RFAFIT: lag root {r} must be > 0 (a root is the β of "
+                                 "ik/(ik + β), in units of reduced frequency)")
+        if len(set(roots)) != len(roots):
+            raise ValueError(f"RFAFIT: a lag root is repeated ({roots}); two equal roots "
+                             "cannot be told apart by the fit")
+    nlag = len(roots) if roots else (4 if nlag_given is None else nlag_given)
+    if not 1 <= nlag <= 12:
+        raise ValueError(f"RFAFIT: NLAG = {nlag} must be 1 to 12")
+    slope = f[1].upper() or "YES"
+    if slope not in ("YES", "NO"):
+        raise ValueError(f"RFAFIT: SLOPE = {f[1]!r} must be YES or NO")
+    ngust = to_int_opt(f[2]) if f[2] else 8
+    if not 1 <= ngust <= 12:
+        raise ValueError(f"RFAFIT: NGUST = {ngust} must be 1 to 12")
+    bulk.rfafit = Rfafit(nlag=nlag, slope=slope == "YES", ngust=ngust, roots=roots)
 
 
 def _handle_aefact(fields: list[str], conts: list[list[str]], bulk: BulkData) -> None:
@@ -549,6 +584,7 @@ CONT_HANDLERS: dict[str, ContHandler] = {
 MULTI_HANDLERS: dict[str, MultiHandler] = {
     "AEFACT": _handle_aefact,
     "MKAERO1": _handle_mkaero1,
+    "RFAFIT": _handle_rfafit,
     "W2GJ": _handle_w2gj,
     "WKK": _handle_wkk,
     "AECORR": _handle_aecorr,

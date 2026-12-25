@@ -103,6 +103,13 @@ frequency (`20_theory/03_unsteady_aerodynamics.md` §12): a warning is given whe
 top analysis frequency is above k = REFC/(4Δx) for a panel, the rule of `MKAERO1`, and
 the report prints the range of k.
 
+**Displacement of a free aircraft.** The Fourier method is periodic and has no term at
+f = 0, so a rigid-body displacement returns to zero over the period, where the aircraft
+in fact keeps the displacement the gust gave it. Accelerations and loads, which are what
+this solution prints, are not affected. The modal displacement history of a rigid-body
+mode in `Sol146Result` is therefore not the motion of the aircraft; the state space of
+`RFAFIT` (`20_theory/06_rational_function_fit.md`) gives it.
+
 ## 4. Harmonic gust and turbulence
 
 With an `RLOAD1` the list of frequencies is free. f = 0 is solved on a restrained

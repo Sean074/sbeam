@@ -11,7 +11,7 @@ Every card and case-control keyword sbeam reads; the sections below give each ca
 - **Mass:** CONM2, MASSCASE, MASSSET (MSC)
 - **Constraints/loads:** SPC, SPC1, FORCE, MOMENT, LOAD, GRAV
 - **Eigenvalue:** EIGRL
-- **Aero (Phase A/C):** AEROS, AERO, MKAERO1, CAERO1, PAERO1, AEFACT, W2GJ, WKK, DMIJ (W2GJ), DMIK (WKK), AECORR, CPINJ,
+- **Aero (Phase A/C):** AEROS, AERO, MKAERO1, RFAFIT, CAERO1, PAERO1, AEFACT, W2GJ, WKK, DMIJ (W2GJ), DMIK (WKK), AECORR, CPINJ,
   PSTRIP, STRIPK, SPLINE2, LOADINJ, BODYATT, SET1, AELIST, AESTAT, AESURF, TRIM, TRIMVAR,
   TRIMINEQ, TRIMWGT, SUPORT, DIVERG, MONPNT1, MONSECT, AECOMP, GUSTLF
 - **Transient maneuver (G0):** MANVR, MANTRIM, MANCMD, MANTIME, MANPRNT, TABLED1
@@ -201,6 +201,7 @@ cards (parked: `docs/30_future/02_parked.md`).
 | `MONSECT` | Section-cut running loads | MSC `MONPNT1` gives one point, not a cut | — |
 | `PSTRIP`, `STRIPK` | Decoupled strip body panels and their slopes | MSC `PAERO2` slender bodies | — |
 | `AECORR` | Force/pressure AIC correction to a target | MSC `WKK`/`FA2J` matrices via DMI | — |
+| `RFAFIT` | Roger rational-function fit of the `MKAERO1` table, written with the modal model | MSC has no fit. ZAERO's ASE module fits and builds the state space itself ([ZAERO-TM-9-2] §8); its input cards were not read for this card | — |
 | `MODEXP` (case control) | Reduced modal model export (OP4 + Universal file) for sgear and Flaps | MSC writes such matrices by DMAP `OUTPUT4` / `PARAM,EXTOUT`, not by one command | — |
 | `W2GJ`, `WKK` | Baseline downwash and diagonal AIC weights as cards | MSC enters the same data as matrices named W2GJ and WKK: `DMIJ`/`DMIK` (read, #104 — [DMIJ / DMIK](#dmij--dmik--msc-aero-correction-matrices-w2gj-wkk)) or `DMI` (refused) | — |
 
@@ -1789,6 +1790,63 @@ AERO, 0, 50.0, 1.83, 1.225
 
 ---
 
+### RFAFIT — Rational-function fit of the generalized aerodynamic forces (sbeam extension)
+
+Fits the `MKAERO1` table with Roger's rational functions and writes the coefficients into
+the OP4 of the modal export, for a time-domain aeroelastic model (#147). Theory:
+`20_theory/06_rational_function_fit.md`. Files: `10_export_schemas.md` §8. No vendor
+defines the name (SB-2); the method is ZAERO's ([ZAERO-TM-9-2] §8 p. 8-2 to 8-8).
+
+**Format:**
+```
+RFAFIT  NLAG  SLOPE  NGUST  B1  B2  B3  B4  B5
+```
+
+| Field | Variable | Type | Description | Default |
+|-------|----------|------|-------------|---------|
+| NLAG | `nlag` | int | Number of lag roots, 1 to 12, placed by ZAERO's rule `β_n = 1.7·k_max·(n/(NLAG+1))²` ([ZAERO-TM-9-2] Eq. 8.6 p. 8-3) with `k_max` the largest `k` of the table at that Mach | 4, or the count of B fields |
+| SLOPE | `slope` | `YES`/`NO` | Match the damping slope `Im Q/k` at k → 0 to the doublet lattice at k = 0.001 ([ZAERO-TM-9-2] Eq. 8.14 p. 8-6) | `YES` |
+| NGUST | `ngust` | int | Number of lag roots of the gust columns, 1 to 12, placed by the same rule. They are states of their own: one per gust input per root | 8 |
+| B1–B5 | `roots` | float | The lag roots `β_n > 0` of the modes, in units of reduced frequency, in place of the rule | blank |
+
+- **Form.** `Q(p) = A0 + A1·p + A2·p² + Σ En·p/(p + β_n)` with `p = s·REFC/(2V)`. `A0` is
+  the k = 0 block of the table exactly, always: a fitted `A0` puts an aerodynamic spring
+  on a free rigid-body mode and gives a drifting, unstable low-frequency response.
+- **What is fitted,** at every Mach of the table and on the same roots: `Q_hh` on the
+  exported modes; one gust column per `CAERO1`, about the mean x of that panel's control
+  points, with no `p²` term and on its own NGUST roots (a gust column winds round the
+  origin as k grows and needs more lag terms than the modes); and, when the deck defines `MONPNT1` or `MONSECT`, the
+  aerodynamic part of each of their loads. The gust is along basic +z (SOL 103 reads
+  no `AERO ACSID` other than basic).
+- **What reads it.** SOL 103 with `MODEXP(OP4)` and an `MKAERO1` table. In any other
+  solution the card is refused, as it is when a Mach has too few reduced frequencies for
+  the unknowns (2 per k against NLAG + 1, or NLAG + 2 with `SLOPE = NO`, and NGUST + 1).
+- **Surfaces in tandem.** The downwash of a wing reaches a tail after a transport lag
+  that is part of Q itself, so the tail's loads need more roots than the defaults:
+  `RFAFIT, 8, YES, 12` on a wing with a tail 5.5 m behind it brings them within 1 % of
+  SOL 146, where the defaults leave them 5 to 6 % out. Check the fit errors.
+- **Refused:** a second `RFAFIT`; a continuation line; NLAG or NGUST outside 1 to 12; NLAG different
+  from the count of roots given; a root ≤ 0; two equal roots; a blank field inside the
+  root list; SLOPE other than `YES` or `NO`; roots that the table cannot tell apart
+  (far above its largest k or far below its smallest: the least squares is then
+  ill-conditioned and its lag matrices are not usable).
+- **Warned:** a matrix whose fit is more than 5 % of its largest element away from the
+  table, with the worst element named; a damping slope more than 1 % from the doublet
+  lattice with `SLOPE = YES` (a root below k = 0.001 does this). The report and
+  `<stem>_rfa.csv` print the errors of each matrix. `state_space` warns when the state
+  matrix at a flight point has a real positive root.
+- `SLOPE = NO` is for data whose slope is not finite at k = 0 (two-dimensional strip
+  aerodynamics); the doublet lattice on a finite wing has a finite slope.
+
+**Example** (`sample/goland_wing/goland_wing_rfa.bdf`):
+```
+MKAERO1, 0.0, 0.5
++, 0.02, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5
+MKAERO1, 0.0, 0.5
++, 0.65, 0.8, 1.0
+RFAFIT, 4, YES
+```
+
 ### MKAERO1 — Mach Number and Reduced Frequency Table
 
 MSC's `MKAERO1` ([MSC-QRG-2024-1] p. 2257): the (Mach, k) pairs at which the generalized
@@ -1814,7 +1872,7 @@ MKAERO1  m1  m2  m3  m4  m5  m6  m7  m8
   p. 4-262).
 - **What reads it.** A SOL 103 subcase with `MODEXP(OP4) = n`: the table's matrices are
   written as `QHHL` in that subcase's OP4, on the modes it exports, with `<stem>_qhh.csv`
-  (`10_export_schemas.md` §7). `MKAERO1` in any other deck is refused. `AERO` is required
+  (`10_export_schemas.md` §7). `RFAFIT` fits the same table. `MKAERO1` in any other deck is refused. `AERO` is required
   with it, and so is at least one `CAERO1`.
 - **k > 0 is the doublet-lattice matrix** (#14; `20_theory/03_unsteady_aerodynamics.md`),
   by MSC's default method: parabolic along the doublet line. Panels may lie in different

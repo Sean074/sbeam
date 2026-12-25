@@ -413,6 +413,10 @@ def _load_operators(bulk: BulkData, aero: AeroModel,
                           from_box=np.vstack(rows_b) if rows_b else np.zeros((0, 3 * n_box)))
 
 
+#: The fit of #147 puts the same rows on its lag states (``solver/rfa.py``)
+load_operators = _load_operators
+
+
 # ---------------------------------------------------------------------------
 # The frequency response per unit gust angle
 # ---------------------------------------------------------------------------

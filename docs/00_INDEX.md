@@ -58,6 +58,7 @@ A figure sits in a `figures/` folder inside the entry that uses it
 | [`03_unsteady_aerodynamics.md`](20_theory/03_unsteady_aerodynamics.md) | The doublet-lattice method derived: integral equation, kernel, Laschka's fit, the parabolic line integral in and out of plane, the steady part from the vortex lattice, corrections, downwash of a moving surface, Q(M, k) and its use in the flutter equation, mesh limits, where the box force acts |
 | [`04_modal_model.md`](20_theory/04_modal_model.md) | The `CONM2` mass block, the `CBUSH` spring with rigid links, the eigenproblem with massless degrees of freedom, the reduced modal model and its rigid-body modes |
 | [`05_dynamic_gust.md`](20_theory/05_dynamic_gust.md) | The gust response derived: equation of motion in the frequency domain, the gust column, loads by summation of forces, the Fourier method and its period, turbulence statistics and the correlation of two loads |
+| [`06_rational_function_fit.md`](20_theory/06_rational_function_fit.md) | Roger's rational-function fit of Q(k), its two constraints at k → 0, the aeroelastic state space, the gust column about a panel's own reference point, monitor-load rows; checks (#147) |
 | [`00_beam_methods.md`](20_theory/00_beam_methods.md) | Euler-Bernoulli theory; the CBAR stiffness and mass matrices derived with the code's signs; mesh convergence; the code against the closed forms (#132); gated by `tests/docs/test_beam_methods.py` |
 | [`01_aeroelastics_theory.md`](20_theory/01_aeroelastics_theory.md) | VLM, AIC corrections, splining, SOL 144 theory |
 | [`02_realistic_airplane_sol144.md`](20_theory/02_realistic_airplane_sol144.md) | Tutorial: the Cessna 210 flagship SOL 144 sample family — the deck layer by layer (structure, mass, mesh, splines, corrections, trim, monitors, mass cases, transient, body panels), then the f06 read block by block against hand-check anchors |
@@ -86,7 +87,7 @@ A figure sits in a `figures/` folder inside the entry that uses it
 | [`spline9_hermite_beam_spline.md`](25_notes/spline9_hermite_beam_spline.md) | SPLINE9 FE-consistent Hermite beam spline (sbeam extension) — design proposal |
 | [`dlm_rfa_flutter_gust.md`](25_notes/dlm_rfa_flutter_gust.md) | Doublet-lattice kernel: `Q_hh(M, k)` for k > 0 (#14) — agreed 2026-12-24 |
 | [`dynamic_gust_sol146.md`](25_notes/dynamic_gust_sol146.md) | Dynamic gust loads: SOL 146 in the frequency domain, gust column, discrete gust and turbulence; the rational-function fit at k → 0, its checks and remedies (#16, #147) — agreed 2026-12-25 |
-| [`rfa_state_space.md`](25_notes/rfa_state_space.md) | Roger fit of Q(k) constrained at k = 0, the gust column and monitor-load rows, the state space, its file contract; the k → 0 study (#147) — agreed 2026-12-25 |
+| [`rfa_state_space.md`](25_notes/rfa_state_space.md) | Roger fit of Q(k) constrained at k = 0, the gust column and monitor-load rows, the state space, its file contract; the k → 0 study (#147) — shipped 2026-12-25 |
 | [`matrix_gaf_export.md`](25_notes/matrix_gaf_export.md) | GAF export: MKAERO1, AERO, the Mach × k driver and `QHHL` in OP4 (#12) — agreed 2026-12-24 |
 | [`matrix_reuse_store.md`](25_notes/matrix_reuse_store.md) | Matrix **reuse store** (precompute/save/reload K, M, aero; dual-mode SOL 144) — design proposal |
 

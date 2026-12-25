@@ -11,7 +11,7 @@ from sbeam.results.results import (
     BarForce, BarStress, ManeuverResult, MonitorEnvelope, MonitorLoad,
     RodForce, RodStress,
     SectionCutEnvelope, SectionCutResult,
-    GafSet, Sol101Result, Sol103Result, Sol144TrimResult, Sol144DivergResult,
+    GafSet, RfaSet, Sol101Result, Sol103Result, Sol144TrimResult, Sol144DivergResult,
     peak_grid_force,
 )
 from sbeam.results.section_cuts import component_legend, component_names, labelled
@@ -688,6 +688,40 @@ def _gaf_block_lines(gaf: GafSet) -> list[str]:
     return lines
 
 
+def _rfa_lines(rfa: RfaSet) -> list[str]:
+    """The Roger fit written with MODEXP: roots, gust zones and fit errors (#147)."""
+    lines = ["                 R A T I O N A L   F U N C T I O N   F I T   ( R F A F I T )",
+             "",
+             "      Q(P) = A0 + A1*P + A2*P**2 + SUM EN*P/(P + BETAN)     P = S*B/V     "
+             f"B = {_fmt(rfa.b).strip()}",
+             "      A0 = Q(0) EXACTLY.  DAMPING SLOPE AT K = 0 "
+             + ("MATCHED" if rfa.slope else "NOT MATCHED (SLOPE = NO)"),
+             ""]
+    for fit in rfa.fits:
+        lines.append(f"      MACH {_fmt(fit.mach).strip()}     {len(fit.ks) - 1} REDUCED "
+                     f"FREQUENCIES TO K = {_fmt(max(fit.ks)).strip()}")
+        lines.append(_hdr("      ROOT", "BETA"))
+        for j, beta in enumerate(fit.roots, start=1):
+            lines.append(f"{j:>10}{_fmt(float(beta))}")
+        lines.append(_hdr(" GUST ROOT", "BETA"))
+        for j, beta in enumerate(fit.gust_roots, start=1):
+            lines.append(f"{j:>10}{_fmt(float(beta))}")
+        lines.append(_hdr("      ZONE", "CAERO1", "X-REF"))
+        for j, (eid, x) in enumerate(zip(fit.zone_ids, fit.zone_x_ref), start=1):
+            lines.append(f"{j:>10}{eid:>13}{_fmt(x)}")
+        lines.append(_hdr("    MATRIX", "FIT ERROR", "SLOPE ERROR"))
+        for name, term in (("Q_HH", fit.hh), ("Q_HG", fit.hg), ("Q_LH", fit.lh),
+                           ("Q_LG", fit.lg)):
+            if term is not None:
+                slope = _fmt(term.slope_error) if name in ("Q_HH", "Q_LH") else ""
+                lines.append(f"{name:>10}{_fmt(term.fit_error)}{slope}")
+        lines.append("")
+    if rfa.channels:
+        lines.append(f"      MONITOR-LOAD ROWS: {len(rfa.channels)} (ORDER IN THE RFA CSV FILE)")
+        lines.append("")
+    return lines
+
+
 def _build_f06_sol103_text(
     case_control: CaseControl,
     bulk: BulkData,
@@ -757,6 +791,8 @@ def _build_f06_sol103_text(
 
     if result.gaf is not None:
         lines += _gaf_block_lines(result.gaf)
+    if result.rfa is not None:
+        lines += _rfa_lines(result.rfa)
 
     lines.append("                                       * * * END OF JOB * * *")
     lines.append("")

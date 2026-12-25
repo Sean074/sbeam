@@ -88,8 +88,13 @@ def main() -> None:
                         grid_index = build_grid_index(bulk)
                         gaf_cache = gaf_cache or AeroCache(bulk, grid_index)
                         result.gaf = build_gaf_set(bulk, grid_index, model.phi_g, gaf_cache)
+                        if bulk.rfafit is not None:
+                            from sbeam.solver.rfa import build_rfa_set
+                            result.rfa = build_rfa_set(bulk, grid_index, sc, model.phi_g,
+                                                       gaf_cache)
                     for path in export_modal_model(stem, cc, bulk, sc, result,
-                                                   model=model, gaf=result.gaf):
+                                                   model=model, gaf=result.gaf,
+                                                   rfa=result.rfa):
                         print(f"Written: {path}")
         elif cc.sol == 144:
             # SOL 144 needs a prebuilt AeroModel + grid_index (not the two-arg

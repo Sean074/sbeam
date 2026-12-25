@@ -95,6 +95,7 @@ Static aeroelastic trim:
 | `goland_wing_modes.bdf` | 103 | The Goland wing as the Flaps demo builds it, with `MODEXP` writing the reduced modal model (OP4 + Universal file) that sgear and Flaps read (#100, #107). |
 | `goland_wing_gaf.bdf` | 103 | The same wing as a full-span model with a doublet-lattice panel on each side and an `MKAERO1` table: `MODEXP` also writes the generalized aerodynamic forces `QHHL` that Flaps solves for flutter (#145). |
 | `goland_wing_gust.bdf` | 146 | The same full-span wing, clamped, in a gust (#16): subcase 1 a discrete gust by the Fourier method (`TLOAD1`, time histories and envelope of the root loads), subcase 2 von Kármán turbulence (`RLOAD1`, `RANDPS`, `TABRNDG`: RMS, N₀ and correlation of the root loads). |
+| `goland_wing_rfa.bdf` | 103 | The same full-span wing with `RFAFIT` (#147): the `MKAERO1` table at Mach 0 and 0.5 is fitted with Roger's rational functions and the coefficients are written into the OP4 with the modal model, with the gust columns and the root loads of each wing, for a time-domain aeroelastic model. `goland_wing_rfa_rfa.csv` lists the roots and fit errors. |
 
 ## `ha144a/`
 

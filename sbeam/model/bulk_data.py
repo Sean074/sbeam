@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 from .aero import (
-    Aero, Aeros, Mkaero1, Caero1, Paero1, Pstrip, Stripk, Aefact, W2gj, Wkk, AeroMatrix, Chordcp, Aecorr, Set1,
+    Aero, Aeros, Mkaero1, Rfafit, Caero1, Paero1, Pstrip, Stripk, Aefact, W2gj, Wkk, AeroMatrix, Chordcp, Aecorr, Set1,
     Spline2, Attach, Spline0, Spline1,
     Aestat, Aesurf, Aelist, Trim, Diverg, Trimvar, Trimobj, Trimcon,
     Aecomp, Monpnt1, Monpnt3, Monsect,
@@ -60,6 +60,7 @@ class BulkData:
     aeros: Optional[Aeros] = None                 # single AEROS card (reference geometry)
     aero: Optional[Aero] = None                   # single AERO card (REFC of the GAF export, #12)
     mkaero1s: list[Mkaero1] = field(default_factory=list)      # Mach × k tables, in deck order
+    rfafit:   Optional[Rfafit] = None                          # the fit request (#147)
     caero1s: dict[int, Caero1] = field(default_factory=dict)
     paero1s: dict[int, Paero1] = field(default_factory=dict)
     pstrips: dict[int, Pstrip] = field(default_factory=dict)   # decoupled strip body panels

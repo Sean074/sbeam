@@ -44,6 +44,16 @@ class Mkaero1:
 
 
 @dataclass
+class Rfafit:
+    """sbeam extension RFAFIT: fit the MKAERO1 table with Roger's rational functions and
+    write the coefficients with the modal model (#147; ``solver/rfa.py``)."""
+    nlag:  int = 4                 # number of lag roots when ``roots`` is empty
+    slope: bool = True             # match the damping slope at k → 0
+    ngust: int = 8                 # lag roots of the gust columns (their own states)
+    roots: list[float] = field(default_factory=list)   # the user's roots βn > 0, units of k
+
+
+@dataclass
 class Caero1:
     eid:    int
     pid:    int          # → Paero1

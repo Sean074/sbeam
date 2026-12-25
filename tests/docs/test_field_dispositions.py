@@ -505,7 +505,7 @@ OWN_TABLE = {"DMIJ", "DMIK", "TRIMVAR"}
 REFUSED_WHOLE = {"SPLINE1", "MONPNT3"}
 #: sbeam-only cards and case-control words in the "at a glance" list: no vendor layout.
 SBEAM_ONLY = {"MASSCASE", "W2GJ", "WKK", "AECORR", "CPINJ", "PSTRIP", "STRIPK", "LOADINJ",
-              "BODYATT", "TRIMINEQ", "TRIMWGT", "MONSECT", "GUSTLF", "MANVR", "MANTRIM",
+              "BODYATT", "TRIMINEQ", "TRIMWGT", "MONSECT", "GUSTLF", "RFAFIT", "MANVR", "MANTRIM",
               "MANCMD", "MANTIME", "MANPRNT"}
 
 

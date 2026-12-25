@@ -8,6 +8,8 @@ decisions are in the design note `25_notes/dynamic_gust_sol146.md`. The method i
 ([MSC-AAUG-2021-3] §2 p. 82–90); where sbeam differs the difference is stated here and
 listed in `10_standard/12_deviation_register.md`.
 
+A time-domain model of the same system is on `06_rational_function_fit.md`.
+
 ## 1. Symbols and conventions
 
 Time dependence is $e^{+i\omega t}$, as on the unsteady page. $\omega = 2\pi f$ and the
