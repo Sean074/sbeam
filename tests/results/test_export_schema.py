@@ -9,7 +9,6 @@ fixed-shape ``$ MASSCASE=`` comment line of the three load BDFs.
 
 import csv
 import re
-import types
 
 import numpy as np
 import pytest
@@ -29,6 +28,7 @@ from tests.results.test_monitor_output import _sample_monitors
 from tests.results.test_monitor_transient_output import _three_sample_result
 from tests.results.test_section_cut_output import _maneuver_result, _sample_cut
 from tests.results.test_section_envelope import _VALUES, _result as _envelope_result
+from tests.results.stubs import maneuver_stub, step_stub, trim_stub
 
 _IDENTITY_STATIC = ["case", "massset", "mass_case"]
 _IDENTITY_MANEUVER = ["case", "mloads", "massset", "mass_case"]
@@ -84,7 +84,7 @@ HEADER_CONSTANTS = {
 
 
 def _static_results(massset_sid=None, label="BASELINE"):
-    return {7: types.SimpleNamespace(monitor_loads=_sample_monitors(),
+    return {7: trim_stub(monitor_loads=_sample_monitors(),
                                      section_loads=_sample_cut(),
                                      massset_sid=massset_sid, massset_label=label)}
 
@@ -174,14 +174,14 @@ class TestLoadBdfComment:
 
     def _trim(self, massset_sid=None, label="BASELINE"):
         f = np.zeros(12); f[2] = 100.0; f[8] = -50.0
-        return types.SimpleNamespace(
+        return trim_stub(
             subcase_id=1, trim_sid=1, q=10.0, mach=0.3, total_cl=0.5,
             grid_loads=f, net_loads=f, massset_sid=massset_sid, massset_label=label,
             massset_mass=250.0)
 
     def _mloads(self, massset_sid=None, label="BASELINE"):
-        step = types.SimpleNamespace(t=0.2, net_loads=np.r_[np.zeros(6), 0, 0, 7.0, 0, 0, 0])
-        return types.SimpleNamespace(
+        step = step_stub(t=0.2, net_loads=np.r_[np.zeros(6), 0, 0, 7.0, 0, 0, 0])
+        return maneuver_stub(
             subcase_id=2, mloads_sid=11, trim_sid=1, q=10.0, mach=0.3,
             steps=[step], crit_index=0, massset_sid=massset_sid, massset_label=label)
 

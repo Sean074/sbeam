@@ -5,7 +5,7 @@ $ AXIAL = +1000 (tension), TORQUE = +10 (right-handed about +x)
 $ sigma = P/A = 1.0e7, tau = T C / J = 10*2e-3/2e-8 = 1.0e6
 $ Grid 2 keeps only Tx and Rx free (a rod has no transverse or bending stiffness).
 $ Units: SI. E=2.0e11, G=8.0e10, A=1.0e-4, J=2.0e-8, C=2.0e-3, L=2.0
-$ Gate for designs/rod_element_crod.md (#38): G1
+$ Gate for 25_notes/rod_element_crod.md (#38): G1
 $
 SOL 101
 $

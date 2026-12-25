@@ -123,7 +123,7 @@ def bar_internal_resultants(f_local: FloatArray) -> BarInternal:
     End-B moments are read directly from ``f_local[10]``/``f_local[11]``, not
     rebuilt from end A by equilibrium. Without element loads the two agree
     (``Mz_B = Mz_A − Vy·L``, ``My_B = My_A + Vz·L``; gate G4 of
-    ``docs/30_future/designs/cbar_stress_recovery_sign.md``). A future PLOAD1
+    ``docs/25_notes/cbar_stress_recovery_sign.md``). A future PLOAD1
     implementation must revisit this function.
     """
     return BarInternal(

@@ -1,6 +1,6 @@
 """V-GUST gates — quasi-static gust load cases end-to-end (issue #1).
 
-Design note: ``docs/30_future/designs/gust_pratt_23341.md`` §7.2.
+Design note: ``docs/25_notes/gust_pratt_23341.md`` §7.2.
 
 Gate map:
 

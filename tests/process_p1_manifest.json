@@ -1,0 +1,41 @@
+{
+  "process": "P1",
+  "issue": "P1.1",
+  "status": "ISSUED 2026-12-12 at the P1.1 tag; the standard is the P1 text, unchanged",
+  "standard_source": "process/00_process_standard.md",
+  "vendored_standard": "docs/10_standard/00_process_standard_P1.md",
+  "standard_sha256": "b06af0bba33ccd39d7bd971eb14fbe32f4018945e2e6eee4dea8edb2d6e2658f",
+  "claude_md_max_lines": 100,
+  "fixed_checks": ["C2", "C3", "C4"],
+  "profiles": ["solo", "handoff"],
+  "sections": {
+    "required": [
+      "Mission and scope",
+      "Architecture boundary",
+      "Single sources",
+      "Commands",
+      "Deviations from P1"
+    ],
+    "optional": ["Project rules"],
+    "order": [
+      "Mission and scope",
+      "Architecture boundary",
+      "Single sources",
+      "Project rules",
+      "Commands",
+      "Deviations from P1"
+    ]
+  },
+  "close_script": "scripts/close.sh",
+  "docs_tree": [
+    "00_INDEX.md",
+    "10_standard",
+    "20_theory",
+    "25_notes",
+    "30_future",
+    "50_reviews",
+    "60_guide",
+    "90_record"
+  ],
+  "required_files": ["changes/README.md", "uv.lock"]
+}

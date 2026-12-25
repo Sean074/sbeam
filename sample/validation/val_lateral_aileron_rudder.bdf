@@ -9,7 +9,7 @@ $ port — the NASTRAN second-half mechanism, #9) and a RUDDER.  Two determined 
 $ trims: steady roll and steady sideslip (SUPORT 46: roll and yaw free).
 $
 $ Conventions this deck PINS (charter 09_conventions.md §5/§6; design note
-$ 30_future/designs/lateral_cases_aileron_rudder.md D1–D3):
+$ 25_notes/lateral_cases_aileron_rudder.md D1–D3):
 $   AIL  — both hinge CIDs have +y pointing OUTBOARD (11: +Y basic on the starboard
 $          wing, 12: −Y basic on the port wing).  Positive AIL = right-hand rotation
 $          about each half's own +y = starboard TE-down, port TE-up (lift-increasing

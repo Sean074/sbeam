@@ -1,6 +1,6 @@
 """G1 — the rate columns are rigid-body kinematics, derived independently (#8, DEF-M15).
 
-Design note ``docs/30_future/designs/lateral_cases_aileron_rudder.md`` §2.1.  A rigid
+Design note ``docs/25_notes/lateral_cases_aileron_rudder.md`` §2.1.  A rigid
 body rate about a basic axis gives every box collocation point a body velocity
 ``v = axis × (r − ref)`` (translations: the unit vector); the relative wind is ``−v``,
 and with the ``D_jx`` sign convention fixed by ANGLEA (``−n_z``) the physical-rate

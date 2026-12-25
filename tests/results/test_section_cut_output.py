@@ -1,6 +1,5 @@
 """MONSECT outputs — f06 SECTION CUT RUNNING LOADS block + section_loads CSV."""
 import csv
-import types
 
 import numpy as np
 
@@ -11,6 +10,7 @@ from sbeam.results.load_export import (
 )
 from sbeam.results.results import SectionCutResult, SectionCutStation
 from sbeam.results.section_cuts import component_map
+from tests.results.stubs import maneuver_stub, step_stub, trim_stub
 
 
 def _sample_cut(half_model=False):
@@ -69,7 +69,7 @@ def test_f06_block_marks_an_aero_only_cut():
 
 
 def test_csv_carries_labelled_and_raw_components(tmp_path):
-    results = {7: types.SimpleNamespace(
+    results = {7: trim_stub(
         section_loads=_sample_cut(), massset_sid=20, massset_label="CRUISE")}
     path = tmp_path / "out.section_loads.csv"
     write_section_loads_csv(str(path), results)
@@ -100,8 +100,8 @@ def test_csv_carries_labelled_and_raw_components(tmp_path):
 
 def test_csv_skips_subcases_without_section_cuts(tmp_path):
     results = {
-        1: types.SimpleNamespace(section_loads=None),
-        2: types.SimpleNamespace(section_loads=_sample_cut()),
+        1: trim_stub(section_loads=None),
+        2: trim_stub(section_loads=_sample_cut()),
     }
     path = tmp_path / "out.csv"
     write_section_loads_csv(str(path), results)
@@ -126,13 +126,13 @@ def _transient_cut():
 
 def _maneuver_result(n_samples=3, with_cuts=True):
     steps = [
-        types.SimpleNamespace(
+        step_stub(
             t=0.1 * i,
             section_loads=_transient_cut() if with_cuts else None,
         )
         for i in range(n_samples)
     ]
-    return types.SimpleNamespace(
+    return maneuver_stub(
         subcase_id=4, mloads_sid=11, massset_sid=20, crit_index=1, steps=steps)
 
 

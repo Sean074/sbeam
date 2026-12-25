@@ -216,10 +216,14 @@ elements. The error is $(f_1 - f_{exact})/f_{exact}$.
 | 3 | 2.578670 | 1.013e-04 |
 | 5 | 2.578443 | 1.352e-05 |
 | 10 | 2.578411 | 8.537e-07 |
-| 20 | 2.578409 | 5.200e-08 |
+| 20 | 2.578409 | 5.2e-08 |
 
 Every error is positive. From 5 to 10 elements the error falls by a factor of 15.8, and from
-10 to 20 by 16.4. One element is already within 0.5 %.
+10 to 20 by about 16. One element is already within 0.5 %.
+
+The 20-element error is given to two figures because the third moves with the machine: the
+eigenvalue solve gives $f_1$ to a few parts in $10^{10}$, and two machines differed by
+2.6e-10 of $f_1$ on this row. The other rows are far above that.
 
 ## 7. The code against the closed forms
 
@@ -269,7 +273,8 @@ this page by the tests: a number changed here, or a change in the solver, fails 
 | Global assembly, constraints, the static solve, reactions | [SOL 101 guide](../10_standard/03_static_analysis.md) |
 | CBAR forces and stresses, with their signs | [SOL 101 guide](../10_standard/03_static_analysis.md), CBAR End Forces and Moments; CBAR Stress at Recovery Points |
 | Pin releases; the rod element | [SOL 101 guide](../10_standard/03_static_analysis.md) |
-| CONM2 mass, the eigensolver, normalisation, modal effective mass | [SOL 103 guide](../10_standard/04_modal_analysis.md) |
+| The CONM2 mass block, the CBUSH spring, degrees of freedom with no mass, the reduced modal model: equations | [Modal model](04_modal_model.md) |
+| CONM2 fields, the eigensolver, normalisation, modal effective mass: behaviour | [SOL 103 guide](../10_standard/04_modal_analysis.md) |
 | RBE2, RBE3 and RBAR | [SOL 101 guide](../10_standard/03_static_analysis.md), RBE3 Constraint Assembly |
 | PBAR and CBAR fields | [Card reference](../10_standard/02_card_reference.md) |
 | The full verification-case tables | [Program overview](../10_standard/00_program_overview.md) |

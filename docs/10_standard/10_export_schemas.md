@@ -30,6 +30,7 @@ All files are written next to the input by `sbeam/main.py`, as `<stem>.<name>`.
 | `maneuver_section_loads.csv`, `maneuver_section_envelope.csv` | `load_export.write_maneuver_section_loads_csv`, `..._envelope_csv` | an `MANVR` subcase has `MONSECT` |
 
 | `<stem>.op4`, `<stem>_dofmap.csv`, `<stem>.uf` | `modal_export.export_modal_model` | a SOL 103 subcase has `MODEXP` (§7). With MODEXP in several subcases the stem gains `_sc<id>` |
+| `<stem>_qhh.csv`, and `QHHL` inside `<stem>.op4` | `modal_export.write_qhh_csv`, `write_op4` | the deck of that subcase has `MKAERO1` (§7) |
 
 The viewer's download buttons call the `build_*_text` twin of each maneuver writer, so a
 downloaded file is byte-identical to the CLI's. SOL 101/103 write the f06 only, unless a
@@ -49,6 +50,7 @@ SOL 103 subcase asks for MODEXP.
 | Reals | `%.6E` (e.g. `-1.234567E+03`); the `parity` column is `%g` |
 | Integers | ids, `cid`, `axes`, `sample`, `n_members`, `n_samples`, `comp_index`, `*_sample` |
 | Flags | `whole_airplane`, `half_model`, `critical` are `0` / `1` |
+| **Residuals** | A value below `NOISE_FLOOR` times the largest value of its kind (force, moment) in its block is written as `0.000000E+00`: a result that is zero by symmetry is written as zero, not as its round-off residual. The block of a CSV is every monitor, or every station, of the subcase, and of a transient every sample; an envelope is reduced from the samples so written, so a component that is zero throughout reports sample 1. The same rule holds for the load BDFs and the f06. Owner, the floor and its reason, and what is not treated: `sbeam/results/noise.py` |
 | Empty cell | Only `dc*_ds` at the first station of a cut (no backward difference exists). Never `nan` |
 | Row order | Cases in **case-control order** (not sorted, not necessarily contiguous); within a case monitors / cuts sorted by name; stations in `MONSECT` order; samples ascending (`sample` is **1-based**, matching the f06 `SAMPLE` column); envelope rows per name then per component. Consumers must key on the identity columns, never on row position |
 | Empty cases | A subcase with nothing to report contributes no rows (the file may hold only the header) |
@@ -181,7 +183,7 @@ $ MASSCASE=<massset> (<mass_case>)
 No element-force export exists (CBAR or rod); forces and stresses are in the f06 and the
 viewer only. The schema is fixed here so the first consumer (#36, the per-case applied-loads
 delivery to stress) does not have to invent it, and so the rod deferral from #38 has a home.
-It is **not built** until that consumer exists (CLAUDE.md rule 5).
+It is **not built** until that consumer exists (process standard rule 10).
 
 `<stem>.element_forces.csv`, one row per element per `TRIM` subcase (and per SOL 101
 subcase when the static path adopts it):
@@ -204,7 +206,9 @@ subcase when the static path adopts it):
 `NCOL NROW FORM TYPE NAME FORMAT` written `(4I8, A8, A)` with TYPE 2 and FORMAT
 `1P,3E23.16`; then, per column with a non-zero entry, `ICOL IROW NW` `(3I8)` with IROW the
 first non-zero row and NW the count to the last non-zero row, and the NW values three per
-line (`E23.16`); then a terminator `NCOL+1 1 1` and one value. The layout follows the
+line (`E23.16`); then a terminator `NCOL+1 1 1` and one value. A value that does not fit
+its field (a negative one with a three-digit exponent) stops the write, with the matrix,
+row and column named. The layout follows the
 MSC-written `flaps_env/work/demo/ha145b.op4`, at higher precision.
 
 | Matrix | Shape | FORM | Content |
@@ -213,6 +217,26 @@ MSC-written `flaps_env/work/demo/ha145b.op4`, at higher precision.
 | `KHH` | n × n | 6 | ΦᵀKΦ — diag(ω²), rigid block zero |
 | `PHIA` | n_a × n | 2 (1 if square) | a-set modes; rows in `dofmap.csv` |
 | `PHIX` | 6·n_grids × n | 2 (1 if square) | modes at the SET n grids, SET order, T1 T2 T3 R1 R2 R3, basic |
+
+**`QHHL`** (#12) is added to the OP4 when the deck has `MKAERO1`: the generalized
+aerodynamic forces Q_hh(M, k) on the modes of `PHIA`, n × n·N, complex double (TYPE 4),
+FORM 2 (1 for a single block). Block j is columns (j−1)·n+1 to j·n. q·Q_hh adds to the
+right-hand side, (K − q·Q)u = f: MSC's QHH, the A of Flaps' −q·A, with no sign change and
+no transpose. In a complex column record each entry is two words, real then imaginary,
+and NW counts words; the layout is the one MSC wrote in the `QHHL` of the Flaps 2.3.4
+demo `ha145b.op4` and in pyNastran's `models/aero/bah_plane/bah_plane_qhh.op4`.
+
+Block order: each distinct Mach in the order it first appears on the `MKAERO1` cards;
+within a Mach, **k = 0 first**, then its k values in card and field order. So N is the
+table's pairs plus one block per Mach. The k > 0 blocks are the doublet-lattice matrices
+(`20_theory/03_unsteady_aerodynamics.md`). The k = 0 block is the steady matrix; it is
+written as complex with a zero imaginary part, because Flaps crashes on a real matrix
+whose name starts with `Q`. MSC's own `QHHL` has no k = 0 block
+(`12_deviation_register.md` §5).
+
+**`<stem>_qhh.csv`** — three `#` header lines, then `block,mach,k,rf,b`, one row per
+block: the authority for the block order. `k` = ω·REFC/(2V) with REFC from `AERO`;
+`b` = REFC/2 and `rf` = k/b = ω/V, Flaps' reduced frequency, in the deck's length unit.
 
 **`<stem>_dofmap.csv`** — three `#` header lines (normalisation, units = the deck's, whether
 rigid modes were replaced), then `matrix,row,grid,component` for every PHIA and PHIX row
@@ -243,7 +267,8 @@ the manual Flaps `import` is the check.
 
 1. Edit the header constant in `load_export.py` and the matching table here in the same
    commit; `tests/results/test_export_schema.py` fails until both agree.
-2. Record the change under **Breaking changes** in `CHANGELOG.md` (pre-1.0: ships in the
+2. Record the change in a `breaking` fragment (`changes/<slug>.breaking.md`), which the
+   release cut puts under **Breaking changes** in the changelog (pre-1.0: ships in the
    next MINOR; from 1.0.0: MAJOR — `08_release_process.md` §1).
 3. Adding a column at the **end** of a file is still a schema change (consumers that
    assert the exact header break) and is recorded the same way.

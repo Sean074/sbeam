@@ -8,7 +8,7 @@ subcase's work lost, and two faults did not fail at all:
 * ``MANVR`` and ``TRIM`` in one subcase ran the maneuver and ignored the TRIM;
 * ``TRIMWGT = n`` naming no card ran the trim with no objective.
 
-Input that is not acted on is refused (CLAUDE.md rule 7), so both are errors here.
+Input that is not acted on is refused (CLAUDE.md rule SB-1), so both are errors here.
 
 ``check_case_control`` states the rules once.  ``sbeam.main`` calls it before the first
 solve and stops with every fault listed; the viewer shows the same list before Launch.
@@ -18,7 +18,7 @@ how a tool opens one to complete it.
 These are sbeam's own consistency rules.  No MSC rule is claimed for them; what MSC
 does with a selector that names no bulk entry was not looked up.
 
-Only SOL 144 is checked.  SOL 101 and 103 report a missing LOAD, SPC or METHOD from
+SOL 144 is checked, and the MKAERO1 request of a SOL 103 deck (#12).  SOL 101 and 103 report a missing LOAD, SPC or METHOD from
 the solver, as before.
 """
 
@@ -32,13 +32,18 @@ def check_case_control(cc: CaseControl, bulk: BulkData) -> tuple[list[str], list
     """Return ``(errors, warnings)`` for a case control against its model.
 
     An error is a subcase the solver cannot run, or would run while ignoring part of
-    the request.  A warning informs.  Both are empty for a deck that is not SOL 144.
+    the request.  A warning informs.  A SOL 103 deck is checked for its MKAERO1 request
+    only (``gaf.gaf_request_faults``); SOL 101 is not checked.
 
     Where the solver enforces a rule itself, the function is named beside it; the two
     rules marked *not enforced* had no check anywhere before this one.
     """
     errors: list[str] = []
     warns: list[str] = []
+    if cc.sol == 103:
+        # MKAERO1 (#12): the OP4 describer and the k > 0 refusal, before any eigensolve
+        from sbeam.solver.gaf import gaf_request_faults
+        errors.extend(gaf_request_faults(cc, bulk))
     if cc.sol != 144:
         return errors, warns
 

@@ -8,12 +8,14 @@ $ CONM2: 100 000 kg point mass directly on node 6 (the tip) — no RBE3, no node
 $ Units: SI (m, N, kg, Pa)
 $
 $ RHO = 0.0 IS DELIBERATE.  This deck is the tip-mass-dominated demonstration case:
-$ with no distributed beam mass the fundamental is the closed-form single-DOF result
-$ f1 = sqrt(3EI/(m L^3)) / 2pi = 0.3564 Hz (bending in XZ; the XY twin and a torsion
-$ mode complete the low set).  A massless beam carrying one lumped mass gives a
-$ rank-deficient mass matrix, so modes 4-5 come back as ~1e6 Hz numerical artifacts —
-$ expected for this configuration, not a modelling error.  Do NOT "fix" RHO to 7850:
-$ that turns this into a different deck (see beam_vib1.bdf, which has distributed mass).
+$ with no distributed beam mass the tip is a single-DOF oscillator in each direction,
+$   bending (XZ and XY, a repeated root)  f = sqrt(3EI/(m L^3)) / 2pi = 0.3559 Hz
+$   axial                                 f = sqrt(EA/(m L)) / 2pi    = 22.51 Hz
+$ and those three are all the modes the model has: the CONM2 carries no inertia, so only
+$ the tip translations have mass.  The other 27 free DOFs are massless and are condensed
+$ statically; EIGRL asks for 5 modes, and sbeam returns the 3 that exist with a warning.
+$ Do NOT "fix" RHO to 7850: that turns this into a different deck (see beam_vib1.bdf,
+$ which has distributed mass).
 $
 $ History: this deck once carried GRID 7 + RBE3 (and later RBE2) with the mass offset
 $ to node 7; those cards were removed in 516016a and the header was not updated, which

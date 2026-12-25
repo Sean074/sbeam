@@ -1,6 +1,6 @@
 """The "Vendor fields" tables in ``02_card_reference.md`` state what the parser does (#95, D2).
 
-CLAUDE.md rule 7: each field of a vendor card is read, refused if non-blank, or documented
+CLAUDE.md rule SB-1: each field of a vendor card is read, refused if non-blank, or documented
 as ignored with the reason.  ``CARDS`` below is that statement for every vendor-named card,
 with one or more probes per field.  Two things are gated:
 
@@ -285,6 +285,30 @@ CARDS: dict[str, tuple] = {
           e(0, 6, "1"), e(0, 7, "1")]),
         (X, "field 9 (blank in MSC's layout; sbeam's MACH until v0.4.1)", [e(0, 8, ".5")]),
     ]),
+    "AERO": ("MSC QRG 2024.1 printed p. 1118", ["AEROS"],
+             [["AEROS", "0", "0", "1.", "4.", "4.", "0", "0", ""],
+              ["AERO", "0", "50.", "1.", "1.2", "0", "0", "", ""]],
+             ["MKAERO1,.1", "+,.3"], [
+        (R, "REFC (the reference length of k; it must equal the AEROS REFC); VELOCITY and "
+            "RHOREF (checked and stored, used by no result: they belong to the flutter "
+            "or response solution, which sbeam does not run)",
+         [e(1, 3, "2.", (0, 3, "2.")), e(1, 2, "60."), e(1, 4, "1.3")]),
+        (X, "ACSID non-zero (the flow is along basic +x); SYMXZ, SYMXY non-zero (full-span "
+            "only); fields 8–9; a second AERO",
+         [e(1, 1, "7"), e(1, 5, "1"), e(1, 6, "-1"), e(1, 7, "1")]),
+    ]),
+    "MKAERO1": ("MSC QRG 2024.1 printed p. 2257", [],
+                [["MKAERO1", ".1", ".7"], ["+", ".3", ".6"]],
+                ["AERO,0,,1.,1.2"], [
+        (R, "m1–m8 (0 ≤ m < 1), k1–k8 (k > 0); every (m, k) combination of a card; several "
+            "cards",
+         [e(0, 1, ".2"), e(0, 3, ".8"), e(1, 1, ".4"), e(1, 3, "1.")]),
+        (X, "no continuation line; a value after a blank field; m ≥ 1; k ≤ 0 (k = 0 is "
+            "always computed and is not listed); a repeated m, k or (m, k) pair; a third "
+            "line",
+         [e(1, 1, "", (1, 2, "")), e(0, 1, "", (0, 2, ".7")), e(0, 1, "1."), e(1, 1, "0."),
+          e(0, 2, ".1"), line(".5")]),
+    ]),
     "PAERO1": ("MSC QRG p.2413", [], [["PAERO1", "2"]], [], [
         (R, "PID", [e(0, 1, "3")]),
         (I, "B1–B6 (IDs of associated CAERO2 bodies; sbeam has no CAERO2, and a deck "
@@ -397,6 +421,13 @@ SBEAM_ONLY = {"MASSCASE", "W2GJ", "WKK", "AECORR", "CPINJ", "PSTRIP", "STRIPK", 
               "MANCMD", "MANTIME", "MANPRNT"}
 
 
+_SOL_101 = ["SOL 101", "SUBCASE 1", "SPC = 1"]
+#: Cards that are read only under their own case control: MKAERO1 and AERO are acted on
+#: by a SOL 103 subcase with MODEXP (#12), and refused anywhere else.
+_GAF_CASE = ["SOL 103", "SUBCASE 1", "SPC = 1", "SET 1 = 1 THRU 5", "MODEXP(OP4) = 1"]
+CASE_CONTROL = {"AERO": _GAF_CASE, "MKAERO1": _GAF_CASE}
+
+
 # ---------------------------------------------------------------------------
 # probing
 # ---------------------------------------------------------------------------
@@ -410,7 +441,7 @@ def _parse(card: str, rows: list[list[str]], tmp: Path) -> str:
     context = [ln for ln in CONTEXT if not any(ln.startswith(d + ",") for d in drop)]
     body = [",".join(r).rstrip(",") for r in rows]
     deck = tmp / "probe.bdf"
-    deck.write_text("\n".join(["SOL 101", "SUBCASE 1", "SPC = 1", "BEGIN BULK",
+    deck.write_text("\n".join([*CASE_CONTROL.get(card, _SOL_101), "BEGIN BULK",
                                *context, *body, *tail, "ENDDATA"]) + "\n")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")

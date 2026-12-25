@@ -1,20 +1,22 @@
 # sbeam — Aeroelastic Analysis: Theory
 
 **Scope of this document.** This is the theoretical reference for the static aeroelastic
-capability being added to `sbeam` (Phases A–C of `docs/30_future/01_static_aero_plan.md`): steady
+capability of `sbeam`: steady
 vortex-lattice aerodynamics, aerodynamic corrections from CFD / wind-tunnel data,
 structure-to-aero splining, and the SOL 144 static aeroelastic solution (trim, flexible
 stability derivatives, divergence), including the modal-truncation reduced-order model. It also
 covers **maneuver aerodynamics** to the extent that needs no unsteady solver: the quasi-steady
 rate-induced incidence (damping derivatives, balanced maneuver loads) and the analytic
 quasi-unsteady corrections (apparent mass, Theodorsen/Wagner strip-lag) — the basis for the
-DLM-free maneuver-load path (Phase G0). The fully **3-D unsteady** methods (Doublet Lattice,
-flutter, gust, and full transient MANVR — Phases D–G) are **out of scope** here and are noted
-only where the steady/quasi-steady theory feeds them.
+maneuver-load path, which uses no unsteady matrix. The **3-D unsteady** aerodynamic matrix
+(the Doublet-Lattice Method) and the generalized aerodynamic forces $Q_{hh}(M,k)$ exported
+for flutter are derived in [`03_unsteady_aerodynamics.md`](03_unsteady_aerodynamics.md), which
+builds on §2 to §4 of this page. Flutter itself is solved outside `sbeam`; gust response is
+not covered.
 
 It is written to the level and in the notation of the *MSC/NX NASTRAN Aeroelastic Analysis
 User's Guide* (Rodden & Johnson) and the *ZAERO Theoretical Manual*, so that the symbols used
-in code and in `docs/30_future/01_static_aero_plan.md` cross-reference directly. The structural theory
+in code cross-reference directly. The structural theory
 (Euler–Bernoulli CBAR, consistent mass) is covered in `docs/20_theory/00_beam_methods.md` and only recapped
 here where the coupling needs it.
 
@@ -68,7 +70,7 @@ changes the local incidence, which changes the aerodynamic load — a closed fee
 (Figure 1). When the elastic restoring stiffness can no longer balance the aerodynamic
 stiffening of that loop, the structure **diverges**.
 
-![Static aeroelastic feedback loop](../figures/aeroelastic_feedback.svg)
+![Static aeroelastic feedback loop](figures/aeroelastic_feedback.svg)
 
 *Figure 1 — The static aeroelastic feedback. Elastic deflection $u_a$ is splined to an aero
 downwash $w$; the aerodynamics return a pressure $c_p$ and box loads, which are splined back
@@ -151,7 +153,7 @@ not arbitrary — for a flat plate it makes the discrete vortex reproduce the ex
 the exact zero-lift condition (the classic "1/4–3/4 rule"); getting it wrong is the
 archetypal silent VLM error.
 
-![VLM horseshoe vortex on a box](../figures/vlm_horseshoe_box.svg)
+![VLM horseshoe vortex on a box](figures/vlm_horseshoe_box.svg)
 
 *Figure 2 — One aero box: bound vortex $\Gamma_k$ at the ¼-chord, trailing legs to downstream
 infinity, and the collocation point at the ¾-chord where flow tangency (Equation 4) is imposed.
@@ -201,8 +203,9 @@ $$
 
 $[A_{jj}]$ is the (real, steady, $k=0$) AIC matrix; it is the assembled and normalised form of
 the influence coefficients $a_{ij}$. Because VLM is the $k\to0$ limit of the Doublet-Lattice
-Method, the **same** box geometry, $S_{kj}$, and $D_{jk}$ built here are reused unchanged in
-Phase D — $A_{jj}$ simply becomes complex and frequency-dependent there.
+Method, the **same** box geometry, $S_{kj}$, and $D_{jk}$ built here are reused unchanged at
+$k > 0$: the doublet lattice adds a complex, frequency-dependent increment to this $A_{jj}$
+(`03_unsteady_aerodynamics.md` §7).
 
 ### 2.4 Force integration $S_{kj}$ and the deflection–downwash matrix $D_{jk}$
 
@@ -231,7 +234,7 @@ $$
 $$
 
 At $k=0$ only the slope term survives ($w$ is the streamwise rate of change of the
-out-of-plane deflection); the unsteady plunge term $i k\,h$ is reserved for Phase D. **The
+out-of-plane deflection); the plunge term $i k\,h$ of harmonic motion is added in `03_unsteady_aerodynamics.md` §9. **The
 governing convention** — fixed once and used everywhere ($D_{jk}$, $w_g$, $W_{kk}$, the spline)
 — is that $w$ is a **dimensionless normalwash** (downwash slope $\Delta z/\Delta x$, with $z$
 up and $x$ streamwise). **Positive $w$ is a downwash that *reduces* lift** (a local nose-down /
@@ -508,9 +511,10 @@ differ from the real aircraft's. The **correction layer** rescales or reshapes t
 so the model reproduces a higher-fidelity load — a CFD solution or a wind-tunnel measurement.
 For a configuration whose aerodynamics are pinned by test or CFD, this is the most important
 part of the whole method. Three tiers are provided, in increasing fidelity. All are **steady
-($k=0$)** corrections, which is exactly what static aeroelasticity needs; the recovery of the
-correct *unsteady* (out-of-phase) pressure from a steady correction is a separate problem
-(ZAERO's ZTAW successive-kernel-expansion method) reserved for the flutter phase.
+($k=0$)** corrections, which is exactly what static aeroelasticity needs; at $k > 0$ the
+same real factors multiply the complex pressures (`03_unsteady_aerodynamics.md` §8). Recovering
+the correct *unsteady* (out-of-phase) pressure from a steady correction is a separate problem
+(ZAERO's ZTAW successive-kernel-expansion method), which `sbeam` does not attempt.
 
 ### 3.1 Diagonal weighting $W_{kk}$
 
@@ -835,7 +839,7 @@ The structural and aerodynamic meshes are independent: structural grids sit on t
 aero boxes tile the planform. A **spline** interpolates between them. Two transfers are needed
 and they must be **energy-consistent** with each other.
 
-![Structure–aero spline coupling](../figures/spline_coupling.svg)
+![Structure–aero spline coupling](figures/spline_coupling.svg)
 
 *Figure 3 — The spline maps structural grid motion down to aero box deflection/slope through
 $G_{kg}$, and maps aero box forces back up to structural grid loads through $G_{kg}^{\mathsf T}$.
@@ -1085,7 +1089,7 @@ with the elastic solve restricted to modes **mass-orthogonal to the rigid modes*
 ($\phi_e^{\mathsf T}M\phi_r=0$ kills the inertia-relief load in the derivative operator) and the
 rigid modes only *projecting* the force. Neither a load-projector on a restrained solve nor a
 converged free-free solve $\;(K-P\,qQ)^{-1}$ is the printed quantity — both were tried and
-reverted (see `docs/40_history`, Step AC2). Ordering: unrestrained > restrained > rigid for
+reverted (see `docs/90_record`, Step AC2). Ordering: unrestrained > restrained > rigid for
 $C_{Z_\alpha}$ (the free vehicle washes *in*). Validation: all six longitudinal columns and the
 $w_g$ intercepts match MSC Table 7-1 within 1% at $q=40$; the $q=1200$ comparison is gated by the
 upstream high-q flexible-coupling fidelity item (backlog AC7/AE14), not by this operator.
@@ -1130,7 +1134,7 @@ real-positive eigenvalues, taken in ascending $q$. This is the `DIVERG`-card swe
 divergence mode shape, expanded back to the g-set. Like MSC, the solver reports dynamic
 pressures only (QRG 2024.1 p.1603, remark 2); the speed is worked out from them as in §5.5.1.
 
-![Divergence amplification](../figures/divergence.svg)
+![Divergence amplification](figures/divergence.svg)
 
 *Figure 4 — Elastic twist amplification $1/(1-q/q_\text{div})$ versus dynamic pressure. The
 deformation is finite and small at low $q$ and grows without bound as $q\to q_\text{div}$ — the
@@ -1201,7 +1205,7 @@ applies Equation (21a) at a density the user enters (`06_viewer.md`).
 
 ## 6. Reduced-order model — modal truncation
 
-For large models, or to share one consistent reduced model with the later flutter phase, the
+For large models, or to share one consistent reduced model with the flutter export, the
 $a$-set system is projected onto a small set of **free-vibration modes** $\Phi$ computed by
 SOL 103. This is the **modal-truncation** ROM (the chosen reduction method for `sbeam`).
 
@@ -1232,9 +1236,10 @@ $$
 
 is the **steady ($k=0$) generalised aerodynamic force matrix** $Q_{hh}(0)$ — the aerodynamics
 expressed on the modal basis, of size (retained modes)$^2$ and independent of the aero mesh size.
-It is the object the flutter phase reuses: when Phase D replaces the real $A_{jj}$ with the complex
-Doublet-Lattice $A_{jj}(M,k)$, the *same* expression returns the frequency-dependent $Q_{hh}(M,k)$
-with no change to $S_{kj}$, $D_{jk}$, $G_{kg}$, or $\Phi$ (ZAERO Eq. 2.20; this is the matrix written
+It is the object the flutter export reuses: with the complex
+Doublet-Lattice $A_{jj}(M,k)$ in place of the real one, and the plunge term added to the downwash,
+the *same* expression returns the frequency-dependent $Q_{hh}(M,k)$
+with no change to $S_{kj}$, $D_{jk}$, $G_{kg}$, or $\Phi$ (`03_unsteady_aerodynamics.md` §10) (ZAERO Eq. 2.20; this is the matrix written
 $[Q_{hh}(ik)] = [\Phi]^{\mathsf T}[G]^{\mathsf T}[S_{kj}][\text{AIC}(ik)][G][\Phi]$ there).
 
 Note **where the correction enters**: the CFD/WT correction lives entirely in $A_{jj}^\ast$ (§3),
@@ -1248,7 +1253,9 @@ is what keeps the recovered physical loads and the modal $Q_{hh}$ mutually consi
 *in-phase* pressure but not the *out-of-phase* pressure of the unsteady $Q_{hh}(M,k)$ (ZAERO §4,
 "Shortcoming of the AIC Correction Method"); recovering the latter is the separate ZTAW problem and
 is irrelevant at $k=0$. The steady $Q_{hh}(0)$ built here is therefore exact for trim, divergence, and
-static loads, and is an in-phase-only approximation if reused directly in flutter.
+static loads. In the exported $Q_{hh}(M,k)$ the steady factor scales in-phase and out-of-phase
+pressure alike (`03_unsteady_aerodynamics.md` §8): exact at $k = 0$, an approximation that grows
+with $k$.
 
 ### 6.2 Static-load recovery — the mode-acceleration method
 
@@ -1274,7 +1281,7 @@ solve, so the correction is cheap). Equivalently, $\Phi$ is augmented with **res
 CBAR loads are then recovered from the corrected $u_a$. **Mode-acceleration recovery is
 required, not optional**, for static aeroelastic loads.
 
-![Modal load-recovery convergence](../figures/modal_recovery.svg)
+![Modal load-recovery convergence](figures/modal_recovery.svg)
 
 *Figure 5 — Recovered-load error versus number of retained modes. Mode-displacement recovery
 converges slowly; mode-acceleration recovery converges with very few modes — the demonstration
@@ -1285,14 +1292,14 @@ that the static residual correction is doing its job.*
 For `sbeam`'s beam idealisations the $a$-set is small and the **direct solve of Equation (1) is
 the default** — it is exact and cheap, and needs no recovery correction. The modal ROM is the
 optional path for large interiors, for interfacing with externally reduced models, and as the
-basis the flutter phase will reuse.
+basis of the reduced modal model that is exported (`04_modal_model.md` §5).
 
 ---
 
 ## 7. Maneuver aerodynamics — quasi-steady and quasi-unsteady
 
 A maneuvering aircraft is a *dynamic* problem, but much of the maneuver-load content can be
-captured without the unsteady Doublet-Lattice machinery of Phase D. This section sets out the
+captured without the unsteady Doublet-Lattice matrix. This section sets out the
 hierarchy: the **quasi-steady** rate-induced incidence (which the steady VLM of §2 already
 handles, and which supplies the damping derivatives), and the cheap analytic **quasi-unsteady**
 corrections (apparent mass, wake lag) that extend the usable frequency range short of a full
@@ -1317,7 +1324,7 @@ regimes follow:
 - **Quasi-unsteady**: add the **apparent-mass** (acceleration-dependent) loads and a 2-D
   **wake-lag** correction by strip theory (§7.4–7.6), still without a 3-D unsteady solve.
 - **Fully unsteady** ($k=O(1)$): the complex AIC $A_{jj}(k,M)$ of the Doublet-Lattice Method —
-  required for flutter, gust, and high-rate inputs (Phase D, out of scope here).
+  required for flutter, gust, and high-rate inputs (`03_unsteady_aerodynamics.md`).
 
 ### 7.2 Rigid-body rates as a local incidence field
 
@@ -1428,7 +1435,7 @@ real airplane the profile contribution is of comparable size, so this under-pred
 derivative — the non-conservative direction. Supply it through the correction cards, or treat the
 computed $C_{n_r}$ as a lower bound.
 
-![Rigid-body rates as a local incidence field](../figures/maneuver_rates.svg)
+![Rigid-body rates as a local incidence field](figures/maneuver_rates.svg)
 
 *Figure 6 — Rigid-body rates resolved into a local incidence/velocity field. Pitch rate gives a
 streamwise-linear $\Delta\alpha$ (a), roll rate an antisymmetric spanwise $\Delta\alpha$ (b),
@@ -1475,7 +1482,7 @@ subcase `LOAD` set (`FORCE`/`MOMENT`), un-scaled by $q$, reduced through the sam
 partition as the aero baseline; which free label balances it follows from the trim card — a
 free `URDD1` turns thrust into a surge acceleration whose inertia relief acts at the CG, so the
 pitch balance sees the thrust moment about the CG; with surge SPC'd it sees the moment about
-the support point. Design note `30_future/designs/thrust_in_trim_applied_load.md`; gates
+the support point. Design note `25_notes/thrust_in_trim_applied_load.md`; gates
 `tests/aero/test_thrust_trim.py`.
 
 *Implemented (Phase G0 increment 1, `solver/maneuver_qs.py`):* the **transient** counterpart
@@ -1521,7 +1528,7 @@ cut plane at station $s$, and $f_g$, $m_g$ are the **net** (aerodynamic + inerti
 loads of §7.3 at grid $g$. No new mechanics enters: Equation (30a) is a re-summation of the
 same load field, so its correctness is inherited from the trim.
 
-![Section-cut geometry and component labelling](../figures/section_cut.svg)
+![Section-cut geometry and component labelling](figures/section_cut.svg)
 
 *Figure 7 — (A) The cut. Stations are measured along the axis $\hat a$ of a chosen coordinate
 system; the cut plane at station $s$ has normal $\hat n$ (equal to $\hat a$ unless overridden),
@@ -1700,10 +1707,14 @@ derivatives and balanced maneuver loads. The apparent-mass and Wagner/Theodorsen
 (§7.4–7.6) extend the usable range to moderate $k$ while remaining 2-D/strip. What they cannot
 represent is **3-D unsteady interference** (the spanwise/chordwise coupling of the oscillating
 wake) and the frequencies of flutter, control-surface buzz, and sharp-edged gusts. For those,
-the complex $A_{jj}(k,M)$ of the Doublet-Lattice Method (Phase D) is unavoidable. In the
-development plan these methods correspond to the static maneuver loads of Phase C and the
-DLM-free quasi-steady transient maneuver loads of Phase G0, with the full unsteady MANVR
-reserved for Phase G.
+the complex $A_{jj}(k,M)$ of the Doublet-Lattice Method is unavoidable.
+
+**How the two relate in `sbeam`.** The doublet-lattice matrix is computed for the flutter
+export only (`03_unsteady_aerodynamics.md`). The maneuver solvers (`MANVR`, `MLOADS`) do not
+use it: they integrate in time with the quasi-steady aerodynamics of §7.2–7.3, and a matrix
+tabulated in $k$ would first need a time-domain fit. The two meet in one check: Theodorsen's
+function of §7.5 is the closed form against which the doublet lattice is tested at mid-span of
+a long wing.
 
 ### 7.8 The free-free maneuver modal basis (Step 61)
 
@@ -1742,7 +1753,7 @@ Three properties follow, all of them tested:
    $\dot\xi\, c_{\text{ref}}/2V = \mathrm{PITCH}$ and $\xi = \mathrm{ANGLEA}$. The rigid trim
    labels therefore become *outputs* of the transient solve rather than inputs.
 
-(This is the same object as the `B_target` of `docs/30_future/designs/rbmref_card.md`; Step 61
+(This is the same object as the `B_target` of `docs/25_notes/rbmref_card.md`; Step 61
 owns the single builder.)
 
 **Mean axis.** The elastic modes are explicitly mass-orthogonalised against the rigid columns,
@@ -1963,11 +1974,13 @@ beam-element stiffness and mass derivations are in `docs/20_theory/00_beam_metho
   transonic and supersonic corrections are not implemented.
 - **Flat lifting surfaces only**; camber/twist/incidence enter through the $w_g$ boundary
   condition, not panel geometry. No interference/slender bodies.
-- **Full span modles only, no symmetry**, does not add significnat capability with modern computing and added a lot of bugs
+- **Full-span models only.** There is no symmetry plane: both sides of the aircraft are
+  modelled, in the structure and in the aerodynamics (§2.6).
 - **Steady ($k=0$)** aerodynamics and steady corrections for trim and divergence; **maneuver
   loads are handled quasi-steadily** (rate-induced incidence, §7.2) with optional analytic
-  quasi-unsteady corrections (§7.4–7.6). Full **3-D unsteady AIC** and the recovery of
-  out-of-phase pressure are deferred to Phase D (flutter/gust/high-rate inputs).
+  quasi-unsteady corrections (§7.4–7.6). The **3-D unsteady AIC** is computed for the
+  flutter export only (`03_unsteady_aerodynamics.md`); gust response and maneuvers at high
+  reduced frequency are not covered.
 - **Euler–Bernoulli beams**; shear deformation (Timoshenko) neglected.
 - **Linear** aeroelasticity: small deflections, loads linear in incidence; no geometric or
   aerodynamic nonlinearity, no follower-force effects.

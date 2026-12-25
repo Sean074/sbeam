@@ -14,7 +14,7 @@ remark 2).  DMI's row-number form is refused: it needs the order of the CAERO1 e
 in the j- and k-sets, which the manuals give only within one ACPT record (AAUG
 p.134–136, Figures 3-7 and 3-8).
 
-Everything sbeam cannot map exactly is refused (CLAUDE.md rule 7): other matrix names,
+Everything sbeam cannot map exactly is refused (CLAUDE.md rule SB-1): other matrix names,
 complex terms, a W2GJ with more than one column, a WKK term off the diagonal, a box
 whose force and moment weights differ (sbeam's WKK is one weight per box), a term on a
 DOF the set does not have (MSC drops it without a warning, remark 2), and a surface the

@@ -1,4 +1,4 @@
-"""`docs/20_theory/03_first_analysis_tutorial.md` must keep running as written (#46).
+"""`docs/60_guide/01_first_analysis_tutorial.md` must keep running as written (#46).
 
 The deck and the plotting script are lifted out of the page, run, and the
 numbers the page quotes are asserted against the f06 and the API. Every
@@ -16,7 +16,7 @@ import pytest
 import sbeam.main as main_mod
 
 REPO = Path(__file__).parent.parent.parent
-DOC = REPO / "docs/20_theory/03_first_analysis_tutorial.md"
+DOC = REPO / "docs/60_guide/01_first_analysis_tutorial.md"
 
 
 def _text() -> str:
@@ -126,5 +126,5 @@ def test_every_relative_link_resolves() -> None:
 
 def test_readme_links_the_tutorial_above_the_documentation_section() -> None:
     readme = (REPO / "README.md").read_text(encoding="utf-8")
-    assert "docs/20_theory/03_first_analysis_tutorial.md" in readme
-    assert readme.index("03_first_analysis_tutorial.md") < readme.index("## Documentation")
+    assert "docs/60_guide/01_first_analysis_tutorial.md" in readme
+    assert readme.index("01_first_analysis_tutorial.md") < readme.index("## Documentation")

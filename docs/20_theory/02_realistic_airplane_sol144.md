@@ -649,7 +649,7 @@ Effect 4 is not aerodynamic, so it does not belong on any correction card. Since
 subcase, and the trim balances it beside the aerodynamic and inertial loads.** The load is
 body-fixed and un-scaled by `q`, so it scales with thrust, as it should; it flows into the net
 loads, the closure, the monitor and section-cut `applied` column and `maneuver_loads.bdf`.
-Design note `30_future/designs/thrust_in_trim_applied_load.md`; the mechanics in
+Design note `25_notes/thrust_in_trim_applied_load.md`; the mechanics in
 `05c_sol144_maneuver.md` "Applied structural load in a trim".
 
 Three things to get right, because they are the ones that look plausible when wrong:
@@ -734,21 +734,21 @@ Nothing above needs a card sbeam does not have. It needs data sbeam cannot gener
 
 ---
 
-## 8. Limitations and roadmap
+## 8. Limitations
 
-| Limitation | Where it lifts |
+| Limitation | Where it stands |
 |---|---|
-| Body panels are flat plates, not a slender body — only a small increment is legitimate (§6.5) | slender-body / CAERO2 element (backlog) |
-| The body correction matches moments only; body lift is unconstrained (§6.1) | constrained-CZ body solve (backlog) |
+| Body panels are flat plates, not a slender body — only a small increment is legitimate (§6.5) | A slender-body element is parked (`30_future/02_parked.md`) |
+| The body correction matches moments only; body lift is unconstrained (§6.1) | Not scheduled |
 | A cruciform body redistributes the wing loading it corrects (§6.4) | use the strip variant for loads; image-fence method for interference |
 | No propeller model — powered effects only via corrections, frozen at one power setting (§7) | no native slipstream model planned; a correction set per condition is the method |
 | Applied loads (thrust, torque) are not carried through an `MANVR` transient — the subcase raises (§7.2, #6) | constant-load carry-through (#50) |
-| Steady aerodynamics only (VLM at k = 0); no unsteady, no flutter | Phase D — DLM, SOL 145 |
-| Direct-solver transient is restrained and open-loop; ANGLEA/PITCH/URDD frozen | Delivered: the Step 63 free-flight modal solver (MANVR NMODES/METHOD/ZETA) integrates them |
-| One correction operating region per surface, no warning on exit | `section_data` v2; T3b gates it meanwhile |
-| Mach matched exactly, no interpolation | as above |
-| Euler–Bernoulli beams, no shear flexibility | Phase 2 (Timoshenko) |
-| Correction cards written at 7 significant digits | DEF-M12 |
+| SOL 144 uses steady aerodynamics (VLM at k = 0). Flutter is not solved in sbeam | The doublet-lattice matrix and the generalized aerodynamic forces are exported for a flutter solver ([unsteady aerodynamics](03_unsteady_aerodynamics.md)); these decks carry no `MKAERO1` |
+| Direct-solver transient is restrained and open-loop; ANGLEA/PITCH/URDD frozen | The free-flight modal solver (MANVR NMODES/METHOD/ZETA) integrates them |
+| One correction operating region per surface, no warning on exit | Not scheduled; T3b gates it meanwhile |
+| Mach matched exactly, no interpolation | Not scheduled |
+| Euler–Bernoulli beams, no shear flexibility | Timoshenko shear is parked (`30_future/02_parked.md`) |
+| Correction cards written at 7 significant digits | Not scheduled |
 
 ---
 

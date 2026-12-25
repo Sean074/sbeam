@@ -4,8 +4,8 @@
 per difference: what sbeam does, what the vendor does, where the vendor says so, and how
 sbeam handles it. Started from the 2026-11-16 compatibility audit
 (`docs/50_reviews/2026-11-16_nastran_zaero_audit.md` §3–§4) and brought up to the code as
-of 2026-11-26 (#95, D1). Last reviewed at a release gate: 2026-11-28, for v0.4.2. Differences the audit found that have since been fixed are not
-listed; they are in `docs/40_history/`.
+of 2026-11-26 (#95, D1). Last reviewed at a release gate: 2026-12-25, for v0.5.0. Differences the audit found that have since been fixed are not
+listed; they are in `docs/90_record/`.
 
 ## Rules
 
@@ -14,7 +14,7 @@ listed; they are in `docs/40_history/`.
 2. **A change to a card adds, edits or removes its rows in the same commit**, and the
    release gate reviews the register for every card touched in the milestone
    (`08_release_process.md` §3).
-3. **Every vendor statement carries its manual and PDF page** (CLAUDE.md rule 8). A
+3. **Every vendor statement carries its manual and PDF page** (process standard rule 8; pages are PDF pages until #141). A
    statement from memory is marked *unverified* and cannot justify a refusal or a gate.
 4. **This register says what differs; it does not repeat the card.** Fields, defaults and
    validation stay in `02_card_reference.md`. The whole-card lists are also kept there
@@ -28,7 +28,7 @@ listed; they are in `docs/40_history/`.
 
 | Disposition | Meaning |
 |---|---|
-| **refused** | Legal vendor input that sbeam does not act on. The deck is refused with a message (CLAUDE.md rule 7) |
+| **refused** | Legal vendor input that sbeam does not act on. The deck is refused with a message (`CLAUDE.md` rule SB-1) |
 | **warned** | Accepted with a warning; the result may differ from the vendor's as the row says |
 | **ignored** | Accepted with no message. The field or command changes no sbeam result, for the reason given |
 | **by design** | sbeam differs on purpose and will stay different |
@@ -45,6 +45,8 @@ Manual; COSMIC = NASTRAN-93 `um/BULK.TXT`.
 | Item | sbeam | Vendor | Citation | Disposition | Issue |
 |---|---|---|---|---|---|
 | Executive section | Not separated from case control. `CEND` is accepted and not required; `ID`, `TIME`, `DIAG`, `NASTRAN`, `ASSIGN` are skipped | Executive control ends at `CEND`, which is optional: "If CEND is not specified, then the program will automatically insert one" | QRG p.150 | ignored | — |
+| Integer in a Real field | Read as the real: `1` is 1.0, on every card (one reader, `bulk_fields.to_float`) | MSC: *unverified*. pyNastran refuses the card: "must be a float (not an integer)" | `tests/compat/test_pynastran_crossparse.py` (#143) | by design | — |
+| A field that is not a number | Refused, naming the card, the field and the text | Fatal | `tests/parser/test_field_conversion.py` (#143) | refused | — |
 | `INCLUDE` relative filename | Resolved against the directory of the file holding the `INCLUDE` | Left to the installation | QRG p.1984 | by design | — |
 | Bulk cards in a file INCLUDEd above `BEGIN BULK` | Refused, naming the file | The case-control INCLUDE page shows this form; the File Management and Bulk Data pages place the INCLUDE below `BEGIN BULK` | QRG p.465, p.131, p.1984 | refused | — |
 | Card after `ENDDATA` | Refused | `ENDDATA` ends the bulk data; what MSC does with a later card is not stated | QRG p.1808 | refused | — |
@@ -131,11 +133,21 @@ Full command tables: `02_card_reference.md`, "Case Control Keywords".
 
 | Item | sbeam | Vendor | Citation | Disposition | Issue |
 |---|---|---|---|---|---|
-| Aerodynamic method | Steady vortex lattice | MSC: doublet lattice at k = 0. ZAERO: ZONA6 | `05a_aero_vlm.md`; vendor page *unverified* | by design until the DLM | #14 |
+| Aerodynamic method | Steady: vortex lattice. Unsteady (k > 0): that matrix plus the doublet-lattice increment, parabolic quadrature | MSC: doublet lattice, whose k = 0 limit is the vortex lattice; quartic quadrature on request. ZAERO: ZONA6 | [MSC-AAUG-2021-3] p. 17; [RODDEN-DLM]; `20_theory/03_unsteady_aerodynamics.md`; ZAERO page *unverified* | by design | — |
 | Symmetry | Full-span models only. AEROS `SYMXZ`/`SYMXY` non-zero refused | Half models with symmetry | `02_card_reference.md` AEROS | refused | — |
 | Derivatives against MSC's half-model listings | Twice MSC's on a full-span deck of the same airplane | Half-model values | AAUG p.234–235 (`09_conventions.md` §6) | by design | — |
 | Derivative coefficient frame | Basic axes; the f06 prints MSC's basic-to-reference transformation `[T]` | Reference (RCSID) axes | AAUG p.233 (`09_conventions.md` §1, #82) | by design | — |
 | AEROS `ACSID` | A CORD2R rotated from basic is refused: the freestream is basic +x | Any rectangular system | `02_card_reference.md` AEROS (#58) | refused | — |
+| `AERO` | Read for REFC only. ACSID, SYMXZ and SYMXY must be blank or 0. VELOCITY and RHOREF are checked and not used. Refused in a deck with no `MKAERO1`, and when its REFC differs from the AEROS REFC | Required in every unsteady solution; any rectangular ACSID; symmetry | [MSC-QRG-2024-1] p. 1118 (#12) | by design | — |
+| `MKAERO1` Mach | 0 ≤ m < 1; m = 0 accepted | "Real > 0.0" | [MSC-QRG-2024-1] p. 2257; ZAERO takes MACH ≥ 0.0, [ZAERO-UM-9-2] p. 4-258 (#12) | by design | — |
+| `QHHL` block order | Each distinct Mach in the order it first appears, then its k values in card order (k = 0 first) | Card by card: for each `MKAERO1` card, each of its Machs with the card's k values | Order read from MSC's own file, `tests/integration/data/bah_plane_qhh.op4` (#14); the same for a deck with one card | by design | — |
+| `MKAERO1` with a `PSTRIP` panel | Refused: a strip body has no unsteady aerodynamics | `PSTRIP` is an sbeam card | `02_card_reference.md` MKAERO1 (#14) | refused | — |
+| Control point on another panel's strip-edge line, k > 0 | Refused, naming both panels; within 5 % of a strip half-width of it, a warning | Not stated; MSC advises aligned strips | [MSC-AAUG-2021-3] p. 107 (#14) | refused | — |
+| Corrections at k > 0 | `WKK` and `AECORR` factors of steady flow multiply the complex pressures | `WKK` likewise multiplies the forces | `20_theory/03_unsteady_aerodynamics.md` §8 (#14) | by design | — |
+| `MKAERO1` repeated (m, k) pair | Refused | Not stated | [MSC-QRG-2024-1] p. 2257 (#12) | refused | — |
+| `MKAERO1` use | Read only by a SOL 103 subcase with `MODEXP`; refused in any other deck | Read by SOL 145 and 146 | `02_card_reference.md` MKAERO1 (#12) | by design | — |
+| `QHHL` k = 0 block | Written first for every Mach of the table | No k = 0 block: the card cannot list k = 0 | [MSC-QRG-2024-1] p. 2257 remark 1; [ZAERO-UM-9-2] p. 4-262 remark 8 (#12) | by design | — |
+| `MKAERO2` | Refused | Mach-frequency pairs | `02_card_reference.md` (#12) | refused | — |
 | `PARAM,AUNITS` | ≠ 1 refused: TRIM `URDD*` are in model units | Accelerations entered in g | `09_conventions.md` §7 (#55) | refused | — |
 | CAERO1 `IGID` | More than one value in a deck refused: one AIC over every panel | Groups with different IGIDs are uncoupled | QRG p.1343 (#76) | refused | — |
 | CAERO1 `NSPAN` and `LSPAN` both given | Refused (same for `NCHORD`/`LCHORD`) | LSPAN used "only if NSPAN is zero or blank" | QRG p.1343 | defect | #89 |

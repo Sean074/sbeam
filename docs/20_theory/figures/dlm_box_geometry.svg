@@ -1,0 +1,83 @@
+<svg viewBox="0 0 720 400" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="k" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#444"/>
+    </marker>
+    <marker id="g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2e7d32"/>
+    </marker>
+  </defs>
+  <style>
+    .lbl{fill:#1a1a1a;font-size:14px;}
+    .sub{fill:#555;font-size:12.5px;font-style:italic;}
+    .ttl{fill:#1a1a1a;font-size:14px;font-weight:bold;}
+  </style>
+  <rect x="0" y="0" width="720" height="400" fill="#ffffff"/>
+
+  <!-- ============ plan view ============ -->
+  <text class="ttl" x="20" y="24">Plan view (flow down the page)</text>
+  <line x1="40" y1="44" x2="40" y2="104" stroke="#2e7d32" stroke-width="2.4" marker-end="url(#g)"/>
+  <text class="lbl" x="50" y="64" fill="#2e7d32">U, +x</text>
+
+  <!-- sending box s -->
+  <polygon points="110,70 230,100 230,220 110,190" fill="#eef4fb" stroke="#1f6feb" stroke-width="1.8"/>
+  <text class="sub" x="170" y="205" text-anchor="middle">sending box s</text>
+  <!-- doublet line at 1/4 chord -->
+  <line x1="110" y1="100" x2="230" y2="130" stroke="#c0392b" stroke-width="3.2"/>
+  <circle cx="170" cy="115" r="4" fill="#c0392b"/>
+  <text class="lbl" x="92" y="96" text-anchor="end" fill="#c0392b">η = −e</text>
+  <text class="lbl" x="236" y="150" fill="#c0392b">η = +e</text>
+  <text class="sub" x="236" y="94" fill="#c0392b">doublet line, ¼ chord</text>
+  <!-- box chord -->
+  <line x1="96" y1="70" x2="96" y2="190" stroke="#444" stroke-width="1.2" marker-start="url(#k)" marker-end="url(#k)"/>
+  <text class="lbl" x="88" y="150" text-anchor="end">Δx</text>
+
+  <!-- receiving box r -->
+  <polygon points="290,150 410,180 410,300 290,270" fill="#f6f6f6" stroke="#666" stroke-width="1.6"/>
+  <text class="sub" x="350" y="215" text-anchor="middle">receiving box r</text>
+  <circle cx="350" cy="255" r="5" fill="#1a1a1a"/>
+  <text class="sub" x="360" y="274">control point, ¾ chord</text>
+
+  <!-- xbar, ybar -->
+  <line x1="170" y1="115" x2="350" y2="115" stroke="#444" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#k)"/>
+  <text class="lbl" x="262" y="108" text-anchor="middle">ȳ</text>
+  <line x1="350" y1="115" x2="350" y2="247" stroke="#444" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#k)"/>
+  <text class="lbl" x="358" y="148">x̄</text>
+
+  <!-- sweep -->
+  <path d="M 215,115 A 45 45 0 0 1 213.7,125.9" fill="none" stroke="#c0392b" stroke-width="1.2"/>
+  <text class="lbl" x="196" y="134" fill="#c0392b" font-size="12">λ</text>
+
+  <text class="sub" x="20" y="340">x₀ = x̄ − η tan λ and y₀ = ȳ − η locate the control point</text>
+  <text class="sub" x="20" y="358">from the point η of the line.</text>
+
+  <!-- ============ rear view ============ -->
+  <line x1="450" y1="40" x2="450" y2="380" stroke="#ddd" stroke-width="1"/>
+  <text class="ttl" x="470" y="24">View from behind (looking upstream)</text>
+
+  <!-- sender axes: line rotated by gamma_s -->
+  <line x1="500" y1="290" x2="620" y2="258" stroke="#c0392b" stroke-width="3.2"/>
+  <circle cx="560" cy="274" r="4" fill="#c0392b"/>
+  <text class="sub" x="500" y="312" fill="#c0392b">sending line, width 2e</text>
+  <line x1="560" y1="274" x2="690" y2="274" stroke="#999" stroke-width="1" stroke-dasharray="4 4"/>
+  <path d="M 610,274 A 50 50 0 0 0 608.3,261.1" fill="none" stroke="#c0392b" stroke-width="1.2"/>
+  <text class="lbl" x="616" y="290" fill="#c0392b" font-size="12">γ<tspan dy="3" font-size="9">s</tspan></text>
+
+  <!-- control point r -->
+  <circle cx="640" cy="130" r="5" fill="#1a1a1a"/>
+  <text class="sub" x="530" y="126">control point r</text>
+  <!-- receiver plane and normal -->
+  <line x1="606" y1="150" x2="674" y2="110" stroke="#666" stroke-width="1.6"/>
+  <text class="sub" x="606" y="104">its plane, at γ<tspan dy="3" font-size="9">r</tspan></text>
+
+  <!-- ybar along the sender line direction, zbar normal to it -->
+  <line x1="560" y1="274" x2="672.6" y2="244" stroke="#444" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#k)"/>
+  <text class="lbl" x="640" y="246">ȳ</text>
+  <line x1="672.6" y1="244" x2="642" y2="138" stroke="#444" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#k)"/>
+  <text class="lbl" x="664" y="196">z̄</text>
+  <line x1="560" y1="274" x2="637" y2="137" stroke="#1f6feb" stroke-width="1.2" marker-end="url(#k)"/>
+  <text class="lbl" x="552" y="200" fill="#1f6feb">r₁ (η = 0)</text>
+
+  <text class="sub" x="470" y="340">ȳ is measured along the sending line, z̄ along</text>
+  <text class="sub" x="470" y="358">its normal; r₁² = y₀² + z̄².</text>
+</svg>

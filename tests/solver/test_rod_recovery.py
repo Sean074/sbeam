@@ -1,6 +1,6 @@
 """#38 rod element — recovery gates G6 (NASTRAN-95 ``srod1.f``/``srod2.f`` mapping)
 and G7 (every solver path fills the rod dicts), design note
-``docs/30_future/designs/rod_element_crod.md``.
+``docs/25_notes/rod_element_crod.md``.
 """
 
 from typing import Union

@@ -28,8 +28,8 @@ pip install -e ".[viewer]"
 
 `pip install -e .` alone installs the **solver and the loads toolchain** (numpy, scipy,
 pandas). The `[viewer]` extra adds Streamlit and Plotly — omit it for a batch or CI
-install that never opens the GUI. The `[dev]` extra adds pytest, ruff and pyright, which
-the test suite needs: `pip install -e ".[viewer,dev]"`.
+install that never opens the GUI. The `[dev]` extra pins the toolchain the test suite is verified
+on; build it with `uv sync --locked --extra dev` (see Running Tests).
 
 The editable install registers `sbeam` into the active environment so it is importable from anywhere — including inside Streamlit.
 
@@ -84,13 +84,13 @@ two packages, and `docs/10_standard/05c_sol144_maneuver.md` for the gust workflo
 ## Running Tests
 
 ```bash
-pip install -e ".[viewer,dev]"
-pytest
+uv sync --locked --extra dev      # .venv from the committed uv.lock
+.venv/bin/python -m pytest
 ```
 
 ## First analysis in ten minutes
 
-New here? [`docs/20_theory/03_first_analysis_tutorial.md`](docs/20_theory/03_first_analysis_tutorial.md)
+New here? [`docs/60_guide/01_first_analysis_tutorial.md`](docs/60_guide/01_first_analysis_tutorial.md)
 takes you from an empty folder to a plotted SOL 101 result: a six-grid cantilever typed
 in by hand, one CLI run, the f06 read block by block against the closed-form deflection
 and stress, then the deflected shape in the viewer and from a ten-line Python script.
@@ -100,7 +100,7 @@ Calling the solver from your own code: [`docs/10_standard/11_python_api.md`](doc
 
 Full documentation lives in [`docs/`](docs/00_INDEX.md), organised into four sections:
 code standard (`10_standard/`), theory & worked examples (`20_theory/`), future development
-(`30_future/`), and historic record (`40_history/`). Start at the
+(`30_future/`), and historic record (`90_record/`). Start at the
 [documentation index](docs/00_INDEX.md).
 
 ## Workflow

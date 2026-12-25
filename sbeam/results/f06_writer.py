@@ -11,7 +11,7 @@ from sbeam.results.results import (
     BarForce, BarStress, ManeuverResult, MonitorEnvelope, MonitorLoad,
     RodForce, RodStress,
     SectionCutEnvelope, SectionCutResult,
-    Sol101Result, Sol103Result, Sol144TrimResult, Sol144DivergResult,
+    GafSet, Sol101Result, Sol103Result, Sol144TrimResult, Sol144DivergResult,
     peak_grid_force,
 )
 from sbeam.results.section_cuts import component_legend, component_names, labelled
@@ -20,6 +20,7 @@ from sbeam.assembly.coord_transform import build_transform, get_transform
 from sbeam.types import FloatArray
 from sbeam.parser.case_control import CaseControl
 from sbeam.model.load import Grav
+from sbeam.results.noise import quiet, quiet6
 
 
 # Width of one numeric column in the f06 listing.  Column headers must be laid
@@ -62,6 +63,7 @@ def _applied_load_block(
     trim balanced beside the aerodynamic and inertial loads.
     """
     ref, res6 = applied_load_resultant(bulk, applied, grid_index)
+    res6 = quiet6(res6)                    # computed here, so treated here (#126)
     lines.append("                               A P P L I E D   S T R U C T U R A L   L O A D")
     lines.append("")
     lines.append(
@@ -560,6 +562,7 @@ def _build_f06_sol101_text(
     subcase_id: int = 1,
 ) -> str:
     """Return a complete SOL 101 .f06 block as a string."""
+    result = quiet(result)                 # round-off residuals are written as zero (#126)
     grid_index = build_grid_index(bulk)
     gids_sorted = sorted(bulk.grids.keys())
 
@@ -665,6 +668,26 @@ def _generalized_stiffness(result: Sol103Result) -> FloatArray:
     return np.asarray(result.eigenvalues) * np.asarray(result.generalized_masses)
 
 
+def _gaf_block_lines(gaf: GafSet) -> list[str]:
+    """The QHHL blocks written with MODEXP, and the corrections applied at each Mach (#12)."""
+    lines = ["                 G E N E R A L I Z E D   A E R O D Y N A M I C   F O R C E S"
+             "   ( Q H H L )",
+             "",
+             f"      REFC = {_fmt(gaf.refc).strip()}     B = REFC/2 = {_fmt(gaf.b).strip()}"
+             "     RF = K/B",
+             "",
+             _hdr("     BLOCK", "MACH", "K", "RF")]
+    for j, blk in enumerate(gaf.blocks, start=1):
+        lines.append(f"{j:>10}{_fmt(blk.mach)}{_fmt(blk.k)}{_fmt(blk.k / gaf.b)}")
+    lines.append("")
+    lines.append("      CORRECTIONS APPLIED AT EACH MACH")
+    for mach, cards in gaf.corrections.items():
+        for text in cards or ["NONE"]:
+            lines.append(f"      MACH {_fmt(mach).strip()}: {text}")
+    lines.append("")
+    return lines
+
+
 def _build_f06_sol103_text(
     case_control: CaseControl,
     bulk: BulkData,
@@ -672,6 +695,7 @@ def _build_f06_sol103_text(
     subcase_id: int = 1,
 ) -> str:
     """Return a complete SOL 103 .f06 block as a string."""
+    result = quiet(result)                 # round-off residuals are written as zero (#126)
     grid_index = build_grid_index(bulk)
     gids_sorted = sorted(bulk.grids.keys())
 
@@ -731,6 +755,9 @@ def _build_f06_sol103_text(
             )
         lines.append("")
 
+    if result.gaf is not None:
+        lines += _gaf_block_lines(result.gaf)
+
     lines.append("                                       * * * END OF JOB * * *")
     lines.append("")
 
@@ -750,6 +777,7 @@ def _build_f06_sol144_text(
     / BAR FORCE / BAR STRESS blocks, and — when the subcase requests AEROF/APRES —
     an AERODYNAMIC BOX PRESSURES AND FORCES block.
     """
+    result = quiet(result)                 # round-off residuals are written as zero (#126)
     grid_index = build_grid_index(bulk)
     gids_sorted = sorted(bulk.grids.keys())
 
@@ -1118,6 +1146,7 @@ def _build_f06_sol144_diverg_text(
     One AERODYNAMIC DIVERGENCE table per Mach (root no., Q-DIV) followed by
     the max-abs-normalised divergence mode shape for each root.
     """
+    result = quiet(result)                 # round-off residuals are written as zero (#126)
     grid_index = build_grid_index(bulk)
     gids_sorted = sorted(bulk.grids.keys())
 
@@ -1182,6 +1211,7 @@ def _build_f06_sol144_maneuver_text(
     load closure resultant plus the shared DISPLACEMENT / BAR FORCE blocks.
     The full per-sample field output stays in the MANPRNT ASCII export.
     """
+    result = quiet(result)                 # round-off residuals are written as zero (#126)
     grid_index = build_grid_index(bulk)
     gids_sorted = sorted(bulk.grids.keys())
 

@@ -299,7 +299,7 @@ def compute_unrestrained_derivs(
 
     The unrestrained derivative is NOT the aero force integrated over a
     converged free-free aeroelastic response (both reverted AE8b attempts —
-    see docs/40_history).  It is the rigid-body inertial reaction m_r·ü_r per
+    see docs/90_record).  It is the rigid-body inertial reaction m_r·ü_r per
     unit trim variable, from a three-block system in (u_l, u_r, ü_r):
 
         1. l-set equilibrium:      K^a_ll·u_l + K^a_lr·u_r + (M_ll·D+M_lr)·ü_r

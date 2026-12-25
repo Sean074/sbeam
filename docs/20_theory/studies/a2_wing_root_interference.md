@@ -141,7 +141,7 @@ NASTRAN's proprietary steady AIC on the fixed 8×4/2×4 mesh**:
 The residual is **accepted as a documented kernel/method difference**; the six
 q=1200 gates remain `xfail(strict=False)` citing this study. Resolution paths,
 if ever needed: the Phase D DLM implementation
-(`docs/30_future/designs/dlm_rfa_flutter_gust.md`) with its steady kernel-function
+(`docs/25_notes/dlm_rfa_flutter_gust.md`) with its steady kernel-function
 quadrature, or refined chordwise meshing for sbeam-native (non-NASTRAN-comparison)
 models.
 
@@ -168,7 +168,7 @@ scratch venv; `pip install panelaero`.
 
 - MSC Aeroelastic Analysis User's Guide 2021.3 — Table 7-1 (p. 230), Listing 7-2
   (per-box forces, trim states).
-- Step AC7 close-out — `docs/40_history/00_completed_development.md` (residual
+- Step AC7 close-out — `docs/90_record/00_completed_development.md` (residual
   provenance, per-box method).
 - DLR PanelAero: Voß, A., *An Implementation of the Vortex Lattice and the
   Doublet Lattice Method*, DLR-IB-AE-GO-2020-137.

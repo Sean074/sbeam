@@ -28,7 +28,7 @@ rigid-body vectors about the SUPORT reference point are deterministic and give:
     geometric primitive (``assembly.rigid_body.build_rigid_vectors_g``) and the
     same consistent mass matrix.
 
-This is the same mathematical object as ``designs/rbmref_card.md``'s
+This is the same mathematical object as ``25_notes/rbmref_card.md``'s
 ``B_target``; ``build_rigid_modes`` here is its single owner.
 
 Mean axis
@@ -43,7 +43,7 @@ Massless DOFs
 -------------
 The basis eigensolve runs on the **statically condensed** a-set: DOFs with no
 mass at all (the rotational DOFs of a CONM2-only model) are eliminated by exact
-Guyan condensation before ``solve_modes`` is called — see ``_condense_massless``
+Guyan condensation before the eigensolve — see ``sol103.condense_massless``
 for why the alternative (regularise and filter) silently corrupts the basis.
 
 Sign / scaling conventions
@@ -82,9 +82,11 @@ from sbeam.aero.integration import (
     build_djx, build_dj_rigidrate, rigid_rate_scales,
     build_fjx_yaw, build_fj_rigidrate_yaw, build_fx_induced_drag,
 )
-from sbeam.solver.sol103 import solve_modes
+from sbeam.solver.sol103 import (
+    MasslessMechanismError, condense_massless, name_dofs, solve_modes,
+)
 from sbeam.solver.sol144_util import build_inertial_cols, get_suport_local
-from sbeam.types import FloatArray, IntArray, SparseMatrix
+from sbeam.types import FloatArray, SparseMatrix
 from sbeam.model.aero import require_aeros
 
 
@@ -92,11 +94,6 @@ from sbeam.model.aero import require_aeros
 # mean-axis projection a rigid-body eigenvector collapses to ~0, which is how the
 # zero-frequency subspace leaves the elastic basis.
 _MASS_FLOOR = 1e-8
-
-# A DOF is treated as massless (and statically condensed out before the
-# eigensolve) when its M_aa diagonal and row are this small relative to the
-# largest mass diagonal.
-_MASSLESS_TOL = 1e-12
 
 # Frequency below which a discarded mode is reported as a rigid-body zero mode
 # rather than a massless-DOF artefact, as a fraction of the lowest retained
@@ -317,7 +314,7 @@ def build_rigid_modes(
     """Geometric rigid-body vectors about ``ref_pos``, restricted to the a-set.
 
     THE single a-set rigid-basis builder (Step 61 owns it;
-    ``designs/rbmref_card.md`` reuses it rather than deriving its own
+    ``25_notes/rbmref_card.md`` reuses it rather than deriving its own
     ``B_target``).  The g-set geometry itself comes from
     ``assembly.rigid_body.build_rigid_vectors_g``, which
     ``sol144.build_inertial_cols`` also uses so that ``M_ax`` and ``Phi_r``
@@ -371,65 +368,6 @@ def build_rigid_modes(
 # Full basis
 # ---------------------------------------------------------------------------
 
-def _condense_massless(
-    K_aa: FloatArray, M_aa: FloatArray
-) -> tuple[FloatArray, IntArray]:
-    """Static (Guyan) condensation of the massless a-set DOFs.
-
-    CONM2-only models (no CBAR ``rho``, no rotary inertia) leave rotational DOFs
-    with no mass at all.  Feeding those straight to the generalised eigensolver
-    is the Phase G0 risk-1 trap: ``solve_modes`` must Tikhonov-regularise the
-    singular mass matrix, and the resulting eigenvectors carry ``O(1/sqrt(eps))``
-    amplitudes on the massless DOFs.  Those amplitudes are M-orthogonal only
-    against the *regularised* mass, so the mean-axis projection against the true
-    ``M_aa`` leaves the retained modes badly non-orthogonal (observed: 0.99 on
-    the HA144A deck) — a generalized-mass filter cannot see it, because the
-    contaminated modes still have unit generalized mass.
-
-    Condensing the massless DOFs out first removes the problem at the source and
-    is **exact**, not an approximation: with no mass on those DOFs their
-    equations are purely static, ``u_o = -K_oo^-1 K_om u_m``, at every frequency.
-    The returned transformation also contains the rigid-body vectors exactly
-    (they are strain-free, so ``K u_r = 0`` implies the same static relation),
-    which is what keeps ``Phi_e^T M_aa Phi_r = 0`` clean.
-
-    Returns:
-        (T_cond, m_dofs) — ``T_cond`` is (n_a, n_m) mapping the retained
-        mass-carrying DOFs to the full a-set; identity when nothing is massless.
-    """
-    n_a = K_aa.shape[0]
-    diag = np.diag(M_aa)
-    max_diag = float(np.abs(diag).max()) if n_a else 0.0
-    if max_diag <= 0.0:
-        raise ValueError(
-            "build_maneuver_basis: the a-set mass matrix is entirely zero — the "
-            "model has no mass."
-        )
-    tol = _MASSLESS_TOL * max_diag
-    row_norm = np.abs(M_aa).max(axis=1)
-    massless = (np.abs(diag) <= tol) & (row_norm <= tol)
-
-    m_dofs = np.where(~massless)[0]
-    o_dofs = np.where(massless)[0]
-    if o_dofs.size == 0:
-        return np.eye(n_a), m_dofs
-
-    K_oo = K_aa[np.ix_(o_dofs, o_dofs)]
-    K_om = K_aa[np.ix_(o_dofs, m_dofs)]
-    try:
-        G = -np.linalg.solve(K_oo, K_om)
-    except np.linalg.LinAlgError as exc:
-        raise ValueError(
-            "build_maneuver_basis: the massless a-set DOFs form a singular "
-            "stiffness partition (a mechanism with no mass) — cannot condense "
-            f"them out.  Add mass or constrain the free DOFs.  ({exc})"
-        ) from exc
-
-    T_cond = np.zeros((n_a, m_dofs.size))
-    T_cond[m_dofs, :] = np.eye(m_dofs.size)
-    T_cond[o_dofs, :] = G
-    return T_cond, m_dofs
-
 def build_maneuver_basis(
     bulk: BulkData,
     ops: AsetOperators,
@@ -439,7 +377,7 @@ def build_maneuver_basis(
     """Build the free-free basis Phi = [Phi_r | Phi_e] from the baseline mass case.
 
     ``solve_modes`` is called **exactly once** here (the basis-consistency rule of
-    ``designs/matrix_gaf_export.md`` 4.3); the resulting object is what the GAF
+    ``25_notes/matrix_gaf_export.md`` 4.3); the resulting object is what the GAF
     and mass-case loops consume, so nothing downstream can reach the eigensolver
     and drift the basis.
 
@@ -473,7 +411,14 @@ def build_maneuver_basis(
 
     if eigrl is None:
         eigrl = Eigrl(sid=0, nd=None, norm="MASS")
-    T_cond, _m_dofs = _condense_massless(K_aa, M_aa)
+    try:
+        T_cond, _m_dofs = condense_massless(K_aa, M_aa)
+    except MasslessMechanismError as exc:
+        raise ValueError(
+            "build_maneuver_basis: these DOFs have neither mass nor stiffness (a "
+            "mechanism with no mass): "
+            f"{name_dofs(exc.local_dofs, ops.red.free_dofs, ops.grid_index)}. "
+            "Add mass or constrain them.") from exc
     K_red = T_cond.T @ K_aa @ T_cond
     M_red = T_cond.T @ M_aa @ T_cond
     K_red = 0.5 * (K_red + K_red.T)

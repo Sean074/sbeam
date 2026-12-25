@@ -2,7 +2,7 @@
 
 **Status (2026-07-05): Phases A, B, and C are complete.** Every step of this plan
 (Steps 39–58, plus the AC1–AC8 close-out) is delivered and recorded in
-`docs/40_history/00_completed_development.md`; the as-built system is documented in
+`docs/90_record/00_completed_development.md`; the as-built system is documented in
 `docs/10_standard/05_aeroelastics.md` (developer/user guide) and
 `docs/20_theory/01_aeroelastics_theory.md` (theory). Per the plan's self-removal rule the
 closed step bodies have been pruned (backlog housekeeping H1, 2026-07-05).
@@ -13,7 +13,7 @@ This document is retained for what stays useful after completion:
   theory doc, and design proposals all cross-reference.
 - **§2 Delivered steps** — a one-line map from each step to its deliverable and history entry.
 - **§3 Follow-on phases** — pointers only; the forward plan now lives in GitHub issues
-  (milestone map: `docs/30_future/00_backlog.md`) and `docs/30_future/designs/`.
+  (milestone map: `docs/30_future/00_backlog.md`) and `docs/25_notes/`.
 - **§4 References** and **§5 validation-case index** — the literature and V-case IDs cited
   throughout the tests and docs.
 
@@ -109,7 +109,7 @@ solver/output surface in `docs/10_standard/05_aeroelastics.md`.
 
 ---
 
-## 2. Delivered steps (bodies pruned — full records in `docs/40_history/00_completed_development.md`)
+## 2. Delivered steps (bodies pruned — full records in `docs/90_record/00_completed_development.md`)
 
 | Step | Deliverable |
 |------|-------------|
@@ -146,15 +146,15 @@ migration; mission + milestone map: `docs/30_future/00_backlog.md`; parked items
 
 - **Loads-process completion (gust cases, case matrix, envelope/report)** — backlog
   near-term items; Steps 59–63 (free-free modal basis, `MASSCASE` mass cases, free-flight
-  coupling) are closed, see `docs/40_history/07_maneuver_transient.md`.
+  coupling) are closed, see `docs/90_record/07_maneuver_transient.md`.
 - **Phase D (DLM) + SOL 145 flutter + SOL 146 gust** — backlog Phase D chain;
-  full design in `designs/dlm_rfa_flutter_gust.md` (kernel, GAFs, PK/KE, RFA, gust). The
+  full design in `25_notes/dlm_rfa_flutter_gust.md` (kernel, GAFs, PK/KE, RFA, gust). The
   ZTAW out-of-phase correction recovery belongs here, building on the Step 43 steady
   correction layer.
-- **Matrix/GAF export and reuse** — backlog Phase D chain; `designs/matrix_gaf_export.md`
-  and `designs/matrix_reuse_store.md`.
+- **Matrix/GAF export and reuse** — backlog Phase D chain; `25_notes/matrix_gaf_export.md`
+  and `25_notes/matrix_reuse_store.md`.
 - **Phase G (full unsteady MANVR + ASE)** — gated on Phase D; outline parked
-  (`02_parked.md` G0-e) and the Phase G notes inside `designs/dlm_rfa_flutter_gust.md`.
+  (`02_parked.md` G0-e) and the Phase G notes inside `25_notes/dlm_rfa_flutter_gust.md`.
 
 ---
 

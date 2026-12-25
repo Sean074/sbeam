@@ -244,7 +244,7 @@ def _handle_cbar(fields: list[str], cont: Optional[list[str]], bulk: BulkData) -
     if pb:
         validate_dof(pb, f"CBAR {eid} PB")
     # Releasing the same translation or torsion at both ends leaves an internal
-    # mechanism (designs/cbar_pin_release_condensation.md D5).
+    # mechanism (25_notes/cbar_pin_release_condensation.md D5).
     for d in "1234":
         if d in pa and d in pb:
             raise ValueError(

@@ -1,6 +1,6 @@
 """G6–G8 — the AESURF CID1/CID2 pair loads both halves (#9, DEF-M16).
 
-Design note ``docs/30_future/designs/lateral_cases_aileron_rudder.md`` §2.2–2.3, D1.
+Design note ``docs/25_notes/lateral_cases_aileron_rudder.md`` §2.2–2.3, D1.
 An antisymmetric aileron is ONE label: CID1 = starboard half, CID2 = port half, both
 hinge +y pointing outboard.  Positive deflection is lift-increasing on each half about
 its own axis, so positive AIL = starboard TE-down, port TE-up = roll toward port =

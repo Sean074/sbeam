@@ -5,7 +5,7 @@ $ Rx free; both get Px = 1000, Mx = 10. A transverse force Py = 300 at GB goes s
 $ into the SPC and must leave both elements' response unchanged.
 $ Expected: identical delta, theta, AXIAL, TORQUE (1e-12); CBAR bending and shear columns 0.
 $ Units: SI. E=2.0e11, G=8.0e10, A=1.0e-4, J=2.0e-8, I1=I2=1.0e-8
-$ Gate for designs/rod_element_crod.md (#38): G4
+$ Gate for 25_notes/rod_element_crod.md (#38): G4
 $
 SOL 101
 $

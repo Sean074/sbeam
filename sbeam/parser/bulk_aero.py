@@ -4,7 +4,7 @@ from typing import Optional
 
 from sbeam.model.bulk_data import BulkData
 from sbeam.model.aero import (
-    Aeros, Caero1, Paero1, Pstrip, Stripk, Aefact, W2gj, Wkk, Aecorr, Chordcp, Set1,
+    Aero, Aeros, Mkaero1, Caero1, Paero1, Pstrip, Stripk, Aefact, W2gj, Wkk, Aecorr, Chordcp, Set1,
     Spline2, Attach, Spline0, Aelist, Aecomp, Monpnt1, Monsect,
 )
 from sbeam.parser.bulk_fields import FieldHandler, ContHandler, MultiHandler, to_float, to_int, to_int_opt, expand_int_list_with_thru, list_fields, refuse_after
@@ -31,6 +31,78 @@ def _handle_aeros(fields: list[str], bulk: BulkData) -> None:
         acsid=acsid, rcsid=rcsid, cref=cref, bref=bref,
         sref=sref, symxz=symxz, symxy=symxy,
     )
+
+
+def _handle_aero(fields: list[str], bulk: BulkData) -> None:
+    # AERO  ACSID  VELOCITY  REFC  RHOREF  SYMXZ  SYMXY  ([MSC-QRG-2024-1] p. 1118).
+    # sbeam uses REFC (the reference length of k) for the GAF export, #12.
+    if bulk.aero is not None:
+        raise ValueError("Duplicate AERO card (only one AERO entry is allowed, QRG p.1118 "
+                         "remark 1)")
+    f = fields + [""] * (9 - len(fields))
+    acsid = to_int_opt(f[1])
+    if acsid != 0:
+        raise ValueError(f"AERO: ACSID = {acsid} is not supported; sbeam takes the flow "
+                         "along basic +x, so ACSID must be blank or 0")
+    if not f[3].strip():
+        raise ValueError("AERO: REFC (field 4) is required (Real > 0.0, QRG p.1118)")
+    refc = to_float(f[3])
+    if refc <= 0.0:
+        raise ValueError(f"AERO: REFC must be > 0.0 (QRG p.1118), got {refc}")
+    if not f[4].strip():
+        raise ValueError("AERO: RHOREF (field 5) is required (Real > 0.0, QRG p.1118)")
+    rhoref = to_float(f[4])
+    if rhoref <= 0.0:
+        raise ValueError(f"AERO: RHOREF must be > 0.0 (QRG p.1118), got {rhoref}")
+    velocity = to_float(f[2]) if f[2].strip() else None
+    if velocity is not None and velocity <= 0.0:
+        raise ValueError(f"AERO: VELOCITY must be > 0.0 or blank (QRG p.1118), got {velocity}")
+    symxz, symxy = to_int_opt(f[5]), to_int_opt(f[6])
+    for name, value in (("SYMXZ", symxz), ("SYMXY", symxy)):
+        if value != 0:
+            raise ValueError(f"AERO: {name} = {value} is not supported; sbeam is full-span "
+                             f"only, so {name} must be blank or 0")
+    refuse_after(fields, 7, "AERO")
+    bulk.aero = Aero(acsid=acsid, velocity=velocity, refc=refc, rhoref=rhoref,
+                     symxz=symxz, symxy=symxy)
+
+
+def _handle_mkaero1(fields: list[str], conts: list[list[str]], bulk: BulkData) -> None:
+    # MKAERO1  m1 … m8 / k1 … k8  ([MSC-QRG-2024-1] p. 2257).  Remark 1: blank fields end
+    # the list, so 0.0 cannot be written as a blank; remark 3: the continuation is required.
+    card = f"MKAERO1 (card {len(bulk.mkaero1s) + 1})"
+    rule = "a blank field ends the list (QRG p.2257 remark 1), so MSC would not read the {} after it"
+    machs = [to_float(v) for v in list_fields(fields[1:9], [], card, rule.format("Mach numbers"))]
+    if not machs:
+        raise ValueError(f"{card}: no Mach number given; list 1 to 8 in fields 2-9 "
+                         "(QRG p.2257)")
+    if not conts or not any(v.strip() for v in conts[0][1:]):
+        raise ValueError(f"{card}: the continuation line with the reduced frequencies is "
+                         "required (QRG p.2257 remark 3)")
+    for n, cont in enumerate(conts[1:], start=2):
+        if any(v.strip() for v in cont[1:]):
+            raise ValueError(f"{card}: continuation line {n} is not part of MKAERO1, which "
+                             "holds 1 to 8 reduced frequencies on one line (QRG p.2257); "
+                             "put further values on another MKAERO1 card")
+    ks = [to_float(v) for v in list_fields(conts[0][1:9], [], card,
+                                           rule.format("reduced frequencies"))]
+    for m in machs:
+        # QRG p.2257 prints "Real > 0.0"; 0.0 is accepted (the steady VLM is exact there,
+        # ZAERO's MKAEROZ takes MACH >= 0.0, [ZAERO-UM-9-2] p. 4-258): a registered deviation.
+        if m < 0.0:
+            raise ValueError(f"{card}: Mach numbers must be non-negative, got {m}")
+        if m >= 1.0:
+            raise ValueError(f"{card}: Mach {m} is not supported; sbeam's aerodynamics are "
+                             "subsonic (0 <= M < 1)")
+    for k in ks:
+        if k <= 0.0:
+            raise ValueError(f"{card}: reduced frequency {k} must be > 0.0 (QRG p.2257); "
+                             "sbeam always computes k = 0 and writes it, so it is not listed")
+    for name, values in (("Mach number", machs), ("reduced frequency", ks)):
+        if len(set(values)) != len(values):
+            raise ValueError(f"{card}: a {name} is repeated ({values}); each (m, k) pair "
+                             "is computed once")
+    bulk.mkaero1s.append(Mkaero1(machs=machs, ks=ks))
 
 
 def _handle_aefact(fields: list[str], conts: list[list[str]], bulk: BulkData) -> None:
@@ -461,6 +533,7 @@ def _handle_monsect(fields: list[str], conts: list[list[str]], bulk: BulkData) -
 # Dispatch registration (#48): every keyword handled in this module, in one table each.
 FIELD_HANDLERS: dict[str, FieldHandler] = {
     "AEROS": _handle_aeros,
+    "AERO": _handle_aero,
     "PAERO1": _handle_paero1,
     "PSTRIP": _handle_pstrip,
     "BODYATT": _handle_attach,
@@ -474,6 +547,7 @@ CONT_HANDLERS: dict[str, ContHandler] = {
 }
 MULTI_HANDLERS: dict[str, MultiHandler] = {
     "AEFACT": _handle_aefact,
+    "MKAERO1": _handle_mkaero1,
     "W2GJ": _handle_w2gj,
     "WKK": _handle_wkk,
     "AECORR": _handle_aecorr,

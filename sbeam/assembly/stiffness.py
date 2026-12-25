@@ -135,7 +135,7 @@ def release_indices(pa: str, pb: str) -> list[int]:
 
 
 #: Relative pivot threshold below which a released DOF is only zeroed (D4 of
-#: ``designs/cbar_pin_release_condensation.md``): catches I1 = 0 / J = 0 sections.
+#: ``25_notes/cbar_pin_release_condensation.md``): catches I1 = 0 / J = 0 sections.
 _PIVOT_REL_TOL = 1e-12
 
 
@@ -180,7 +180,7 @@ def released_local_stiffness(
     """Local CBAR stiffness with PA/PB releases condensed: ``(K', T)``.
 
     The single source of the released local stiffness for assembly and every
-    force-recovery path (``designs/cbar_pin_release_condensation.md`` D2).
+    force-recovery path (``25_notes/cbar_pin_release_condensation.md`` D2).
     """
     K = local_stiffness(pbar, mat1, L)
     rel = release_indices(pa, pb)

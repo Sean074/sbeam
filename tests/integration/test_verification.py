@@ -206,7 +206,7 @@ class TestV9Conm2OffsetBending:
 
 # ---------------------------------------------------------------------------
 # V10: CONM2 tip mass on zero-density cantilever — f = sqrt(3EI/mL^3) / (2pi)
-# Verifies Tikhonov regularisation of singular mass matrix (rho=0, no CONM2 inertia)
+# A singular mass matrix (rho=0, no CONM2 inertia): massless DOFs are condensed (#94)
 # ---------------------------------------------------------------------------
 
 E_V10 = 70.0e9
@@ -701,7 +701,7 @@ class TestV20CbushGroundedSpring:
 
 # ---------------------------------------------------------------------------
 # V21–V23 — CBAR pin releases by static condensation (DEF-M17 / #20)
-# Design note: docs/30_future/designs/cbar_pin_release_condensation.md (G1, G2, G2b)
+# Design note: docs/25_notes/cbar_pin_release_condensation.md (G1, G2, G2b)
 # ---------------------------------------------------------------------------
 
 A_V21 = 0.1
@@ -763,7 +763,7 @@ class TestV23ClampedPinnedModalN4:
 
 # ---------------------------------------------------------------------------
 # V24–V27 — CROD / PROD / CONROD rod element (#38)
-# Design note: docs/30_future/designs/rod_element_crod.md (G1–G4)
+# Design note: docs/25_notes/rod_element_crod.md (G1–G4)
 # ---------------------------------------------------------------------------
 
 E_ROD, G_ROD, A_ROD, J_ROD, C_ROD, L_ROD = 2.0e11, 8.0e10, 1.0e-4, 2.0e-8, 2.0e-3, 2.0
@@ -878,3 +878,167 @@ class TestV27CrodVsCbar56:
         for v in (bf.m1_a, bf.m2_a, bf.m1_b, bf.m2_b, bf.v1, bf.v2):
             assert v == pytest.approx(0.0, abs=1e-9)
         assert not hasattr(rf, "m1_a")
+
+
+# ---------------------------------------------------------------------------
+# V28: BAH wing SOL 103 against MSC NASTRAN's printed modes (#94)
+# ---------------------------------------------------------------------------
+
+# MSC.NASTRAN (2005) REAL EIGENVALUES table, CYCLES column, modes 3-8, as printed in
+# models/aero/bah_plane/bah_plane.f06 of the pyNastran repository.
+MSC_BAH_ELASTIC_HZ = (2.454016, 3.753996, 8.702604, 9.002153, 14.50673, 22.15915)
+
+
+class TestV28BahWingModes:
+    """The massless-DOF case of #94 on a vendor benchmark.
+
+    The mass is all in CONM2s, so R1 of the wing grids is massless.  With a tiny
+    mass on those DOFs (the method before #94) round-off put the free plunge mode
+    at 0.06 Hz and the first elastic mode 1e-4 off; condensed, sbeam prints MSC's
+    seven digits.
+    """
+
+    @pytest.fixture(scope="class")
+    def result(self):
+        cc, bulk = parse_bdf(BDF_DIR / "v28_bah_wing_modes.bdf")
+        return run_sol103(bulk, cc.subcases[0])
+
+    def test_elastic_modes_match_msc(self, result) -> None:
+        # MSC prints seven significant figures: half a unit in the last is 2e-7 rel
+        # at worst (14.50673), so 1e-6 is the printed precision, not a fitted band.
+        assert result.frequencies_hz[2:8] == pytest.approx(MSC_BAH_ELASTIC_HZ, rel=1e-6)
+
+    def test_plunge_and_pitch_are_rigid_body_modes(self, result) -> None:
+        # MSC prints 4.4e-08 and 2.7e-07 Hz.  The bound is the zero-frequency
+        # tolerance of 04_modal_analysis.md, four decades below the first elastic mode.
+        assert np.all(result.frequencies_hz[:2] < 1e-4)
+
+    def test_every_mode_has_unit_generalized_mass(self, result) -> None:
+        assert result.generalized_masses == pytest.approx(1.0, rel=1e-9)
+
+
+# ---------------------------------------------------------------------------
+# V29: Q_hh(M, k) against the QHH that MSC NASTRAN wrote (#14, gates G0 and G5)
+# ---------------------------------------------------------------------------
+
+def _read_msc_op4(path: Path) -> list[np.ndarray]:
+    """Every matrix of an ASCII OP4 in MSC's ``1P,5E16.9`` layout, in file order."""
+    lines = path.read_text().splitlines()
+    out, i = [], 0
+    while i < len(lines):
+        ncol, nrow, _form, typ = (int(lines[i][8 * k:8 * k + 8]) for k in range(4))
+        a = np.zeros((nrow, ncol), dtype=complex if typ > 2 else float)
+        i += 1
+        while True:
+            icol, irow, nw = (int(lines[i][8 * k:8 * k + 8]) for k in range(3))
+            n_lines = -(-nw // 5)
+            words = [float(lines[i + 1 + r][16 * c:16 * c + 16]) for r in range(n_lines)
+                     for c in range(len(lines[i + 1 + r].rstrip()) // 16)]
+            i += 1 + n_lines
+            if icol > ncol:
+                break
+            if typ > 2:
+                a[irow - 1:irow - 1 + nw // 2, icol - 1] = (np.array(words[0::2])
+                                                             + 1j * np.array(words[1::2]))
+            else:
+                a[irow - 1:irow - 1 + nw, icol - 1] = words
+        out.append(a)
+    return out
+
+
+class TestV29BahPlaneQhh:
+    """sbeam's Q_hh on the BAH wing with a tail against MSC NASTRAN's own QHH.
+
+    The vendor's number for the doublet-lattice kernel (SB-4): 30 blocks, Mach 0 and
+    0.2, k from 0.001 to 10, real and imaginary parts.  The tail is 0.5 off the wing
+    plane, so the out-of-plane kernel terms are in every block.
+
+    MSC's ten modes are its half model's; five of them are both in MSC's printed
+    eigenvalue table and aerodynamically active: modes 3, 4, 6, 7 and 8 (mode 5, at
+    8.70 Hz, is in-plane bending and its row and column of QHH are zero).  Modes 1 and
+    2 are the two rigid-body modes, which MSC and sbeam are free to mix differently, and
+    modes 9 and 10 (41.23 and 56.56 Hz) are residual vectors MSC adds to the eigenmodes
+    (its second eigenvalue table, "after augmentation of residual vectors"), which
+    sbeam does not compute.
+    """
+
+    MSC_ROWS = (2, 3, 5, 6, 7)                       # 0-based rows of MSC's 10 × 10
+    MSC_HZ = (2.454016, 3.753996, 9.002153, 14.50673, 22.15915)
+    K_CARD_1 = (0.001, 0.05, 0.10, 0.20, 0.50, 1.0, 1.2, 1.5)
+    K_CARD_2 = (2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 10.0)
+    _steady: np.ndarray
+
+    @pytest.fixture(scope="class")
+    def case(self):
+        import warnings
+        from sbeam.solver.gaf import build_gaf_set
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            cc, bulk = parse_bdf(BDF_DIR / "v29_bah_plane_qhh.bdf")
+            gi = build_grid_index(bulk)
+            modes = run_sol103(bulk, cc.subcases[0])
+            phi = modes.mode_shapes
+            # the symmetric modes: every starboard wing grid moves as its port image
+            mirror = ((0, 1.0), (1, -1.0), (2, 1.0), (3, -1.0), (4, 1.0), (5, -1.0))
+            keep = []
+            for j in range(phi.shape[1]):
+                tol = 1e-6 * np.abs(phi[:, j]).max()
+                if all(abs(phi[6 * gi[g] + c, j] - s * phi[6 * gi[g + 100] + c, j]) <= tol
+                       for g in (2, 3, 4, 5, 6) for c, s in mirror):
+                    keep.append(j)
+            hz = modes.frequencies_hz
+            chosen = [next(j for j in keep if abs(hz[j] - f) < 1e-5 * f) for f in self.MSC_HZ]
+            gaf = build_gaf_set(bulk, gi, phi[:, chosen])
+        msc = _read_msc_op4(BDF_DIR.parent / "data" / "bah_plane_qhh.op4")
+        # MSC's block order: each MKAERO1 card in turn; in a card, Mach by Mach
+        order = [(m, k) for ks in (self.K_CARD_1, self.K_CARD_2) for m in (0.0, 0.2) for k in ks]
+        mine = {(b.mach, b.k): b.q_hh for b in gaf.blocks}
+        type(self)._steady = mine[(0.0, 0.0)]            # the k = 0 block sbeam adds (G0)
+        rows = np.ix_(self.MSC_ROWS, self.MSC_ROWS)
+        return hz[chosen], [(m, k, mine[(m, k)], ref[rows]) for (m, k), ref in zip(order, msc)], msc
+
+    def test_the_modes_are_mscs(self, case) -> None:
+        hz, _pairs, _msc = case
+        assert hz == pytest.approx(self.MSC_HZ, rel=1e-6)
+
+    def test_reference_file_is_what_the_test_takes_it_for(self, case) -> None:
+        _hz, pairs, msc = case
+        assert len(msc) == 30 and all(m.shape == (10, 10) for m in msc)
+        # the in-plane mode's row and column are zero in every block
+        assert max(np.abs(m[4, :]).max() + np.abs(m[:, 4]).max() for m in msc) < 1e-12
+        # the k = 0.001 block is the steady matrix: its imaginary part is small
+        assert np.abs(pairs[0][3].imag).max() < 2e-3 * np.abs(pairs[0][3].real).max()
+
+    def test_g0_steady_matrix_equals_mscs_block_at_k_0_001(self, case) -> None:
+        """The vortex lattice, the splines, the modes and the normalisation, before the
+        kernel is in question: sbeam's k = 0 block against the real part of MSC's block at
+        k = 0.001 (their difference is second order in k)."""
+        _hz, pairs, _msc = case
+        mach, k, _got, ref = pairs[0]
+        assert (mach, k) == (0.0, 0.001)
+        steady = self._steady
+        assert np.all(steady.imag == 0.0)
+        assert np.abs(np.abs(steady.real) - np.abs(ref.real)).max() <= 1e-5 * np.abs(ref).max()
+
+    def test_g5_every_block_equals_mscs(self, case) -> None:
+        """Compared free of the sign of each mode: |Q_ij|, the products Q_ij·Q_ji and the
+        diagonal.  The largest difference over the 30 blocks is 2.5e-5 of the block's
+        largest term; MSC's file holds ten digits and its modes seven."""
+        _hz, pairs, _msc = case
+        for mach, k, got, ref in pairs:
+            scale = np.abs(ref).max()
+            where = f"Mach {mach}, k {k}"
+            assert np.abs(np.abs(got) - np.abs(ref)).max() <= 1e-4 * scale, where
+            assert np.abs(np.diag(got) - np.diag(ref)).max() <= 1e-4 * scale, where
+            assert np.abs(got * got.T - ref * ref.T).max() <= 1e-4 * scale ** 2, where
+
+    def test_g5_signed_comparison(self, case) -> None:
+        """With each mode's sign fixed once, from the steady block, all 30 complex blocks
+        agree term by term: the imaginary part has MSC's sign."""
+        _hz, pairs, _msc = case
+        got0, ref0 = pairs[0][2], pairs[0][3]
+        sign = np.sign(got0[0, :].real * ref0[0, :].real)
+        flip = np.outer(sign, sign)
+        for mach, k, got, ref in pairs:
+            assert np.abs(got * flip - ref).max() <= 1e-4 * np.abs(ref).max(), (mach, k)
+        assert max(np.abs(ref.imag).max() / np.abs(ref).max() for *_x, ref in pairs) > 0.5

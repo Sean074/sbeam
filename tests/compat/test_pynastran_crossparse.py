@@ -219,6 +219,12 @@ def _sbeam_view(b: BulkData) -> dict[str, dict[Any, dict[str, Any]]]:
                  for k, t in b.trims.items()},
         "TABLED1": {k: dict(x=list(t.xs), y=list(t.ys)) for k, t in b.tabled1s.items()},
         "DIVERG": {k: dict(nroots=d.nroots, machs=list(d.machs)) for k, d in b.divergs.items()},
+        # #12: the reference chord of k and the Mach × k tables, in deck order
+        "AERO": ({} if b.aero is None else {"card": dict(
+            acsid=b.aero.acsid, velocity=b.aero.velocity, refc=b.aero.refc,
+            rhoref=b.aero.rhoref, symxz=b.aero.symxz, symxy=b.aero.symxy)}),
+        "MKAERO1": {n: dict(machs=list(c.machs), ks=list(c.ks))
+                    for n, c in enumerate(b.mkaero1s)},
         "SPC": {"all": dict(v=_sbeam_spcs(b))},
         "SUPORT": {"all": dict(v=sorted((s.gid, s.dofs) for s in b.supports))},
         # #86: MSC's MONPNT1, aerodynamic or structural by its AECOMP; CD = CP in sbeam
@@ -330,6 +336,11 @@ def _pyn_view(m: Any) -> dict[str, dict[Any, dict[str, Any]]]:
     v["TABLED1"] = {k: dict(x=_f(t.x), y=_f(t.y))
                     for k, t in m.tables_d.items() if t.type == "TABLED1"}
     v["DIVERG"] = {k: dict(nroots=d.nroots, machs=_f(d.machs)) for k, d in m.divergs.items()}
+    v["AERO"] = ({} if m.aero is None else {"card": dict(
+        acsid=m.aero.acsid, velocity=m.aero.velocity, refc=m.aero.cref,
+        rhoref=m.aero.rho_ref, symxz=m.aero.sym_xz, symxy=m.aero.sym_xy)})
+    v["MKAERO1"] = {n: dict(machs=_f(list(c.machs)), ks=_f(list(c.reduced_freqs)))
+                    for n, c in enumerate(m.mkaeros)}
     spcs = set()
     for sid, L in m.spcs.items():
         for c in L:
@@ -501,6 +512,38 @@ def _crafted(lines: list[str], tmp: Path) -> list[str]:
         "cbush-defaults", "cbush-s", "cbar-pid-offt"])
 def test_crafted_cards_agree(lines, tmp_path):
     assert _crafted(_GRIDS + lines, tmp_path) == []
+
+
+@pytest.mark.parametrize("lines", [
+    ["MKAERO1, .1, .7", "+, .3, .6, 1.0"],
+    ["MKAERO1       .1      .7", "              .3      .6     1.0"],
+], ids=["free", "fixed"])
+def test_qrg_mkaero1_example_reads_as_pynastran_reads_it(lines, tmp_path):
+    """The QRG's own example card (p. 2257), not a repository deck (#143 item 5): the
+    same Machs and reduced frequencies, so the same six pairs."""
+    model, failed = _pynastran(lines, tmp_path)
+    assert not failed
+    card = _read_cards(lines).mkaero1s[0]
+    assert [list(c.machs) for c in model.mkaeros] == [card.machs] == [[0.1, 0.7]]
+    assert [list(c.reduced_freqs) for c in model.mkaeros] == [card.ks] == [[0.3, 0.6, 1.0]]
+
+
+@pytest.mark.parametrize("lines, card", [
+    (["MKAERO1, .5", "+, 1"], "MKAERO1"),
+    (["AEROS, 0, 0, 1, 4, 4"], "AEROS"),
+])
+def test_an_integer_in_a_real_field_is_read_by_sbeam_and_refused_by_pynastran(lines, card,
+                                                                              tmp_path):
+    """sbeam reads ``1`` in a Real field as 1.0 on every card (one reader, ``to_float``);
+    pyNastran refuses the card: "must be a float (not an integer)" (deviation register
+    §1; #143 item 4)."""
+    bulk = _read_cards(lines)
+    if card == "MKAERO1":
+        assert bulk.mkaero1s[0].ks == [1.0]
+    else:
+        assert (bulk.aeros.cref, bulk.aeros.bref, bulk.aeros.sref) == (1.0, 4.0, 4.0)
+    _model, failed = _pynastran(lines, tmp_path)
+    assert failed == {card}
 
 
 @pytest.mark.parametrize("lines, match", [

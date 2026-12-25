@@ -10,7 +10,8 @@ import os
 import re
 import warnings
 from collections import Counter
-from typing import Optional
+from contextlib import contextmanager
+from typing import Generator, Optional
 
 from sbeam.model.bulk_data import BulkData
 from sbeam.parser import bulk_aero, bulk_dmi, bulk_structural, bulk_trim
@@ -65,6 +66,7 @@ _UNSUPPORTED_CARDS: dict[str, str] = {
     "DMIJI": "aero direct matrix input on interference bodies (sbeam has no CAERO2)",
     # damping
     "TABDMP1": "modal damping table (the MANVR transient takes its damping from ZETA)",
+    "MKAERO2": "Mach-frequency pairs; give the table as MKAERO1 (#12)",
     # ZAERO cards whose names sbeam borrowed with its own layout until v0.4.1 (#87).  ZAERO's
     # meaning is not implemented; sbeam's cards now carry names no vendor defines
     "MLOADS": "ZAERO maneuver loads (ASE state space); sbeam's transient driver is now MANVR (#87)",
@@ -102,6 +104,41 @@ assert len(HANDLED_CARDS) == len(_FIELD_HANDLERS) + len(_CONT_HANDLERS) + len(_M
     "a bulk keyword is registered by more than one handler table"
 
 
+#: What Python says when ``int()`` or ``float()`` is given text it cannot read, and what
+#: the field should have held.  Every card handler converts its fields with these two.
+_CONVERSION_FAULTS = (
+    (re.compile(r"invalid literal for int\(\) with base 10: '(.*)'$"), "an integer"),
+    (re.compile(r"could not convert string to float: '(.*)'$"), "a number"),
+)
+
+
+@contextmanager
+def _naming_the_field(keyword: str, fields: list[str],
+                      conts: list[list[str]]) -> Generator[None, None, None]:
+    """Turn a field that does not convert into an error naming the card and the field.
+
+    A handler's own ``ValueError`` already names its card and passes through.  The bare
+    conversion error of ``int()`` or ``float()`` names neither (process rule 9), so it is
+    rewritten here, once for every card: the field is found by its text in the card.
+    """
+    try:
+        yield
+    except ValueError as exc:
+        for pattern, kind in _CONVERSION_FAULTS:
+            match = pattern.match(str(exc))
+            if match is None:
+                continue
+            text = match.group(1).strip()
+            where = [f"field {i + 1}" for i, f in enumerate(fields) if i and f.strip() == text]
+            where += [f"continuation {c + 1} field {i + 1}" for c, row in enumerate(conts)
+                      for i, f in enumerate(row) if i and f.strip() == text]
+            card = ", ".join(f.strip() for f in fields).rstrip(", ")
+            raise ValueError(
+                f"{keyword} {' and '.join(where) or 'card'}: '{text}' is not {kind} "
+                f"(card: {card})") from None
+        raise
+
+
 def _read_cards(lines: list[str]) -> BulkData:
     """Read every card into a BulkData, checking each card on its own (phase 1 of 2).
 
@@ -121,12 +158,15 @@ def _read_cards(lines: list[str]) -> BulkData:
             unsupported[keyword] += 1
         elif keyword in _FIELD_HANDLERS:
             _refuse_unread(keyword, fields, conts, 0)
-            _FIELD_HANDLERS[keyword](fields, bulk)
+            with _naming_the_field(keyword, fields, conts):
+                _FIELD_HANDLERS[keyword](fields, bulk)
         elif keyword in _CONT_HANDLERS:
             _refuse_unread(keyword, fields, conts, 1)
-            _CONT_HANDLERS[keyword](fields, conts[0] if conts else None, bulk)
+            with _naming_the_field(keyword, fields, conts):
+                _CONT_HANDLERS[keyword](fields, conts[0] if conts else None, bulk)
         elif keyword in _MULTI_HANDLERS:
-            _MULTI_HANDLERS[keyword](fields, conts, bulk)
+            with _naming_the_field(keyword, fields, conts):
+                _MULTI_HANDLERS[keyword](fields, conts, bulk)
         elif keyword in _HARMLESS_CARDS:
             warnings.warn(f"BDF card '{keyword}' ignored ({_HARMLESS_CARDS[keyword]})",
                           UserWarning, stacklevel=3)
@@ -250,6 +290,7 @@ def parse_bdf(filepath: StrPath, text: Optional[str] = None) -> tuple[CaseContro
     cc.include = cc.includes[0] if cc.includes else None
     bulk = parse_bulk_data(_bulk_section(lines[begin + 1:], origins[begin + 1:]))
     _check_mass_case_selectors(cc, bulk)
+    _check_gaf_request(cc, bulk)
     _merge_grdpnt(cc, bulk)
     return cc, bulk
 
@@ -266,6 +307,18 @@ def _merge_grdpnt(cc: CaseControl, bulk: BulkData) -> None:
         raise ValueError(f"PARAM,GRDPNT is {cc.grdpnt} in case control and {bulk.grdpnt} in "
                          "the bulk data; give it once (the QRG states no precedence, p.570)")
     bulk.grdpnt = cc.grdpnt
+
+
+def _check_gaf_request(cc: CaseControl, bulk: BulkData) -> None:
+    """MKAERO1 is acted on only by a SOL 103 subcase with MODEXP (#12, D4)."""
+    if not bulk.mkaero1s:
+        return
+    if cc.sol != 103 or not any(sc.modexp_set is not None for sc in cc.subcases):
+        raise ValueError(
+            "MKAERO1 card(s) present but no SOL 103 subcase has MODEXP: the generalized "
+            "aerodynamic forces are written with the modal model that MODEXP exports, so "
+            "the table would not be acted on. Add MODEXP(OP4) = n to a SOL 103 subcase, or "
+            "remove MKAERO1 and AERO")
 
 
 def _check_mass_case_selectors(cc: CaseControl, bulk: BulkData) -> None:

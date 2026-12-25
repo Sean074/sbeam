@@ -9,7 +9,7 @@ no item bodies** — the pre-migration backlog with all bodies is preserved in g
 [`02_parked.md`](02_parked.md) as before — real but unscheduled, and deliberately **not**
 issues; activating one means opening an issue for it and deleting the parked entry.
 
-**Numbering:** issue numbers (`#N`) replace step numbers for new work; `docs/40_history/`
+**Numbering:** issue numbers (`#N`) replace step numbers for new work; `docs/90_record/`
 entries reference `#N` going forward. Existing Step 1–68 references stand; no new step
 numbers are assigned.
 
@@ -49,7 +49,7 @@ refuse-instead-of-skip, order-independent bulk data, pyNastran cross-parse in CI
 
 Issues carry the mission tag as labels: `mission:E` essential to the mission path,
 `mission:V` valuable (fidelity/usability, not blocking). The 2026-08-02 release-scope
-decisions stand (see `docs/40_history/06_sol144_static_aeroelastic.md`). Decision record
+decisions stand (see `docs/90_record/06_sol144_static_aeroelastic.md`). Decision record
 for the 2026-11-21 re-cut: [#99](https://github.com/Sean074/sbeam/issues/99).
 
 ---
@@ -60,27 +60,30 @@ for the 2026-11-21 re-cut: [#99](https://github.com/Sean074/sbeam/issues/99).
 |---|---|---|
 | [v0.3.0](https://github.com/Sean074/sbeam/milestone/1) — **Solver capability mature** — ✅ **released `v0.3.0` 2026-10-25** | SOL 144 + MANVR engineering-complete **including lateral**: transient monitors, net_loads decision, thrust-in-trim, DEF-M15/M16 closed, aileron/rudder capability with conventions decided, stable documented output schemas, CBAR pin-release/stress/plane defects closed (DEF-M17/M18/M21), rod element for engine pylon struts, viewer moved out of the solver (#34). | #2, #3, #6, #8–#10, #20, #21, #30, #31, #34, #37, #38, #52–#54 |
 | [v0.4.0](https://github.com/Sean074/sbeam/milestone/2) — **Faithful NASTRAN input** — ✅ **released `v0.4.0` 2026-11-22** | What shipped 16–18 Nov (the [compatibility audit](../50_reviews/2026-11-16_nastran_zaero_audit.md): #48, #51, #55, #57–#83, #98) plus the WT2/WKK/CBUSH defects (#72, #96, #97), panel-normal sign convention (#84), MONPNT layouts (#86), round-off noise (#49) and the mass-case construction decided once with sloads (#102 ↔ sloads #436). Tag, then merge `release/0.4.0` to `main`; first colleague install from the tag on the Air. | — (all closed; tagged `v0.4.0`) |
-| [v0.4.1](https://github.com/Sean074/sbeam/milestone/7) — **Viewer authoring + reduced-model export** — ✅ **released `v0.4.1` 2026-11-28** | An engineer authors, runs and reviews every solver capability from the viewer (scope agreed in #11, [`designs/v040_gui_scope.md`](designs/v040_gui_scope.md); work in #111–#121); SOL 103 free-free modal model written as OP4 + Universal 55 at a named interface set, read by pyNastran and by Flaps (#100); ZAERO-layout decision applied (#87); f06 compatibility (#90); docs (#91, #95). | — (all closed; tagged `v0.4.1`. #125 and #126 are open with no milestone) |
+| [v0.4.1](https://github.com/Sean074/sbeam/milestone/7) — **Viewer authoring + reduced-model export** — ✅ **released `v0.4.1` 2026-11-28** | An engineer authors, runs and reviews every solver capability from the viewer (scope agreed in #11, [`25_notes/v040_gui_scope.md`](../25_notes/v040_gui_scope.md); work in #111–#121); SOL 103 free-free modal model written as OP4 + Universal 55 at a named interface set, read by pyNastran and by Flaps (#100); ZAERO-layout decision applied (#87); f06 compatibility (#90); docs (#91, #95). | — (all closed; tagged `v0.4.1`. #125 and #126 are open with no milestone) |
 | [v0.4.2](https://github.com/Sean074/sbeam/milestone/8) — **Documentation in the viewer** — ✅ **released `v0.4.2` 2026-11-28** | The user documentation ships in the wheel and is read, navigated and searched from a Documentation page of the viewer, so it matches the installed version and needs no network. Decided 2026-11-27 over a hosted book; GitHub readers keep `docs/00_INDEX.md`. No solver change. | — (all closed; tagged `v0.4.2`) |
-| [v0.5.0](https://github.com/Sean074/sbeam/milestone/3) — **DLM + GAF export** | Complex unsteady AIC anchored to the validated VLM at k = 0 (D0–D3); Q(k, M) over the MKAERO1 Mach×k table as OP4; AMODE Phase 1; matrix store. **Gate:** [`flaps_env/docs/sbeam_handoff.md`](https://github.com/Sean074/flaps_env/blob/main/docs/sbeam_handoff.md) — Goland wing through Flaps at 175.7 m/s / 10.5 Hz; HA145B and NASTRAN-95 D10-02 parity. No flutter solver in sbeam. | #14, #12, #13, #15, #7, #28, #88, #94 |
-| [v0.6.0](https://github.com/Sean074/sbeam/milestone/4) — **Dynamic gust loads + sgear load recovery** | RFA state-space, SOL 146 discrete gust + continuous turbulence, Monitor Phase 3 (#16) — gust *loads*; airframe loads recovered from sgear's landing time histories by mode acceleration (#101, `sbeam_tools`). | #16, #101 |
-| [v0.7.0](https://github.com/Sean074/sbeam/milestone/6) — **The loads process** | Design-case matrix → run → envelope/critical-case report → downselect → LRA delivery package for stress. Built once on the complete set of case families. Definition: [`loads_process.md`](loads_process.md) | #4, #5, #29, #35, #36, #41–#44 |
-| [v1.0.0](https://github.com/Sean074/sbeam/milestone/5) — Hardening | AMODE Phase 2 + hardening scope from #18; interface-stability promise on BDF/case-control/f06/OP4 | #17, #18 |
+| [v0.5.0](https://github.com/Sean074/sbeam/milestone/3) — **DLM + GAF export** — ✅ **released `v0.5.0` 2026-12-25** | Complex unsteady AIC anchored to the validated VLM at k = 0 (D0–D3); Q(k, M) over the MKAERO1 Mach×k table as OP4. **Gate:** [`flaps_env/docs/sbeam_handoff.md`](https://github.com/Sean074/flaps_env/blob/main/docs/sbeam_handoff.md) — Goland wing through Flaps, the only gate (decided 2026-12-21; HA145B and NASTRAN-95 D10-02 parity go to the v1.0.0 scoping, #18). No flutter solver in sbeam. | #14, #12, #94 (SOL 103 anomalies), #126, #145 (the gate, restated 2026-12-25), #146 (theory pages) |
+| [v0.6.0](https://github.com/Sean074/sbeam/milestone/4) — **Dynamic gust loads** | RFA state-space, SOL 146 discrete gust + continuous turbulence, Monitor Phase 3 (#16) — gust *loads*. | #16 |
+| [v0.7.0](https://github.com/Sean074/sbeam/milestone/6) — **The loads process** | Design-case matrix → run → envelope/critical-case report → downselect → LRA delivery package for stress. Built once on the complete set of case families. The first delivery is the clean configuration: 25.345 high-lift cases (#43) and control-surface loads (#44) are absent and the package says so. Definition: [`loads_process.md`](loads_process.md) | #4, #5, #29, #35, #36, #41, #42, #88 |
+| [v1.0.0](https://github.com/Sean074/sbeam/milestone/5) — Hardening | AMODE Phases 1–2 + hardening scope from #18; interface-stability promise on BDF/case-control/f06/OP4 | #13, #17, #18, #43, #44, #103, #142 |
 
-Unscheduled small items carry the `opportunistic` label and no milestone (#19, #22, #26,
-#27, #50, #85, #89, #92, #93) — do them when adjacent, and close them like any other issue.
-#25 (G0-d unsteady corrections) stays superseded by the DLM.
+Unscheduled small items carry the `opportunistic` label and no milestone (#22, #26, #27,
+#28, #50, #85, #89, #92, #93, #105, #109, #110, #125) — do them when adjacent, and close them
+like any other issue. Parked with no milestone on 2026-12-21, each with its reason and the
+condition that reactivates it in the issue: #7 (nonplanar Trefftz CDi), #15 (matrix store),
+#101 (sgear load recovery; waits for sgear #34). #141 waits as deviation P-SB4. #19 and #25
+are closed into [`02_parked.md`](02_parked.md).
 
 **Required convention decisions** (aileron/rudder signs, end-A moment face, prop
 handedness, ROLL reference) are checklist blocks inside their consuming issues (#6, #8,
 #9, #10, #21) — each is made in the design note of the first step that consumes it, never
 invented ad hoc, and lands in `09_conventions.md` with a gate. *Decided 2026-10-24:* ROLL
 reference (#8), aileron and rudder signs (#9/#10) — design note
-[`designs/lateral_cases_aileron_rudder.md`](designs/lateral_cases_aileron_rudder.md); end-A
+[`25_notes/lateral_cases_aileron_rudder.md`](../25_notes/lateral_cases_aileron_rudder.md); end-A
 face (#21, 2026-10-24); propeller handedness (#6, 2026-10-24) — design note
-[`designs/thrust_in_trim_applied_load.md`](designs/thrust_in_trim_applied_load.md) D6, charter
+[`25_notes/thrust_in_trim_applied_load.md`](../25_notes/thrust_in_trim_applied_load.md) D6, charter
 §10. None open. **Bank-angle scope** was
-decided 2026-09-05 ([`designs/vn_matrix_23337.md`](designs/vn_matrix_23337.md) O2): out of
+decided 2026-09-05 ([`25_notes/vn_matrix_23337.md`](../25_notes/vn_matrix_23337.md) O2): out of
 scope as a case family, since a steady coordinated turn at load factor n is
 aerodynamically identical to a symmetric pull-up at n on this model, and the part that is
 not — roll/yaw rate and sideslip — belongs with the lateral work (#10). *Open decisions

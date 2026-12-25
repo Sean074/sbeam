@@ -11,7 +11,7 @@ Every card and case-control keyword sbeam reads; the sections below give each ca
 - **Mass:** CONM2, MASSCASE, MASSSET (MSC)
 - **Constraints/loads:** SPC, SPC1, FORCE, MOMENT, LOAD, GRAV
 - **Eigenvalue:** EIGRL
-- **Aero (Phase A/C):** AEROS, CAERO1, PAERO1, AEFACT, W2GJ, WKK, DMIJ (W2GJ), DMIK (WKK), AECORR, CPINJ,
+- **Aero (Phase A/C):** AEROS, AERO, MKAERO1, CAERO1, PAERO1, AEFACT, W2GJ, WKK, DMIJ (W2GJ), DMIK (WKK), AECORR, CPINJ,
   PSTRIP, STRIPK, SPLINE2, LOADINJ, BODYATT, SET1, AELIST, AESTAT, AESURF, TRIM, TRIMVAR,
   TRIMINEQ, TRIMWGT, SUPORT, DIVERG, MONPNT1, MONSECT, AECOMP, GUSTLF
 - **Transient maneuver (G0):** MANVR, MANTRIM, MANCMD, MANTIME, MANPRNT, TABLED1
@@ -97,7 +97,7 @@ continuation lines are harmless. Before #63 such lines were dropped without a me
 components past the second line, AESURF limits, EIGRL options, MSC's second MONPNT1 line).
 
 **Vendor fields tables (#95).** Each MSC card's section ends with a table of the fields in
-MSC's layout, sorted by what sbeam does with them (CLAUDE.md rule 7):
+MSC's layout, sorted by what sbeam does with them (`CLAUDE.md` rule SB-1):
 
 - **Read** — the value enters the model. A note in brackets gives a limit on the value.
 - **Refused** — a non-blank value (or the value named) refuses the deck.
@@ -175,7 +175,7 @@ but the deck is refused either way.
 
 sbeam reads MSC NASTRAN cards in MSC's layout and ZAERO cards in ZAERO's layout (#99). The
 cards below are **sbeam's own**: no MSC or ZAERO card has their name, so a deck that uses
-them is an sbeam deck and will not run in MSC or ZAERO (CLAUDE.md rule 7: a vendor card
+them is an sbeam deck and will not run in MSC or ZAERO (`CLAUDE.md` rule SB-2: a vendor card
 name keeps the vendor layout; an sbeam extension takes a name no vendor defines). The
 names were checked against the MSC 2024.1 QRG and the ZAERO 9.2 User's Manual. Converting
 an sbeam deck for MSC is a job for a command-line tool outside the solver, not for these
@@ -239,7 +239,7 @@ Every line above `BEGIN BULK` must be a command in the tables below; any other l
 | `MANVR` | int | Transient maneuver-loads SID (references `MANVR` bulk card; runs the Step 63 free-flight modal solver `solver/maneuver_modal.py` when the card's NMODES/METHOD/ZETA select it, else the prescribed-rigid direct solver `solver/maneuver_qs.py`; SOL 144, Phase G0) |
 | `GUSTLF` | int | Gust load-factor case SID (references `GUSTLF` bulk card; FAR/CS 23.341 gust case run as a SOL 144 trim; sbeam extension) |
 | `SET` | list | `SET n = i1, i2, i3 THRU i4 EXCEPT i5 …` or `SET n = ALL` (QRG p.625; #100). Integer lists only, used by `MODEXP`; a SET under a `SUBCASE` is that subcase's. EXCEPT drops numbers inside the preceding THRU range; numbers outside it are members (remark 3). Real, `101/T1` and literal forms are refused. A SET may be redefined |
-| `MODEXP` | int | **sbeam-only command** (#100): `MODEXP(OP4,UF) = n` writes the reduced modal model of a SOL 103 subcase at the grids of SET n — `<deck>.op4` (MHH, KHH, PHIA, PHIX), `<deck>_dofmap.csv`, `<deck>.uf`; schema in `10_export_schemas.md` §7. Describers `OP4`, `UF` choose the files (both when none). Refused outside SOL 103, with EIGRL NORM = MAX, or naming no SET |
+| `MODEXP` | int | **sbeam-only command** (#100): `MODEXP(OP4,UF) = n` writes the reduced modal model of a SOL 103 subcase at the grids of SET n — `<deck>.op4` (MHH, KHH, PHIA, PHIX), `<deck>_dofmap.csv`, `<deck>.uf`; schema in `10_export_schemas.md` §7. Describers `OP4`, `UF` choose the files (both when none). Refused outside SOL 103, with EIGRL NORM = MAX, or naming no SET. In a deck with `MKAERO1` the OP4 also holds `QHHL` and `<deck>_qhh.csv` is written (#12; the `OP4` describer is then required) |
 | `MASSCASE` | int | Payload / mass case SID (references `MASSCASE` bulk card, Step 60); the subcase runs at the resolved mass configuration — baseline when absent |
 | `MASSSET` | int | MSC mass combination ID (references an MSC `MASSSET` bulk entry; QRG p.482; #102). One of `MASSCASE`/`MASSSET` per subcase; each must select its own kind of card. `MASS` is not a usable abbreviation |
 | `DISPLACEMENT` | — | Accepted; displacements are **always printed** whatever its value (`= NONE` included). sbeam reads the request but no output depends on it (#91) |
@@ -686,7 +686,7 @@ CBAR, 5, 1, 5, 6, 0.0, 1.0, 0.0
 
 Two-node rod element: axial stiffness `EA/L` and torsional stiffness `GJ/L` along the
 element axis GA→GB, no bending or shear (#38; design note
-`30_future/designs/rod_element_crod.md`). The consumer is pin-ended struts such as
+`25_notes/rod_element_crod.md`). The consumer is pin-ended struts such as
 engine-pylon braces, which were previously modelled as `CBAR` with `PA=PB=56`.
 
 **Format:**
@@ -1180,8 +1180,9 @@ When CID ≠ 0, the offset and inertia tensor are rotated to global before assem
 
 > **Singular mass warning (SOL 103):** a CONM2 with zero offset and zero inertia on a
 > model with `rho = 0.0` MAT1s populates only the three translational DOFs at its grid
-> — the global mass matrix is singular. `solve_modes` applies Tikhonov regularisation
-> to zero-mass DOFs; see `docs/10_standard/04_modal_analysis.md`.
+> — the global mass matrix is singular. `solve_modes` condenses the massless DOFs out
+> statically, and the model has only as many modes as it has mass-carrying DOFs; see
+> "Massless DOFs" in `docs/10_standard/04_modal_analysis.md`.
 
 **Examples:**
 ```
@@ -1734,6 +1735,104 @@ AEROS, 0, 0, 2.0, 10.0, 20.0, 0, 0
 |---|---|
 | Read | ACSID (0 or a CORD2R parallel to basic), RCSID, REFC, REFB, REFS, SYMXZ, SYMXY (both read here; a non-zero value is refused when the aero model is built) |
 | Refused | field 9 (blank in MSC's layout; sbeam's MACH until v0.4.1) |
+| Ignored | — |
+<!-- /vendor-fields -->
+
+---
+
+### AERO — Reference Data of Unsteady Aerodynamics
+
+MSC's `AERO` ([MSC-QRG-2024-1] p. 1118). sbeam reads it for one value: `REFC`, the
+reference length of the reduced frequency k = ω·REFC/(2V) of the generalized aerodynamic
+forces that an `MKAERO1` table asks for (#12; design note `25_notes/matrix_gaf_export.md`).
+
+**Format:**
+```
+AERO  ACSID  VELOCITY  REFC  RHOREF  SYMXZ  SYMXY
+```
+
+| Field | Variable | Type | Description | Default |
+|-------|----------|------|-------------|---------|
+| ACSID | `acsid` | int | Must be blank or `0`: the flow is along basic +x | `0` |
+| VELOCITY | `velocity` | float | > 0.0 or blank. Checked and stored; used by no result (MSC uses it only in response analysis, remark 5) | blank |
+| REFC | `refc` | float | Reference length for k; > 0.0. Flaps' reduced frequency is rf = k/b with b = REFC/2 | required |
+| RHOREF | `rhoref` | float | > 0.0. Checked and stored; used by no result (the density belongs to the flutter solution, which is Flaps') | required |
+| SYMXZ, SYMXY | `symxz`, `symxy` | int | Must be blank or `0`: sbeam is full-span only | `0` |
+
+One `AERO` per deck. It is read only together with `MKAERO1`: an `AERO` in a deck with no
+`MKAERO1` is refused, because nothing would act on it. A deck may carry both `AERO` and
+`AEROS`; their `REFC` must agree.
+
+**Example:**
+```
+AERO, 0, 50.0, 1.83, 1.225
+```
+
+<!-- vendor-fields:AERO -->
+**Vendor fields** (MSC QRG 2024.1 printed p. 1118; gate `tests/docs/test_field_dispositions.py`):
+
+| Disposition | Fields |
+|---|---|
+| Read | REFC (the reference length of k; it must equal the AEROS REFC); VELOCITY and RHOREF (checked and stored, used by no result: they belong to the flutter or response solution, which sbeam does not run) |
+| Refused | ACSID non-zero (the flow is along basic +x); SYMXZ, SYMXY non-zero (full-span only); fields 8–9; a second AERO |
+| Ignored | — |
+<!-- /vendor-fields -->
+
+---
+
+### MKAERO1 — Mach Number and Reduced Frequency Table
+
+MSC's `MKAERO1` ([MSC-QRG-2024-1] p. 2257): the (Mach, k) pairs at which the generalized
+aerodynamic force matrix Q_hh is computed (#12).
+
+**Format:**
+```
+MKAERO1  m1  m2  m3  m4  m5  m6  m7  m8
++        k1  k2  k3  k4  k5  k6  k7  k8
+```
+
+| Field | Variable | Type | Description |
+|-------|----------|------|-------------|
+| m1–m8 | `machs` | float | 1 to 8 Mach numbers, 0 ≤ m < 1. A blank field ends the list (remark 1) |
+| k1–k8 | `ks` | float | 1 to 8 reduced frequencies, k > 0. A blank field ends the list. The continuation line is required (remark 3) |
+
+- **Every combination** (mi, kj) of a card is used (remark 2). Several cards are permitted
+  (remark 4); a pair given by two cards is refused, and so are two Mach numbers closer
+  than 1e-6.
+- **k = 0 is never listed and always written.** MSC's card cannot hold it (remark 1). sbeam
+  computes the steady matrix for every Mach of the table and writes it as that Mach's
+  first block, as ZAERO adds k = 0 to its own list ([ZAERO-UM-9-2] MKAEROZ remark 8,
+  p. 4-262).
+- **What reads it.** A SOL 103 subcase with `MODEXP(OP4) = n`: the table's matrices are
+  written as `QHHL` in that subcase's OP4, on the modes it exports, with `<stem>_qhh.csv`
+  (`10_export_schemas.md` §7). `MKAERO1` in any other deck is refused. `AERO` is required
+  with it, and so is at least one `CAERO1`.
+- **k > 0 is the doublet-lattice matrix** (#14; `20_theory/03_unsteady_aerodynamics.md`),
+  by MSC's default method: parabolic along the doublet line. Panels may lie in different
+  planes (a fin, a tail above the wing). Refused, before the first solve where the deck
+  shows it: a `PSTRIP` strip body in the model (it has no unsteady aerodynamics), and a
+  control point that lies on the line of another panel's strip edge (align the strips).
+  A control point within 5 % of a strip half-width of such a line draws a warning: the
+  matrix is then sensitive to that distance.
+- **Largest k.** Above REFC/(4·Δx) for a panel, with Δx its largest box chord, sbeam
+  warns and names the panel (remark 5 states the limit as advice).
+- Correction cards (`WKK`, `AECORR`) apply at every Mach and every k of the table as they
+  do in SOL 144: the factor found in steady flow multiplies the complex pressures. An `AECORR` ratio is formed at the card's own Mach, and the f06 lists, for each
+  table Mach, the cards applied and the Mach each ratio is from.
+
+**Example:**
+```
+MKAERO1, 0.5
++, 0.000915, 0.0915, 0.2745, 1.83
+```
+
+<!-- vendor-fields:MKAERO1 -->
+**Vendor fields** (MSC QRG 2024.1 printed p. 2257; gate `tests/docs/test_field_dispositions.py`):
+
+| Disposition | Fields |
+|---|---|
+| Read | m1–m8 (0 ≤ m < 1), k1–k8 (k > 0); every (m, k) combination of a card; several cards |
+| Refused | no continuation line; a value after a blank field; m ≥ 1; k ≤ 0 (k = 0 is always computed and is not listed); a repeated m, k or (m, k) pair; a third line |
 | Ignored | — |
 <!-- /vendor-fields -->
 
@@ -3032,7 +3131,7 @@ Sweeps the MONPNT1 integrand over a list of cut planes, producing the
 per-station `{shear, bending, torque}` table a stress group sizes a surface from.
 Where a structural `MONPNT1` gives **one** resultant, a `MONSECT` gives **one per station**.
 
-![Section-cut geometry and component labelling](../figures/section_cut.svg)
+![Section-cut geometry and component labelling](../20_theory/figures/section_cut.svg)
 
 **Format:**
 ```
@@ -3397,6 +3496,7 @@ under "Supported cards at a glance" (top of this file) is refused.
 | Coordinate systems | `CORD1R`, `CORD1C`, `CORD1S`, `CORD2C`, `CORD2S` | `CORD2R` |
 | Constraints | `MPC`, `MPCADD`, `SPCADD`, `RBE1` | `RBE2`, `RBAR`, `RBE3`; one `SPC`/`SPC1` set per subcase |
 | Direct matrix input (#55) | `DMI`, `DMIG`, `DMIAX`, `DMIJI`; `DMIJ`/`DMIK` with any name but W2GJ/WKK | For W2GJ/WKK: `DMIJ W2GJ` / `DMIK WKK` on box IDs (#104) or the native `W2GJ` / `WKK` cards. `DMI` rows need a CAERO1 order the manuals do not state |
+| Unsteady aerodynamics | `MKAERO2` | `MKAERO1` (#12) |
 | Damping (#55) | `TABDMP1` | The MANVR transient's `ZETA`; no SDAMP |
 | ZAERO cards sbeam once borrowed (#87) | `MLOADS`, `MLDTRIM`, `MLDTIME`, `MLDCOMD`, `MLDPRNT`, `CHORDCP`, `SPLINE0`, `ATTACH`, `TRIMOBJ`, `TRIMCON` | sbeam's own cards, renamed in v0.4.1 — see [sbeam-only cards](#sbeam-only-cards). ZAERO's meaning of these names is not implemented |
 

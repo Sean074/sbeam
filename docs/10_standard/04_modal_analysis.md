@@ -101,17 +101,45 @@ Natural frequencies: `f = omega / (2 * pi)`
 
 The number of modes returned is the lesser of:
 - `ND` from the EIGRL card
-- Number of free DOFs
+- Number of free DOFs that carry mass (see "Massless DOFs" below)
 
 **V1/V2 frequency filtering is not implemented in sbeam Phase 1.** If V1 or V2 are present on the EIGRL card, sbeam emits a `UserWarning` and returns all ND modes regardless of the bounds. Use the ND field to limit the number of extracted modes.
 
 ---
 
-## Zero-Density Beams with CONM2
+## Massless DOFs
 
-When `rho = 0` and a CONM2 provides point mass without rotational inertia (I11–I33 all zero), only the three translational DOFs at the mass node receive non-zero diagonal entries in `M`. All rotational DOFs at the mass node, and all DOFs at non-CONM2 nodes, are zero — making `M` singular. `scipy.linalg.eigh` requires a positive-definite `b` matrix and raises `LinAlgError` without correction.
+When `rho = 0` and the mass is in CONM2s, many free DOFs carry no mass at all: every DOF
+of a grid with no CONM2, and the rotations of a CONM2 with no inertia and no offset. `M`
+is then singular.
 
-**Fix (applied in `solve_modes`):** Tikhonov regularisation adds `max_mass × 1e-12` to the diagonal of any zero-mass DOF before calling `eigh`. Artificial modes introduced by these DOFs appear at frequencies far above 10⁶ Hz and never contaminate the first `nd` physical results.
+`solve_modes` condenses those DOFs out statically before the eigensolve
+(`sol103.condense_massless`, the single owner; the maneuver basis of `modal_basis.py`
+uses the same function). A DOF is massless when its mass diagonal and its whole row are
+below `1e-12` of the largest mass diagonal. With no mass, the equation of such a DOF is
+static at every frequency, `u_o = −K_oo⁻¹ K_om u_m`, so the condensation is exact and not
+a Guyan approximation. The eigenproblem is solved on the mass-carrying DOFs with a
+positive-definite mass matrix, and each mode shape is expanded back, so massless DOFs
+print their static displacement.
+
+Consequences a user sees:
+
+- **A model has as many modes as it has mass-carrying free DOFs.** When `ND` asks for
+  more, the modes that exist are returned with a warning that gives both counts.
+  `sample/beam/beam_vib.bdf` (one tip CONM2, no inertia) has three.
+- **A massless mechanism is refused.** If the massless DOFs have no stiffness either
+  (`K_oo` singular: for example a torsion DOF with no torsional restraint and no rotary
+  inertia), the run stops with an error naming each grid and component.
+- **`NORM = MAX`** scales to the largest component of the expanded shape, which may be on
+  a massless DOF.
+- A model with massless DOFs is solved dense whatever its size.
+
+Do not replace the condensation with a small mass on the massless DOFs. That creates
+artificial modes whose eigenvalues are about `1e12` times the model's own, and a dense
+eigensolve resolves an eigenvalue only to machine precision times the largest: the lowest
+modes are lost (0.26 Hz for the 0.356 Hz mode of `beam_vib.bdf`; a free plunge mode at
+0.06 Hz on the BAH wing). Gates: V28 (BAH wing against MSC's printed modes),
+`TestBeamVibTipMass`, and `TestMasslessDofsCondensed` in `tests/solver/test_sol103.py`.
 
 ---
 
@@ -139,7 +167,7 @@ phi_norm = phi / max(abs(phi))
 ```
 Maximum component of each mode shape = 1.0. Generalised mass (`phi^T M phi`) is **not** 1.0 in general; its value depends on the mass distribution and mode shape.
 
-**Generalised mass in the f06:** The GENERALIZED MASS column of the Real Eigenvalue Table is computed as `phi_free_i^T M_free phi_free_i` using the unregularised `M_free`. For `norm=MASS` this evaluates to ≈ 1.0 (within numerical tolerance); for `norm=MAX` the actual physical value is written.
+**Generalised mass in the f06:** The GENERALIZED MASS column of the Real Eigenvalue Table is computed as `phi_free_i^T M_free phi_free_i`. For `norm=MASS` this evaluates to ≈ 1.0 (within numerical tolerance); for `norm=MAX` the actual physical value is written.
 
 ---
 
@@ -345,4 +373,5 @@ Besides the primary outputs (`frequencies_hz`, `mode_shapes`, `eigenvalues`,
 | `K_free` / `M_free` | (n_a, n_a) a-set stiffness / mass (dense, or sparse CSR when no rigid elements) |
 
 These are consumed downstream by the Phase G0 modal basis (Step 61) and the
-`matrix_gaf_export` GAF loop without re-running the reduction.
+GAF driver `solver/gaf.py` (#12: Q_hh over the `MKAERO1` table, written as `QHHL`;
+`10_export_schemas.md` §7) without re-running the reduction.

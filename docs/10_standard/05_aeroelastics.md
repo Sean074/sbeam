@@ -42,6 +42,8 @@ Results   (cp, cl_section, CL≡CZ, CX, CL_wind, CD_wind, CY, CM, CDi, e, per_su
 | `sbeam/aero/aero_model.py` | `AeroModel` container + `build_aero_model()` factory (block-diagonal strip body block via `_assemble_vlm_operator`) |
 | `sbeam_tools/common/mirror.py` | Half-span → full-span model mirroring (symmetry deprecation; raises on unsupported cards) |
 | `sbeam/aero/spline.py` | **Phase B** — `build_spline_operators()`: builds `g_slope` (n_box×n_g), `g_disp` and `g_load` (3n_box×n_g) from `SPLINE2` + `BODYATT` + `LOADINJ` cards; `g_load` adds the Step 64 rigid load injection for structurally-uncoupled boxes |
+| `sbeam/aero/dlm.py` | **#14** — `kernel_matrix`: the doublet-lattice normalwash matrix of the boxes (Landahl kernel, Laschka's fit, parabolic line integral, boxes in any plane), whole or as the increment over the steady flow; `box_chords` |
+| `sbeam/aero/unsteady.py` | **#14** — `build_qgg_unsteady`: Q_gg(M, k) for k > 0 from the steady matrix plus the kernel increment, with the SOL 144 corrections and the `ik·D²` downwash; `corrected_inverse`, `control_point_displacement` |
 | `sbeam/aero/coupling.py` | `build_qaa` flexible aero stiffness `Q_aa = G_dispᵀ S_kj (A_jj*)⁻¹ D_jk G_slope`; `build_fg` baseline aero load; `build_gaf` modal GAF `Q_hh = Φᵀ Q_aa Φ` |
 | `sbeam/solver/sol144.py` | `run_sol144_trim` — the trim orchestrator (`_TrimState` + stage helpers, P13) — plus a facade re-exporting every public and test-pinned name from the split modules below, so `from sbeam.solver.sol144 import …` keeps working for all of them |
 | `sbeam/solver/sol144_util.py` | `AeroCache` (Mach-keyed AeroModel cache, AE9), URDD frame rotations (`urdd_rcsid_to_basic`/`urdd_basic_to_rcsid`), `load_resultant`, `build_inertial_cols` (M_ax, Q4/DEF-M3), `get_suport_local`, `pitch_moment`, `aero_moment_resultant` |
@@ -56,6 +58,7 @@ Results   (cp, cl_section, CL≡CZ, CX, CL_wind, CD_wind, CY, CM, CDi, e, per_su
 | `sbeam/model/maneuver_presets.py` | Canned pilot-command history presets |
 | `sbeam/model/mass_overlay.py` | **Step 60** — `resolve_mass_case` / `effective_conm2s`: MASSCASE payload-case resolution (baseline scaling + ADD/REPLACE/DELETE overlay) |
 | `sbeam/results/f06_writer.py` | `build_f06_sol144_text` / `write_f06_sol144` — SOL 144 trim f06 blocks (shares displacement/CBAR helpers with SOL 101) |
+| `sbeam/results/noise.py` | `quiet` — every writer passes its result through it, so a value that is zero by symmetry is written as zero and not as a round-off residual; the solver's own result is not modified |
 | `sbeam/results/load_export.py` | `write_aero_load_cards` — trimmed flight loads as `FORCE`/`MOMENT` bulk cards |
 | `sbeam/results/monitor_points.py` | `prepare_monitor_points` (once per run) + `evaluate_monitor_point` (per load state) — monitor-point integrated section loads; `compute_monitor_loads` / `integrate_monpnt1` / `integrate_monpnt3` are the one-shot forms. **#2** takes them at every transient sample |
 | `sbeam/results/section_cuts.py` | **Monitor Phase 2** — `compute_section_cuts`: MONSECT per-station running loads (the Phase 1 integrand swept over cut planes). **Step 68** splits it into `prepare_section_cuts` (geometry/masks/warnings, once per run) + `evaluate_section_cut` (masked sums per sample) for the transient path |
@@ -70,7 +73,7 @@ Results   (cp, cl_section, CL≡CZ, CX, CL_wind, CD_wind, CY, CM, CDi, e, per_su
 The SOL 144 trim solver is **validated and usable**. The 2026-06-11 HA144A design review
 (MSC Nastran Aeroelastic Analysis User's Guide, Listing 7-2) found critical defects in the
 integration, spline, and trim layers — all of which (AE1–AE7, AE9, AE10, AE11) are now
-**resolved and closed** (see `docs/40_history/00_completed_development.md` and CHANGELOG).
+**resolved and closed** (see `docs/90_record/00_completed_development.md` and CHANGELOG).
 The VLM core matches the NASTRAN rigid result to 4 significant figures (CLα = 5.0709 vs
 5.07097); the **AE1 trim acceptance gate is CLOSED (2026-06-13)** — both HA144A subcases
 trim within the ≤1%-full-scale gate (measured ≤0.4% FS), and the rigid derivative column is
@@ -112,7 +115,7 @@ now computed by `sol144._compute_unrestrained_derivs` — the MSC SOL 144 algori
 Analysis UG Eqs. 2-111…2-134), validated at q=40 against Table 7-1 (all six longitudinal
 derivatives ≤1%, W2GJ intercepts ≤1%) and proven operator-correct at both q by an independent
 ZAERO Ch. 12 modal mean-axis cross-check (agreement to 4+ decimals). See
-`docs/40_history/00_completed_development.md` Step AC2.
+`docs/90_record/00_completed_development.md` Step AC2.
 
 Reproduction script for the original review: `studies/_review_ha144a_check.py`.
 

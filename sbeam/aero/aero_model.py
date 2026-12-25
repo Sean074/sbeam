@@ -48,6 +48,7 @@ class AeroModel:
     chordcp_alpha_ref: Optional[float] = None  # CPINJ reference AOA [rad]; None = no injection
     load_injections: list[LoadInjection] = field(default_factory=list)
     box_id_to_k: Optional[dict[int, int]] = None   # {NASTRAN box ID: k}; set by build_aero_model
+    g_cp:         Optional[FloatArray] = None  # control-point plunge spline, shape (n, 6*n_g)
 
     def require_box_id_to_k(self) -> dict[int, int]:
         """``{NASTRAN box ID: k}`` — the single map every box-ID lookup uses.
@@ -61,6 +62,18 @@ class AeroModel:
         if self.box_id_to_k is None:
             self.box_id_to_k = build_box_id_map(self.boxes)   # fatal on collision
         return self.box_id_to_k
+
+    def require_g_cp(self) -> FloatArray:
+        """``g_cp``, raising if the model was built without splines.
+
+        Structural motion → displacement of each box's ¾-chord control point along the
+        box normal: the plunge term of the downwash at k > 0 (``aero/unsteady.py``).
+        """
+        if self.g_cp is None:
+            raise ValueError(
+                "AeroModel.g_cp is None — build_aero_model must be called with a "
+                "grid_index and the deck must hold spline cards.")
+        return self.g_cp
 
     def require_g_load(self) -> FloatArray:
         """``g_load``, raising if the model was built without splines.
@@ -498,11 +511,13 @@ def build_aero_model(
     g_slope: Optional[FloatArray] = None
     g_disp:  Optional[FloatArray] = None
     g_load:  Optional[FloatArray] = None
+    g_cp:    Optional[FloatArray] = None
     load_injections: list[LoadInjection] = []
     if grid_index is not None and (bulk.spline2s or bulk.attaches or bulk.spline0s):
         ops = build_spline_operators(bulk, boxes, grid_index, id_to_k=box_id_to_k)
         if ops is not None:
             g_slope, g_disp, g_load = ops.g_slope, ops.g_disp, ops.g_load
+            g_cp = ops.g_cp
             load_injections = ops.injections
 
     return AeroModel(
@@ -520,6 +535,7 @@ def build_aero_model(
         chordcp_alpha_ref=chordcp_alpha_ref,
         load_injections=load_injections,
         box_id_to_k=box_id_to_k,
+        g_cp=g_cp,
     )
 
 

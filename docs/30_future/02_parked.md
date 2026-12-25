@@ -27,6 +27,30 @@ mission statement changes:
 
 ---
 
+## Matrix export beyond the Flaps handoff (parked 2026-12-24; cut from #12)
+
+The 2026-06-11 matrix-export proposal held more than the agreed scope
+(`25_notes/matrix_gaf_export.md` §2). None of the following has a named consumer (P1
+rule 10); activating one means opening an issue that names it:
+
+- `KGG`, `MGG`, `KAA`, `MAA` and a g-set DOF map, through an `EXPORT` case-control command.
+- Matrix Market and uncompressed `.mat` writers, and a `manifest.json` for the bundle.
+- ZAERO's GAF-import matrix names (`QHHsiijj`, `SMHH`, `SKHH`, `SPHI`) and its
+  `SAVE`/`ACQUIRE` of AIC matrices.
+- `MKAERO2` (Mach-frequency pairs).
+
+## Unsteady aerodynamics beyond the GAF export (parked 2026-12-24; cut from #14)
+
+The 2026-07-05 proposal `25_notes/dlm_rfa_flutter_gust.md` (in git history) planned more
+than the kernel that #14 builds. None of the following has a named consumer (P1 rule 10):
+
+- Rational-function (Roger) fit of `Q_hh(k)` and the aeroelastic state space.
+- SOL 146: GUST and the dynamic-load cards, the gust columns `Q_hj`, discrete and
+  continuous gust response.
+- Quartic doublet-line quadrature and the Desmarais integral fit.
+
+SOL 145 is not parked: it is out of the mission (flutter is solved in Flaps).
+
 ## Aero fidelity follow-ons
 
 ### G0-e — Closed-loop control layer (ASE bridge)
@@ -37,6 +61,25 @@ operators. Enables commanded-Nz and the over-determined transient control alloca
 `TRIMWGT` null-space QP pattern). ZAERO-ASE-flavoured cards designed at promotion. Bridges to the
 full Phase G ASE system. Acceptance sketch: proportional pitch-rate damper reduces short-period
 overshoot vs open loop; zero-gain identity to Step 63.
+
+### G0-d — unsteady corrections Levels 2–4 (parked 2026-12-21; was issue #25)
+
+**Why parked:** superseded by the DLM (#14). **Activate only if** transient-load fidelity
+beyond `k ≈ 0.05–0.1` is needed before the DLM ships.
+
+Layer the analytic unsteady terms onto the steady VLM forcing as an ordered list of optional
+`AeroIncrement` objects, each contributing `(ΔM_hh, ΔB_hh, ΔK_hh)` and optional appended states:
+
+- **(2)** 2-D apparent (added) mass per strip (`πρb²` projected to `A_hh`, plus the
+  elastic-rate `B_hh` columns, the slot left in Step 61);
+- **(3)** tail downwash-lag delay `τ = l_t/V` (`C_mα̇`; ring buffer of delayed
+  `D_jx`/`D_jξ̇` arguments);
+- **(4)** strip Wagner/Theodorsen lift deficiency (per-strip 2-state R.T. Jones
+  approximation appended to the state vector).
+
+Selected by a new `MLDAERO` card, designed at promotion. **Acceptance sketch:** Level 2
+reproduces 2-D `πρb²` exactly on a single strip; Level 4 reproduces Wagner indicial lift to
+Jones-approximation accuracy.
 
 ### Propeller whirl flutter (follow-on to #14; recorded 2026-10-02)
 
@@ -146,7 +189,7 @@ cannot carry aero loads onto the box.
 
 ### SPLINE9 — FE-consistent Hermite beam spline (go/no-go study only)
 
-Per `designs/spline9_hermite_beam_spline.md`: run the coarse-grid convergence study FIRST
+Per `25_notes/spline9_hermite_beam_spline.md`: run the coarse-grid convergence study FIRST
 (SPLINE9 vs SPLINE2-with-attached-rotations at 3/5/9 EA stations, ~1 d); if SPLINE2 matches
 within noise at realistic station counts, **close as "not worth the second code path"
 without implementing**. No card plumbing before the study. HA144A validation decks stay on
@@ -154,7 +197,7 @@ SPLINE2 either way.
 
 ### RBMREF card — thin reporting wrapper
 
-`designs/rbmref_card.md`'s `B_target` construction is owned by Step 61's
+`25_notes/rbmref_card.md`'s `B_target` construction is owned by Step 61's
 `build_rigid_modes`. The RBMREF *card* (user CORD2R reference point, MECH/MASS
 normalization, f06 rigid-body block) remains available as a thin optional wrapper
 afterwards if the reporting feature is still wanted — do not build a second rigid-basis
@@ -182,7 +225,7 @@ tests), and SOL 111/112 share the modal machinery Steps 61–62 built.
 
 | Item | Description | Prerequisite |
 |------|-------------|--------------|
-| PLOAD1 — Distributed Loads | Equivalent nodal load vector for linearly-varying / uniform loads along CBAR; viewer load visualisation. VAL1 complete — the parser refuses a deck carrying PLOAD1 (#45, 2026-10-24), so the omission is never silent. S30 can be implemented. On a pin-flagged CBAR the equivalent nodal loads must be condensed with the same transformation as K (`f' = Tᵀf`; `designs/cbar_pin_release_condensation.md` D6). | — |
+| PLOAD1 — Distributed Loads | Equivalent nodal load vector for linearly-varying / uniform loads along CBAR; viewer load visualisation. VAL1 complete — the parser refuses a deck carrying PLOAD1 (#45, 2026-10-24), so the omission is never silent. S30 can be implemented. On a pin-flagged CBAR the equivalent nodal loads must be condensed with the same transformation as K (`f' = Tᵀf`; `25_notes/cbar_pin_release_condensation.md` D6). | — |
 | Timoshenko Shear (PBAR K1/K2) | Modified stiffness with shear parameter φ = 12EI/(κAGL²); falls back to Euler-Bernoulli when K1=K2=0. K1/K2 currently ignored silently — correct for slender beams. | Parser update |
 | CBAR end offsets (WA/WB) | Rigid offset of the element axis from the grid points, applied to stiffness, mass and load recovery (the standard NASTRAN WA/WB fields; `OFFT` is parsed but unused and WA/WB are not parsed). Today an off-axis beam or an off-center applied force must be modeled with explicit RBE2/RBAR lever arms. Found in the 2026-08-01 torsion-capability review. | Parser update |
 | Shear-center offset / bend–twist coupling (PBAR I12) | The elastic axis is the grid line by construction: a transverse `FORCE` at a grid produces no twist, which is wrong for sections whose shear center is off the section reference (channels, open sections), and `PBAR` carries no I12, so unsymmetric-section cross-plane bending coupling is absent. Needs the coupled 12-DOF stiffness (I12 terms) and a shear-center eccentricity in the element formulation; until then, model the eccentricity with rigid links. Found in the 2026-08-01 torsion-capability review. | New element formulation |
@@ -224,8 +267,8 @@ the earlier COSMIC release, and its `um/BULK.TXT` User's Manual is cited for car
 
 **Activated 2026-10-02, delivered 2026-10-24:** the element interface (`assembly/elements.py`
 line-element registry) and CROD/PROD/CONROD (consumer: engine pylon struts) shipped under
-issue #38 (v0.3.0); design note `designs/rod_element_crod.md`, history
-`40_history/02_sol101_static.md`.
+issue #38 (v0.3.0); design note `25_notes/rod_element_crod.md`, history
+`90_record/02_sol101_static.md`.
 
 ### Model reduction — ASET/OMIT (Guyan), then Craig–Bampton (near)
 
@@ -244,7 +287,7 @@ grids that feed the VLM/DLM chain. It builds on the existing `assembly/reduction
 - NASTRAN-95 automated modal synthesis demos `d02031a`+ (reference output in `demoout/`).
 
 *Superelement/substructure-database machinery is not wanted* (already rejected in
-`designs/amode_card.md`).
+`25_notes/amode_card.md`).
 
 ### Rod / shear-panel aeroelastic box model, no beam (far future)
 
@@ -294,6 +337,19 @@ biconvex section: 36 CSHEAR, 48 CROD/CONROD, 17 membranes, with reference output
 - **Constrained-grid-mass CI deck.** The Step 68 reaction recovery uses the full applied
   load, which only differs from `net_loads` when a constrained grid carries mass; no sample
   deck has that. A deck that does would be cheap CI insurance.
+
+---
+
+## Review findings never written up
+
+### DEF-L2–L7 (parked 2026-12-21; was issue #19)
+
+The 2026-07-31 review named six low-severity findings and recorded no body for any of them:
+L2 extrapolation advisory, L3 SUPORT-drop diagnosis, L4 viewer Cp/span-load, L5 f06
+presentation, L6 docs-mismatch batch (partly struck by later document work), L7 SYMXZ parity
+decision. A name is not a finding (process rule 5), so nothing here can be worked as written.
+**To activate:** re-derive a finding from the code (about a day for all six) and file it as
+an issue with a body.
 
 ---
 

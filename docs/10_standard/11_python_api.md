@@ -15,7 +15,8 @@ the examples in §2 and §4, so this page cannot name something that does not ex
 
 - **Public** is exactly the set in §3. These names, their signatures as written there and
   the fields of the result dataclasses are the contract. Changing one is a breaking change:
-  pre-1.0 it is shipped as a MINOR bump under **Breaking changes** in `CHANGELOG.md`
+  pre-1.0 it is shipped as a MINOR bump under **Breaking changes** in the changelog
+  (a `breaking` fragment in `changes/`)
   (`08_release_process.md` §1), after 1.0 as a MAJOR.
 - **Internal** is everything else under `sbeam/`: the assembly layer, the solver stage
   functions, the parser card handlers, the `sol144.py` facade beyond the three names
@@ -56,7 +57,7 @@ f06_text = build_f06_sol101_text(case_control, bulk, result, subcase.subcase_id)
 ```
 
 Run from the repository root it prints the tutorial cantilever's answers
-(`../20_theory/03_first_analysis_tutorial.md`):
+(`../60_guide/01_first_analysis_tutorial.md`):
 
 ```
 tip T3 = -2.000080e-03   root M2 = -1.000e+04   reactions = [     0.      0.   1000.      0. -10000.      0.]
@@ -152,7 +153,10 @@ commented at its definition, and the ones below are the ones consumers read.
 |---|---|---|
 | `build_f06_sol101_text`, `build_f06_sol103_text`, `build_f06_sol144_text`, `build_f06_sol144_diverg_text`, `build_f06_sol144_maneuver_text` | `from sbeam.results.f06_writer import …` | `(case_control, bulk, result, subcase_id) -> str`, one f06 block per subcase; concatenate for a multi-subcase file as the CLI does. |
 | `build_f06_gpwg_text` | `from sbeam.results.f06_writer import build_f06_gpwg_text` | `(bulk, case_control=None) -> str` | MSC's grid point weight generator block for `PARAM,GRDPNT` (#90), `""` when GRDPNT is unset; the CLI writes it once, ahead of the subcase blocks. |
-| `export_modal_model` | `from sbeam.results.modal_export import export_modal_model` | `(stem, cc, bulk, subcase, result, formats=None) -> list[str]` | The MODEXP files for one SOL 103 subcase (#100): `<stem>.op4` (MHH, KHH, PHIA, PHIX), `<stem>_dofmap.csv`, `<stem>.uf`. `build_modal_model` returns the matrices without writing. |
+| `export_modal_model` | `from sbeam.results.modal_export import export_modal_model` | `(stem, cc, bulk, subcase, result, formats=None, model=None, gaf=None) -> list[str]` | The MODEXP files for one SOL 103 subcase (#100): `<stem>.op4` (MHH, KHH, PHIA, PHIX), `<stem>_dofmap.csv`, `<stem>.uf`. `build_modal_model` returns the matrices without writing. |
+| `build_gaf_set` | `from sbeam.solver.gaf import build_gaf_set` | `(bulk, grid_index, phi_g, aero_cache=None) -> GafSet` | Q_hh(M, k) for every block of the deck's `MKAERO1` table on the g-set modes `phi_g` (`ModalModel.phi_g`), in `QHHL` block order (#12). Pass the result as `gaf=` to `export_modal_model`. |
+| `build_qgg_unsteady` | `from sbeam.aero.unsteady import build_qgg_unsteady` | `(aero, k, refc) -> complex ndarray` | Q_gg(M, k) on the g-set for k > 0 at the Mach of `aero` (#14): the doublet-lattice matrix with the model's corrections. `k` is ω·REFC/(2U). The steady matrix is `coupling.build_qaa`. |
+| `kernel_matrix` | `from sbeam.aero.dlm import kernel_matrix` | `(boxes, mach, k_len, remove_steady=False) -> complex ndarray` | The doublet-line normalwash matrix `w = D·ΔCp` of a list of boxes, with `k_len` = ω/U; `remove_steady` gives the increment over k = 0. No vortex lattice, correction or spline in it. |
 | `write_f06_sol101`, `write_f06_sol103`, `write_f06_sol144` | `from sbeam.results.f06_writer import …` | `(filepath, case_control, bulk, result, subcase_id=1) -> None`, single-subcase convenience wrappers. |
 | `write_aero_load_cards`, `write_maneuver_load_cards` | `from sbeam.results.load_export import …` | `(filepath, bulk, results: dict[int, Sol144TrimResult]) -> None` |
 | `write_monitor_csv`, `write_section_loads_csv` | `from sbeam.results.load_export import …` | `(filepath, results: dict[int, Sol144TrimResult]) -> None` |
@@ -229,7 +233,7 @@ sweeps load sets. The IDs must exist in the bulk; a missing set raises `ValueErr
 ## 6. Changing this surface
 
 Adding a public name: add its row here, and the gate will import it. Renaming or removing
-one, or changing a listed signature or result field: `CHANGELOG.md` **Breaking changes**,
+one, or changing a listed signature or result field: a `breaking` fragment in `changes/`,
 the version rule in `08_release_process.md` §1, and the gate updated in the same commit.
 Internal reorganisation that leaves §3 true needs none of that, which is the point of
 drawing the line.

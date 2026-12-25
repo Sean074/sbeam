@@ -147,12 +147,14 @@ sbeam/
 │   ├── sol144_derivs.py  # Rigid/restrained/unrestrained + hinge-moment derivatives
 │   ├── sol144_diverg.py  # Divergence eigenproblems + DIVERG-card sweep
 │   ├── sol144_static.py  # Step-50 no-trim reference path (test scaffolding, DEF-R3)
+│   ├── gaf.py            # Q_hh(M, k) over the MKAERO1 table on the MODEXP modes (#12, #14)
 │   └── maneuver_qs.py    # Phase G0 quasi-steady transient maneuver loads (restrained l-set Newmark-β)
 ├── results/
 │   ├── results.py        # Results dataclass (displacements, forces, modes)
 │   ├── f06_writer.py     # .f06-format text output (SOL 101/103/144 trim + divergence blocks)
+│   ├── noise.py          # Round-off residuals are written as zero: the one rule every writer applies (#126)
 │   ├── load_export.py    # Trimmed aero + net maneuver FORCE/MOMENT card export; monitor-point CSV
-│   ├── modal_export.py   # MODEXP: MHH/KHH/PHIA/PHIX OP4, DOF map, Universal file (#100)
+│   ├── modal_export.py   # MODEXP: MHH/KHH/PHIA/PHIX OP4, DOF map, Universal file (#100); QHHL and the block csv (#12)
 │   ├── monitor_points.py # MONPNT1/MONPNT3 integrated section loads (prepare/evaluate split; static + per transient sample)
 │   └── maneuver_output.py # Phase G0 MANPRNT ASCII time histories + critical-step net-load export
 ├── gpwg.py               # Mass and centre-of-gravity calculation
@@ -165,14 +167,17 @@ sbeam/
     ├── section_correction.py # W2GJ+WT2 card-pair synthesis matching section force and moment
     ├── body_correction.py # Cruciform (A9) + decoupled-strip (A10) body-panel total-aircraft moment match
     ├── strip.py          # Decoupled strip body panels (PSTRIP/STRIPK; zero-coupling diagonal AIC block)
-    ├── spline.py         # build_spline_operators(): g_slope / g_disp / g_load from SPLINE2 + BODYATT + LOADINJ
+    ├── spline.py         # build_spline_operators(): g_slope / g_disp / g_load / g_cp from SPLINE2 + BODYATT + LOADINJ
     ├── coupling.py       # build_qaa (flexible aero stiffness), build_fg, build_gaf (modal GAF Qhh)
+    ├── dlm.py            # Doublet-lattice kernel: the oscillatory normalwash matrix of the boxes (#14)
+    ├── unsteady.py       # Q_gg(M, k) for k > 0: steady matrix + kernel increment, corrections, ik·D² downwash (#14)
     └── aero_model.py     # AeroModel dataclass + build_aero_model() factory
 ```
 
 **User documentation in the wheel (#128).** `sbeam_tools/common/user_docs.py` lists the
 pages a user needs: the guides of `10_standard/` except the two process guides (`07`, `08`),
-all of `20_theory/`, the figures, the verification records and `CHANGELOG.md`. The backlog,
+all of `20_theory/`, the figures, the verification records and the changelog
+(`docs/90_record/CHANGELOG.md`). The backlog,
 history and review folders are not listed. `setup.py` copies the listed files into a built
 wheel under `sbeam_tools/_docs`, at their repository paths, so relative links hold; nothing
 under `docs/` moves and no copy is committed. A source checkout or an editable install has no
@@ -386,7 +391,9 @@ plotly>=5.18
 streamlit>=1.30
 ```
 
-Development extras (`pip install -e .[dev]`): `pytest`, `pytest-cov`, `ruff`, `pyright`.
+Developer environment: `uv sync --locked --extra dev` builds `.venv` from the committed
+`uv.lock`. The `dev` extra of `pyproject.toml` pins the verified toolchain (numpy, scipy,
+pandas, plotly, streamlit, pytest, pytest-cov, ruff, pyright).
 
 ---
 
@@ -408,9 +415,10 @@ A second job, `compat`, cross-parses every repo deck with pyNastran (#83,
 `tests/compat/test_pynastran_crossparse.py`): each field both readers read must agree, each
 field pyNastran stores and sbeam does not read must hold NASTRAN's default, and every card
 pyNastran cannot parse must be a listed sbeam extension with its issue. It has its own
-lockfile, `requirements-compat.txt` (pyNastran 1.4.1 needs numpy < 2). In the main job the
-module skips itself; locally, run it from a venv built from that file
-(`pytest tests/compat --no-cov`). pyNastran is test-only and `sbeam/` never imports it.
+extra, `compat`, declared conflicting with `dev` (pyNastran 1.4.1 needs numpy < 2). In the
+main job the module skips itself; locally, build a second environment for it
+(`UV_PROJECT_ENVIRONMENT=.venv-compat uv sync --locked --extra compat`, then
+`.venv-compat/bin/python -m pytest tests/compat --no-cov`). pyNastran is test-only and `sbeam/` never imports it.
 
 Every sample deck's first line is `$ COMPAT: MSC-runnable` or `$ COMPAT: sbeam-extension`
 (#95; meaning: `sample/README.md`). `tests/docs/test_sample_compat_tags.py` holds the tag to
@@ -433,7 +441,7 @@ Each row of the three tables below says where its expected number comes from:
   stored regression value. Such a gate passes while sbeam differs from MSC (audit
   `2026-11-16_nastran_zaero_audit.md` cause C6).
 
-No row of the V-suite or the gust table is checked against an MSC or ZAERO number. A new row
+V28 and V29 are the rows of the V-suite checked against an MSC number; no row of the gust table is checked against an MSC or ZAERO number. A new row
 states its reference in this column; "None" is allowed but must be written.
 
 ### Integration tests — verification suite
@@ -468,8 +476,10 @@ states its reference in this column; "None" is allowed but must be written.
 | V25 | `v25_strut_pylon_statics.bdf` | 101 | Planar two-strut pylon (CROD + CONROD) under Px = 500, Pz = −1000: N1 = 750√2, N2 = 250√2 by joint equilibrium; reactions balance (#38 G2) | 1e-9 rel | Closed-form |
 | V26 | `v26_engine_on_struts_modes.bdf` | 103 | CONM2 100 kg on two massless struts at ±30°: f_x = 35.588127 Hz, f_z = 61.640444 Hz exact 2-DOF closed form; ρ > 0 lowers the pair by < 1 % (#38 G3) | 1e-8 rel | Closed-form |
 | V27 | `v27_crod_vs_cbar56.bdf` | 101 | CROD vs CBAR `PA=PB=56` with the same A, J: identical δ, θ, AXIAL, TORQUE; CBAR bending/shear columns 0 (#38 G4) | 1e-12 rel | **None** — two sbeam elements compared with each other; V24 carries the closed form |
+| V28 | `v28_bah_wing_modes.bdf` | 103 | BAH wing with a tail boom, mass all in CONM2s (R1 of the wing grids massless, #94): elastic modes 2.454016, 3.753996, 8.702604, 9.002153, 14.50673, 22.15915 Hz; free plunge and pitch below 1e-4 Hz; unit generalized mass | 1e-6 rel (MSC's printed digits) | MSC.NASTRAN (2005) REAL EIGENVALUES table, printed in `models/aero/bah_plane/bah_plane.f06` of the pyNastran repository |
+| V29 | `v29_bah_plane_qhh.bdf` | 103 | BAH wing with a tail 0.5 off the wing plane, full-span rebuild of pyNastran's `bah_plane` (#14): Q_hh on the five aerodynamically active elastic modes MSC prints, at Mach 0 and 0.2 and k = 0.001 to 10 (30 blocks), real and imaginary parts; the steady block against MSC's k = 0.001 block | 1e-4 of each block's largest term; 1e-5 for the steady block | The `QHH` MSC.NASTRAN wrote for that model, `tests/integration/data/bah_plane_qhh.op4` |
 
-V1–V7 use: E=2.0×10¹¹ Pa, ρ=7850 kg/m³, A=0.05 m², I=8.333×10⁻⁴ m⁴, L=1.0 m, 10 CBAR elements. V8–V27 use parameters defined in their BDF files; see `tests/integration/test_verification.py` for exact values.
+V1–V7 use: E=2.0×10¹¹ Pa, ρ=7850 kg/m³, A=0.05 m², I=8.333×10⁻⁴ m⁴, L=1.0 m, 10 CBAR elements. V8–V29 use parameters defined in their BDF files; see `tests/integration/test_verification.py` for exact values.
 
 ### Integration tests — shipped sample decks (VAL2)
 
@@ -481,7 +491,11 @@ The V-suite above gates its own decks under `tests/integration/bdf/` (L = 1 m, A
 | `val_ss_static.bdf` | 101 | Mid-span Tz = PL³/48EI; P/2 at each support | rel 1e-9 | Closed-form |
 | `val_cantilever_modes.bdf` | 103 | f₁ (β₁ = 1.875104) ≈ 2.578 Hz; f₂ (β₂ = 4.694091) ≈ 16.159 Hz; ascending order | rel 1e-5 / 2e-4 | Closed-form |
 | `goland_wing_modes.bdf` | 103 | Flaps demo Goland wing with a massless RBE2 + PLOTEL outline (#107: frequencies and PHIX unchanged, outline follows u + θ × r, tip chord twists in mode 5); flap / torsion 7.370 / 14.119 Hz (Flaps 2.3.4). Tributary, cg = 0 variant: 49.48 / 87.10 rad/s closed form. MODEXP export read back by pyNastran | rel 5e-3; OP4 1e-12 | Flaps 2.3.4 (`flaps_env/docs/demo_results.md`) for 7.370 / 14.119 Hz; closed-form for the cg = 0 variant; pyNastran for the OP4 read-back. Gate: `tests/results/test_modal_export.py` |
+| `tests/integration/bdf/gaf_table_wing.bdf`, `ha144a_fullspan_sbeam.bdf` | 103 | GAF export (#12; gates of `25_notes/matrix_gaf_export.md`): rigid heave and pitch columns of Q_hh on HA144A at M 0.9, k = 0 give MSC's rigid C_Zα 5.071 and C_Mα −2.871 ([DTIC-ADA370433] Table 3.1.1); Q_hh on its elastic modes equals the a-set product of the SOL 144 ROM path, and the ROM result itself on the restrained wing; block order; a complex `QHHL` read back by pyNastran; a regression snapshot of the deck's seven blocks (`tests/solver/test_gaf.py`, `tests/parser/test_gaf_cards.py`, `tests/results/test_modal_export.py`, `tests/compat/test_op4_roundtrip.py`) | rel 0.005 (MSC's four figures); rel 1e-12 between routes | MSC printed table; pyNastran |
+| (no deck) | — | Doublet-lattice kernel (#14; gates of `25_notes/dlm_rfa_flutter_gust.md`): Blair's benchmark, AR 2 wing, 3 × 3 boxes a side, M 0.5, k = 1, plunge: C_L = −2.5038 + 2.8453i and the nine box ΔCp; mid-span section lift of an AR 20 wing in plunge and pitch at k = 0.1, 0.3, 1.0 against Theodorsen; the increment element by element against PanelAero on swept, raised-tail-and-fin and dihedral cases; rigid-motion downwash; a `WKK` of 2 doubles Q at every k (`tests/aero/test_dlm_kernel.py`, `tests/aero/test_unsteady.py`, `tests/compat/test_panelaero_dlm.py`) | 0.1 % (Blair); 3 % and 2° (Theodorsen); 1e-6 (PanelAero); 1e-12 | [WL-TR-92-3028] p. 140; [NACA-R-496]; [PANELAERO] |
+| `sample/goland_wing/goland_wing_gaf.bdf` | 103 | **Goland wing against Flaps** (#145; gate `tests/integration/test_goland_flutter.py`, flutter solved in the test): with Flaps' two modelling choices applied in the test (box force at mid-chord, steady part from the kernel), the flutter point of Flaps' own doublet lattice on the same 4 × 12 mesh; as shipped, the speed Flaps converges to with mesh refinement | 1 % on speed and frequency; 1 % on the converged speed, 2 % on frequency | Flaps 2.3.4 `goland.fp`, as printed: flaps_env `docs/demo_results.md` |
 | `val_free_free_modes.bdf` | 103 | Six rigid-body modes < 1e-3 Hz; mode 7 elastic (>1e3 separation); f₇ (β = 4.730041) ≈ 16.407 Hz | 1e-3 Hz / rel 2e-4 | Closed-form |
+| `beam_vib.bdf` | 103 | Massless cantilever, tip CONM2 (#94): bending pair f = √(3EI/mL³)/2π ≈ 0.3559 Hz, axial f = √(EA/mL)/2π ≈ 22.51 Hz; three modes returned for `ND = 5`, with the warning | rel 1e-9 | Closed-form |
 | `val_cantilever_offset_mass_modes.bdf` | 103 | Coupled bending-torsion pair from a transverse-offset tip CONM2: f₁ ≈ 0.1489 Hz, f₂ ≈ 0.7466 Hz vs the tip-dominant 2-DOF closed form (Rayleigh beam-mass corrections); twist participation Rx·d/Tz ≈ +0.10 / −0.99; zeroing the offset decouples the families | rel 2e-3 | Closed-form (2-DOF, with Rayleigh corrections) |
 | `val_lateral_aileron_rudder.bdf` | 144 | **V-LAT2** (gate `tests/aero/test_lateral_cases.py`, #10): AR 8 wing + fin, aileron pair (one AESURF, CID1/CID2) + rudder, `SUPORT 46`, steady roll and steady sideslip. Rudder `CY_δr > 0`, `CMZ_δr > 0`, `CMZ/CY` = force-centroid arm; `CY_δr/CY_β,fin` within ±15 % of the thin-airfoil flap factor τ(E = 0.25) = 0.609; aileron `C_lδa` in the strip-theory band [0.6, 1.0]; pair hinge moment = 2 × one half; both trims equal the 2×2 solve of the solver's restrained derivatives, `AIL < 0` for `ROLL > 0`, `RUD < 0` for `SIDES > 0`; monitors carry Fy/Mx/Mz; CLI writes f06 + both CSVs. `SUBCASE 3` (#6): engine-torque `MOMENT` (+Mx, clockwise propeller) trims `AIL < 0` equal to the 2×2 restrained solve against `−[Q/(qSb), 0]` — the handedness gate | 1e-10 / band / 1e-8 rel | Closed-form bands for two numbers only: rudder effectiveness (thin-airfoil τ) and aileron rolling power (strip theory). **None** for the trims, signs, hinge moments and monitors, which are compared with the solver's own derivatives. No MSC or ZAERO number |
 | `val_thrust_trim.bdf` | 144 | **V-THR** (gate `tests/aero/test_thrust_trim.py`, #6): AR 8 wing + horizontal tail with elevator, engine grid 0.5 below the nose on an `RBAR` pylon, `SUPORT 135` (surge free), one `TRIM` in three subcases (no load / `LOAD` combination / direct `FORCE`). Trim shift = the solver's own Schur reduction of the applied load alone; rigid 2×2 closed form on a stiffened copy with `ΔCm = T·(z_cg − z_T)/(qSc)` (surge free) and `T·(z_ref − z_T)/(qSc)` (`SUPORT 35` variant); direct set ≡ combination bit for bit, doubling `T` doubles every shift; closure ≈ 0 in all six components, `m·URDD1 = T + Fx_aero`; nose `MONSECT` carries `c1_applied = −T`, `c5_applied = 0.5·T`; derivatives untouched; `GRAV` / `MANVR`+`LOAD` / `DIVERG`+`LOAD` refused; CLI writes the f06 `APPLIED STRUCTURAL LOAD` block, both CSVs and `maneuver_loads.bdf` | 1e-10 / 1e-6 rel / 1e-9 | Closed-form for the rigid 2×2 trim shift on a stiffened copy. **None** for the rest (the solver's own Schur reduction, closure, bit-for-bit repeats). No MSC or ZAERO number |

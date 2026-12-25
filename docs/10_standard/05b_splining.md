@@ -19,6 +19,7 @@ static-aeroelastic trim solve (Phase C). Three operators are built:
 |----------|-------|------|
 | `g_slope` | `(n_box, 6·n_grid)` | Maps structural DOFs → per-box streamwise incidence (feeds `Djk` in VLM solve) |
 | `g_disp`  | `(3·n_box, 6·n_grid)` | Maps structural DOFs → 3-D box displacement (kinematics: deformed-shape recovery, viewer overlay) |
+| `g_cp`    | `(n_box, 6·n_grid)` | Maps structural DOFs → displacement of the ¾-chord control point along the box normal: the plunge term of the downwash at k > 0 (`aero/unsteady.py`). A `SPLINE2` box takes the spline's deflection there; a `BODYATT` box moves rigidly |
 | `g_load`  | `(3·n_box, 6·n_grid)` | **Force transfer**: `g_disp` plus rigid-load rows for boxes with no structural coupling (Step 64) |
 
 These are the `G_slope` and `G_load` operators in the coupling equation
@@ -131,7 +132,7 @@ raises a `ValueError` naming the likely cause. Box-range/extrapolation warnings 
 
 **History:** the AE4/AE6 fixes and the AE12 DTOR/DTHZ warnings applied to the retired
 Hermite implementation; the DTOR warning is gone (DTOR is used now) and the old "DTHZ"
-field is DTHY per the MSC card. See `docs/40_history/00_completed_development.md`
+field is DTHY per the MSC card. See `docs/90_record/00_completed_development.md`
 (Steps AC4, AC7).
 
 **NASTRAN box ID convention** (must match `panel.py` row-major ordering):
@@ -193,6 +194,7 @@ ops = build_spline_operators(bulk, boxes, grid_index)   # None if no spline card
 # ops.g_slope    : np.ndarray (n_box, 6*n_grid)
 # ops.g_disp     : np.ndarray (3*n_box, 6*n_grid)   kinematics
 # ops.g_load     : np.ndarray (3*n_box, 6*n_grid)   force transfer (g_disp + injection)
+# ops.g_cp       : np.ndarray (n_box, 6*n_grid)     control-point plunge (k > 0)
 # ops.covered    : list[bool] per box
 # ops.injections : list[LoadInjection] — (master_grid, boxes, source)
 
@@ -356,7 +358,7 @@ row-scaled by `2/chord_box_j` in `build_aero_model` immediately after the Prandt
 step, so `ajj_inv_corr @ w` returns ΔCp (not Γ) and `skj`'s `F = area·n̂·Cp` is
 unit-consistent.  `total_cl/cm` in `run_sol144_trim` and `_compute_restrained_derivs` no
 longer divide by `q`.  Verification: CZα = 5.071 via skj path (target: `solve_rigid_cl`
-CLα = 5.0709 ✓); `total_cl` at SC1 trim = −1.001 ✓.  See `docs/40_history/00_completed_development.md`.
+CLα = 5.0709 ✓); `total_cl` at SC1 trim = −1.001 ✓.  See `docs/90_record/00_completed_development.md`.
 
 **Requirements:**
 - `aero_model.g_load` must not be `None` — call `build_aero_model` with a `grid_index`

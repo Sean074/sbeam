@@ -1,6 +1,6 @@
 """#38 rod element — unit gates on the line-element registry and the rod matrices.
 
-Design note ``docs/30_future/designs/rod_element_crod.md``: G5 (invariants), G5b
+Design note ``docs/25_notes/rod_element_crod.md``: G5 (invariants), G5b
 (frame independence), G7 (registry coverage, assembly part) and the CBAR
 bit-identity promise of D1.
 """

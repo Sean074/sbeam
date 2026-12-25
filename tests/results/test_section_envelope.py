@@ -20,6 +20,7 @@ from sbeam.results.load_export import (
 from sbeam.results.results import SectionCutResult, SectionCutStation
 from sbeam.results.section_cuts import component_map, labelled
 from sbeam.results.section_envelope import build_section_envelope
+from tests.results.stubs import maneuver_stub, step_stub
 
 CMAP = component_map(2)
 
@@ -43,9 +44,9 @@ def _cut(values):
 
 def _result(per_sample_values, crit_index=0):
     """A ManeuverResult stand-in: per_sample_values[i][j] = station j at sample i."""
-    steps = [types.SimpleNamespace(t=0.1 * i, section_loads=_cut(v))
+    steps = [step_stub(t=0.1 * i, section_loads=_cut(v))
              for i, v in enumerate(per_sample_values)]
-    r = types.SimpleNamespace(
+    r = maneuver_stub(
         subcase_id=3, mloads_sid=9, massset_sid=None,
         crit_index=crit_index, steps=steps, section_envelope=None,
         times=np.array([s.t for s in steps]))

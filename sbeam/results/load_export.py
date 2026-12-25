@@ -19,7 +19,7 @@ d'Alembert and damping loads (#3) — ``results/maneuver_output.py``.
 
 import csv
 import io
-from typing import Optional, TextIO, Union
+from typing import Optional, TextIO, Union, cast
 
 import numpy as np
 
@@ -28,6 +28,7 @@ from sbeam.results.results import (
     ManeuverResult, MonitorLoad, SectionCutResult, SectionCutStation,
     Sol144TrimResult,
 )
+from sbeam.results.noise import quiet
 from sbeam.results.section_cuts import component_names, labelled
 from sbeam.assembly.load_vector import build_grid_index
 from sbeam.parser.bdf_field import fmt_real8
@@ -110,7 +111,8 @@ def build_aero_load_cards_text(
         "$ FORCE/MOMENT set sums to the total trimmed lift/moment (plain trim).",
         massset_comment(result.massset_sid, result.massset_label, result.massset_mass),
     ]
-    lines += emit_force_moment_cards(result.grid_loads, bulk, grid_index, sid)
+    lines += emit_force_moment_cards(
+        cast(FloatArray, quiet(result).grid_loads), bulk, grid_index, sid)
     return "\n".join(lines) + "\n"
 
 
@@ -151,7 +153,8 @@ def build_maneuver_load_cards_text(
         # Always present (#31): MASSCASE=0 (BASELINE) when the subcase selects no mass case.
         massset_comment(result.massset_sid, result.massset_label, result.massset_mass),
     ]
-    lines += emit_force_moment_cards(result.net_loads, bulk, grid_index, sid)
+    lines += emit_force_moment_cards(
+        cast(FloatArray, quiet(result).net_loads), bulk, grid_index, sid)
     return "\n".join(lines) + "\n"
 
 
@@ -225,6 +228,7 @@ def write_monitor_csv(filepath: str, results: dict[int, Sol144TrimResult]) -> No
         writer = csv.writer(fh)
         writer.writerow(_MONITOR_CSV_HEADER)
         for sc_id, result in results.items():
+            result = quiet(result)
             if not result.monitor_loads:
                 continue
             massset = _massset_fields(result)
@@ -304,6 +308,7 @@ def write_section_loads_csv(filepath: str, results: dict[int, Sol144TrimResult])
         writer = csv.writer(fh)
         writer.writerow(_SECTION_LOADS_CSV_HEADER)
         for sc_id, result in results.items():
+            result = quiet(result)
             section_loads = result.section_loads
             if not section_loads:
                 continue
@@ -356,6 +361,7 @@ def _write_maneuver_section_loads(fh: TextIO, results: dict[int, "ManeuverResult
     writer = csv.writer(fh)
     writer.writerow(_MANEUVER_SECTION_CSV_HEADER)
     for sc_id, result in results.items():
+        result = quiet(result)
         massset = _massset_fields(result)
         for i, step in enumerate(result.steps):
             if not step.section_loads:
@@ -454,6 +460,7 @@ def _write_maneuver_monitor(fh: TextIO, results: dict[int, "ManeuverResult"]) ->
     writer.writerow(_MANEUVER_MONITOR_CSV_HEADER)
     zero = np.zeros(6)
     for sc_id, result in results.items():
+        result = quiet(result)
         massset = _massset_fields(result)
         for i, step in enumerate(result.steps):
             if not step.monitor_loads:
@@ -505,6 +512,7 @@ def _write_maneuver_monitor_envelope(
     writer = csv.writer(fh)
     writer.writerow(_MANEUVER_MONITOR_ENVELOPE_HEADER)
     for sc_id, result in results.items():
+        result = quiet(result)
         if not result.monitor_envelope:
             continue
         massset = _massset_fields(result)
@@ -554,6 +562,7 @@ def _write_maneuver_section_envelope(fh: TextIO, results: dict[int, "ManeuverRes
     writer = csv.writer(fh)
     writer.writerow(_MANEUVER_SECTION_ENVELOPE_HEADER)
     for sc_id, result in results.items():
+        result = quiet(result)
         if not result.section_envelope:
             continue
         massset = _massset_fields(result)
