@@ -3258,7 +3258,7 @@ wheels = [
 
 [[package]]
 name = "sbeam"
-version = "0.4.2"
+version = "0.5.0"
 source = { editable = "." }
 dependencies = [
     { name = "numpy", version = "1.26.4", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-5-sbeam-compat'" },
