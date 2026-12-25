@@ -133,7 +133,7 @@ Full command tables: `02_card_reference.md`, "Case Control Keywords".
 
 | Item | sbeam | Vendor | Citation | Disposition | Issue |
 |---|---|---|---|---|---|
-| Aerodynamic method | Steady: vortex lattice. Unsteady (k > 0): that matrix plus the doublet-lattice increment, parabolic quadrature | MSC: doublet lattice, whose k = 0 limit is the vortex lattice; quartic quadrature on request. ZAERO: ZONA6 | [MSC-AAUG-2021-3] p. 17; [RODDEN-1998]; `20_theory/03_unsteady_aerodynamics.md`; ZAERO page *unverified* | by design | — |
+| Aerodynamic method | Steady: vortex lattice. Unsteady (k > 0): that matrix plus the doublet-lattice increment, parabolic quadrature | MSC: doublet lattice, whose k = 0 limit is the vortex lattice; quartic quadrature on request. ZAERO: ZONA6 | [MSC-AAUG-2021-3] p. 17; [RODDEN-DLM]; `20_theory/03_unsteady_aerodynamics.md`; ZAERO page *unverified* | by design | — |
 | Symmetry | Full-span models only. AEROS `SYMXZ`/`SYMXY` non-zero refused | Half models with symmetry | `02_card_reference.md` AEROS | refused | — |
 | Derivatives against MSC's half-model listings | Twice MSC's on a full-span deck of the same airplane | Half-model values | AAUG p.234–235 (`09_conventions.md` §6) | by design | — |
 | Derivative coefficient frame | Basic axes; the f06 prints MSC's basic-to-reference transformation `[T]` | Reference (RCSID) axes | AAUG p.233 (`09_conventions.md` §1, #82) | by design | — |

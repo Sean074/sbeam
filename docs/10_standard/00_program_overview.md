@@ -167,7 +167,7 @@ sbeam/
     ├── section_correction.py # W2GJ+WT2 card-pair synthesis matching section force and moment
     ├── body_correction.py # Cruciform (A9) + decoupled-strip (A10) body-panel total-aircraft moment match
     ├── strip.py          # Decoupled strip body panels (PSTRIP/STRIPK; zero-coupling diagonal AIC block)
-    ├── spline.py         # build_spline_operators(): g_slope / g_disp / g_load from SPLINE2 + BODYATT + LOADINJ
+    ├── spline.py         # build_spline_operators(): g_slope / g_disp / g_load / g_cp from SPLINE2 + BODYATT + LOADINJ
     ├── coupling.py       # build_qaa (flexible aero stiffness), build_fg, build_gaf (modal GAF Qhh)
     ├── dlm.py            # Doublet-lattice kernel: the oscillatory normalwash matrix of the boxes (#14)
     ├── unsteady.py       # Q_gg(M, k) for k > 0: steady matrix + kernel increment, corrections, ik·D² downwash (#14)

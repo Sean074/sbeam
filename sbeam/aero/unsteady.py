@@ -44,21 +44,11 @@ def control_point_displacement(aero: AeroModel) -> FloatArray:
     """``H``, shape (n_box, n_g): structural motion → displacement of each box's ¾-chord
     control point along the box normal (the ``D²`` operator before its 2/REFC).
 
-    A box with no spline row moves nothing and gets a zero row.
-
-    The ¾-chord displacement is the ¼-chord one less the slope times the distance
-    between them.  That is exact for rigid motion and for a spline axis normal to the
-    stream; on a swept axis the two points are at different stations of the axis and the
-    difference is the change of the mode between them (1.6e-3 of a Q_hh column at k = 0.5
-    for the first elastic mode of HA144A, whose axis is swept 30°).
+    It is the spline evaluated at the control point (``spline.SplineOperators.g_cp``):
+    a ``SPLINE2`` box takes the deflection of its beam spline there, a ``BODYATT`` box
+    moves rigidly with its grid, and a box with no spline row moves nothing.
     """
-    n = len(aero.boxes)
-    g_disp = aero.require_g_disp()
-    g_slope = aero.require_g_slope()
-    normal = np.array([b.normal for b in aero.boxes], dtype=float)
-    h_quarter = np.einsum("bc,bcg->bg", normal, g_disp.reshape(n, 3, -1))
-    aft = np.array([b.colloc[0] - b.force_point[0] for b in aero.boxes])
-    return h_quarter - aft[:, np.newaxis] * g_slope
+    return aero.require_g_cp()
 
 
 def corrected_inverse(aero: AeroModel, k: float, refc: float) -> ComplexArray:

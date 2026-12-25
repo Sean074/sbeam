@@ -137,8 +137,12 @@ def _build_spline2_block(
     covered: list[bool],
     g_slope: FloatArray,
     g_disp: FloatArray,
+    g_cp: FloatArray,
 ) -> None:
-    """Fill g_slope and g_disp rows for all boxes covered by *sp*.
+    """Fill g_slope, g_disp and g_cp rows for all boxes covered by *sp*.
+
+    g_cp is the spline's deflection at the ¾-chord control point, along the box normal
+    (the plunge of the downwash point, used for k > 0; #144).
 
     AE4 fix — corrected sweep projection, nodal-slope sign, and DTHX semantics.
     AE6 fix — g_disp evaluated at box.force_point (¼-chord), not box.colloc (¾-chord).
@@ -341,10 +345,11 @@ def _build_spline2_block(
     # into the global g_slope / g_disp columns per structural DOF.
     for gk in covered_gk:
         box = boxes[gk]
-        _, E_dzdx = _eval_rows(box.colloc)
+        E_zc, E_dzdx = _eval_rows(box.colloc)
         E_zf, _ = _eval_rows(box.force_point)
         w_slope = -(E_dzdx @ sol_op)              # (m,) incidence weights
         w_force = E_zf @ sol_op                   # (m,) deflection weights
+        w_cp = (E_zc @ sol_op) * float(z_hat @ box.normal)   # (m,) control-point plunge
         for a_idx, (kd, i) in enumerate(dofs):
             base = 6 * grid_index[gids[i]]
             if kd == "w":
@@ -360,6 +365,7 @@ def _build_spline2_block(
                 if abs(vecs[d]) < 1e-15:
                     continue
                 g_slope[gk, col0 + d] += vecs[d] * w_slope[a_idx]
+                g_cp[gk, col0 + d] += vecs[d] * w_cp[a_idx]
                 for comp in range(3):
                     if abs(z_hat[comp]) < 1e-15:
                         continue
@@ -597,6 +603,8 @@ class SplineOperators:
     """The three spline operators plus the load-injection bookkeeping.
 
     g_slope : (n_box, n_g)     g-DOF → streamwise incidence (downwash feedback)
+    g_cp    : (n_box, n_g)     g-DOF → displacement of the ¾-chord control point along
+                               the box normal (the plunge term of the downwash, k > 0)
     g_disp  : (3n_box, n_g)    g-DOF → 3-D box displacement (kinematics only)
     g_load  : (3n_box, n_g)    force-transfer operator = g_disp + rigid injection
                                rows for boxes with no structural coupling
@@ -604,6 +612,7 @@ class SplineOperators:
     g_slope:    FloatArray
     g_disp:     FloatArray
     g_load:     FloatArray
+    g_cp:       FloatArray
     covered:    list[bool]
     injections: list[LoadInjection]
 
@@ -651,6 +660,7 @@ def build_spline_operators(
     n_g = 6 * len(grid_index)
     g_slope = np.zeros((n_k, n_g))
     g_disp  = np.zeros((3 * n_k, n_g))
+    g_cp    = np.zeros((n_k, n_g))
     covered = [False] * n_k
 
     # ``build_aero_model`` passes the map it already built and validated; the
@@ -659,7 +669,9 @@ def build_spline_operators(
         id_to_k = build_box_id_map(boxes)
 
     for sp in bulk.spline2s.values():
-        _build_spline2_block(sp, bulk, boxes, grid_index, id_to_k, covered, g_slope, g_disp)
+        _build_spline2_block(sp, bulk, boxes, grid_index, id_to_k, covered, g_slope, g_disp,
+                             g_cp)
+    on_spline2 = np.array(covered, dtype=bool)
 
     for attach in bulk.attaches.values():
         _build_attach_rows(attach, bulk, boxes, grid_index, id_to_k, covered, g_slope, g_disp)
@@ -684,6 +696,16 @@ def build_spline_operators(
         )
     if unsplined:
         pending.append((unsplined, 0, "UNSPLINED"))
+
+    # Control-point plunge of the boxes no SPLINE2 carries: they move as rigid bodies
+    # (BODYATT) or not at all, so it is the ¼-chord displacement along the normal less the
+    # incidence times the distance from the ¼-chord point to the control point.
+    rigid = np.flatnonzero(~on_spline2)
+    if rigid.size:
+        normal = np.array([boxes[k].normal for k in rigid], dtype=float)
+        aft = np.array([boxes[k].colloc[0] - boxes[k].force_point[0] for k in rigid])
+        quarter = np.einsum("bc,bcg->bg", normal, g_disp.reshape(len(boxes), 3, -1)[rigid])
+        g_cp[rigid] = quarter - aft[:, np.newaxis] * g_slope[rigid]
 
     g_load = g_disp.copy()
     injections: list[LoadInjection] = []
@@ -718,6 +740,7 @@ def build_spline_operators(
         g_slope=g_slope,
         g_disp=g_disp,
         g_load=g_load,
+        g_cp=g_cp,
         covered=covered,
         injections=injections,
     )

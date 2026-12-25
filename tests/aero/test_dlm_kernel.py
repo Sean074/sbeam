@@ -120,6 +120,20 @@ def test_a_panel_drawn_tip_to_root_gives_the_same_matrix():
     assert np.abs(a - b).max() <= 1e-10 * np.abs(a).max()
 
 
+def test_the_direction_of_the_bound_line_does_not_matter():
+    """The kernel orients each doublet line from the box normal, not from the order of
+    its two ends: with the ends of every other box exchanged the matrix is the same.
+    (The mesher never writes a line the other way round, so this is the only test of
+    that branch; review of #14.)"""
+    import copy
+    boxes = _mesh(NONPLANAR)
+    swapped = [copy.copy(b) for b in boxes]
+    for b in swapped[::2]:
+        b.bound_a, b.bound_b = b.bound_b, b.bound_a
+    a = dlm.kernel_matrix(boxes, 0.5, 0.8)
+    assert np.abs(dlm.kernel_matrix(swapped, 0.5, 0.8) - a).max() <= 1e-13 * np.abs(a).max()
+
+
 def test_refusals():
     boxes = _mesh(BLAIR)
     with pytest.raises(ValueError, match="Mach 1.0 is outside"):

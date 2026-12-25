@@ -19,6 +19,7 @@ static-aeroelastic trim solve (Phase C). Three operators are built:
 |----------|-------|------|
 | `g_slope` | `(n_box, 6·n_grid)` | Maps structural DOFs → per-box streamwise incidence (feeds `Djk` in VLM solve) |
 | `g_disp`  | `(3·n_box, 6·n_grid)` | Maps structural DOFs → 3-D box displacement (kinematics: deformed-shape recovery, viewer overlay) |
+| `g_cp`    | `(n_box, 6·n_grid)` | Maps structural DOFs → displacement of the ¾-chord control point along the box normal: the plunge term of the downwash at k > 0 (`aero/unsteady.py`). A `SPLINE2` box takes the spline's deflection there; a `BODYATT` box moves rigidly |
 | `g_load`  | `(3·n_box, 6·n_grid)` | **Force transfer**: `g_disp` plus rigid-load rows for boxes with no structural coupling (Step 64) |
 
 These are the `G_slope` and `G_load` operators in the coupling equation
@@ -193,6 +194,7 @@ ops = build_spline_operators(bulk, boxes, grid_index)   # None if no spline card
 # ops.g_slope    : np.ndarray (n_box, 6*n_grid)
 # ops.g_disp     : np.ndarray (3*n_box, 6*n_grid)   kinematics
 # ops.g_load     : np.ndarray (3*n_box, 6*n_grid)   force transfer (g_disp + injection)
+# ops.g_cp       : np.ndarray (n_box, 6*n_grid)     control-point plunge (k > 0)
 # ops.covered    : list[bool] per box
 # ops.injections : list[LoadInjection] — (master_grid, boxes, source)
 

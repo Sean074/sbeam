@@ -57,6 +57,33 @@ def test_g7_control_point_displacement_of_rigid_motion():
     assert np.all(h[~splined] == 0.0)
 
 
+@pytest.mark.parametrize("deck", [str(sample_path("ha144a_fullspan_sbeam.bdf")),
+                                  str(WING.with_name("v29_bah_plane_qhh.bdf"))])
+def test_control_point_displacement_is_the_spline_at_the_control_point(deck):
+    """For any structural motion, not only a rigid one (#144): ``H`` equals the
+    displacement operator of a spline build whose load points are moved to the ¾-chord
+    control points.  HA144A's spline axes are swept 30°, so a chord is not a rigid
+    streamwise line there and the ¼-chord value less slope × distance is not exact."""
+    import copy
+    from sbeam.aero.spline import build_spline_operators
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        _cc, bulk = parse_bdf(deck)
+        gi = build_grid_index(bulk)
+        aero = build_aero_model(bulk, grid_index=gi, mach=0.2)
+        moved = [copy.copy(b) for b in aero.boxes]
+        for b in moved:
+            b.force_point = np.array(b.colloc, dtype=float)
+        ops = build_spline_operators(bulk, moved, gi)
+    assert ops is not None
+    n = len(moved)
+    normal = np.array([b.normal for b in moved])
+    exact = np.einsum("bc,bcg->bg", normal, ops.g_disp.reshape(n, 3, -1))
+    h = control_point_displacement(aero)
+    assert np.abs(exact).max() > 0.5
+    assert np.abs(h - exact).max() <= 1e-12 * np.abs(exact).max()
+
+
 def test_k_to_zero_is_the_steady_matrix():
     bulk, _gi, aero = _model(WING, 0.5)
     steady = build_qaa(aero, aero.require_g_load(), aero.require_g_slope())

@@ -52,7 +52,7 @@ reflection (Eq. 275 p. 90). $I_2$ is treated the same way ([PANELAERO]
 Along the line, the numerators $K_1T_1e^{-i\omega x_0/U}$ and $K_2T_2r_1^2e^{-i\omega x_0/U}$
 are replaced by the parabola through their values at $\eta = -e, 0, +e$, and Eq. (1) is then integrated in closed form ([WL-TR-92-3028]
 p. 95–99; the out-of-plane closed forms from [PANELAERO] `calc_Ajj`). This is the
-quadrature MSC NASTRAN uses unless its quartic option is switched on ([RODDEN-1998]).
+quadrature MSC NASTRAN uses unless its quartic option is switched on ([RODDEN-DLM]).
 
 In the plane of the sending box the closed form has the factor $1/(\bar y^2 - e^2)$: the
 integral does not exist for a control point on the streamwise line through an end of
@@ -108,11 +108,10 @@ $$
 
 which is MSC's $w = (D^1 + ik\,D^2)u$ ([MSC-AAUG-2021-3] Eq. 2-2 p. 16) with $D^2 =
 -(2/c_{ref})\,D_{jk}H$. $h$ is the displacement of the ¾-chord control point along the
-normal, taken as the ¼-chord displacement less $\alpha$ times the distance from the
-¼-chord point to the control point. That is exact for rigid motion and for a spline axis
-normal to the stream. On a swept axis the two points lie at different stations of the
-axis, and the error is the change of the mode between them: 1.6e-3 of a column of
-$Q_{hh}$ at $k = 0.5$ for the first elastic mode of HA144A, whose axis is swept 30°.
+normal: the spline is evaluated there, as it is at the ¼-chord point for the loads
+(`spline.SplineOperators.g_cp`). On a swept spline axis the two points lie at different
+stations of the axis, so a chord is not a rigid streamwise line and the ¼-chord
+displacement less $\alpha$ times the distance between the points would not be exact.
 
 ## 6. The matrix on the structure
 

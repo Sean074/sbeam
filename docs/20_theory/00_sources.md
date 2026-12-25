@@ -42,7 +42,7 @@ give the printed page; the conversion of the existing ones is #141.
 | `BISPLINGHOFF-1955` | *Bisplinghoff et al. 1955* | Closed-form divergence of the uniform wing; the Goland wing (§9.3); strip-theory aerodynamics (Ch. 5) |
 | `KATZ-2001` | *Katz & Plotkin* | Vortex-lattice method |
 | `WL-TR-92-3028` | *Blair* | The doublet-lattice kernel, Laschka's integral fit, the parabolic line integral and the printed 3 × 3 benchmark (`03_unsteady_aerodynamics.md`, `aero/dlm.py`) |
-| `RODDEN-1998` | *Rodden, Taylor & McIntosh* | MSC's parabolic default and quartic option of the doublet-lattice method |
+| `RODDEN-DLM` | *Rodden, Taylor & McIntosh* | MSC's parabolic default and quartic option of the doublet-lattice method. Design note `25_notes/dlm_rfa_flutter_gust.md` names it `RODDEN-1998`; the paper prints no year |
 | `NACA-R-496` | *Theodorsen* | The lift of an oscillating section: the two-dimensional gate of the doublet-lattice matrix |
 | `RISO-2018` | *Riso et al.* | Linear restrained trim (Sec. II.A), read beside the derivatives tutorial |
 | `ZEILER-1997` | *Zeiler* | Mean-axis and inertia-relief derivation, read beside the derivatives tutorial |
