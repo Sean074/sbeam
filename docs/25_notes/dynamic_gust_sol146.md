@@ -1,6 +1,6 @@
 # Dynamic gust loads: SOL 146, and the rational-function fit (#16)
 
-**Status:** AGREED 2026-12-25 (S. O'Meara; Q1–Q6 ruled in §7). PROPOSED 2026-12-25. Activates the gust items parked by
+**Status:** AGREED 2026-12-25 (S. O'Meara; Q1–Q6 ruled in §7). PROPOSED 2026-12-25. Q4 outcome, 2026-12-25: **G6 is not met**. sbeam's stick BAH wing, free in plunge only, has elastic modes 2.454, 3.495, 8.703, 9.002 Hz against the 3.540, 4.643, 10.598, 14.873 Hz MSC prints for HA146: a different model. MSC's own needs `GENEL`, `CMASS2`, `CONM1`, `CELAS2` and `MPC` (#92); the developer ruled not to add them for this gate. Activates the gust items parked by
 `dlm_rfa_flutter_gust.md` Q5; the 2026-07-05 proposal in git history is its starting text.
 
 ## 1. What MSC and ZAERO do (SB-3)
