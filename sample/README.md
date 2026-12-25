@@ -93,6 +93,7 @@ Static aeroelastic trim:
 | File | SOL | Purpose |
 |---|---|---|
 | `goland_wing_modes.bdf` | 103 | The Goland wing as the Flaps demo builds it, with `MODEXP` writing the reduced modal model (OP4 + Universal file) that sgear and Flaps read (#100, #107). |
+| `goland_wing_gaf.bdf` | 103 | The same wing as a full-span model with a doublet-lattice panel on each side and an `MKAERO1` table: `MODEXP` also writes the generalized aerodynamic forces `QHHL` that Flaps solves for flutter (#145). |
 
 ## `ha144a/`
 

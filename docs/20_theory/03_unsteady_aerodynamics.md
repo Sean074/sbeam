@@ -130,5 +130,20 @@ opposes the velocity.
 
 The verification table of `10_standard/00_program_overview.md` lists the gates: Blair's
 printed benchmark for Eq. (1) and (2), PanelAero element by element for the out-of-plane
-terms, Theodorsen's lift for Eq. (3) and (5) together, and the `QHH` that MSC NASTRAN
-wrote for the BAH wing with a tail for Eq. (6).
+terms, Theodorsen's lift for Eq. (3) and (5) together, the `QHH` that MSC NASTRAN
+wrote for the BAH wing with a tail for Eq. (6), and the Goland wing's flutter point as
+Flaps solves it.
+
+## 8. Where the box force acts
+
+The force of a box acts on its doublet line, at the ¼-chord of the box: "at subsonic
+speeds the box force acts at the box quarter-chord and causes a moment about the box
+reference midchord" ([MSC-AAUG-2021-3] p. 217). A two-dimensional flat plate shows why
+it matters: with the line at the ¼-chord and the control point at the ¾-chord of each of
+$m$ equal boxes, the lift and the centre of lift ($c/4$) are exact for every $m$. A code
+that spreads the box pressure over the box, so that the force acts at the box mid-chord,
+has the same lift and its centre at $c/4 + c/(4m)$: an error of a quarter of a box chord,
+first order in the mesh. Flaps' own doublet lattice does this, and on the Goland wing with
+four boxes on the chord its flutter speed is 14 % above the value it converges to with
+refinement, which is the value sbeam gives on the coarse mesh
+(`tests/integration/test_goland_flutter.py`).
