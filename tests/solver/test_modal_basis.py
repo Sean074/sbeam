@@ -385,14 +385,16 @@ def test_b_hh_rigid_rate_diagonal_is_damping_for_every_free_flight_dof():
     assert abs(diag[2]) > 1e-3 * abs(diag[3])
 
 
-def test_offset_conm2_directions_are_condensed():
+@pytest.mark.parametrize("x3", [0.5, 1e-3, 1e-6])
+def test_offset_conm2_directions_are_condensed(x3):
     """#158: offset CONM2s with no inertia have no zero row in M, yet M is singular.
+    #159: so they are when one offset component is much smaller than another.
 
     The basis has one mode per rank of M, orthogonal in the true mass matrix.
     """
     _cc, bulk = parse_bdf(str(BDF_PATH))
     for conm2 in bulk.conm2s.values():
-        conm2.x1, conm2.x3 = conm2.x1 + 1.0, 0.5
+        conm2.x1, conm2.x3 = conm2.x1 + 1.0, x3
         conm2.i11 = conm2.i22 = conm2.i33 = conm2.i21 = conm2.i31 = conm2.i32 = 0.0
     gi = build_grid_index(bulk)
     with warnings.catch_warnings():
@@ -400,8 +402,7 @@ def test_offset_conm2_directions_are_condensed():
         aero = build_aero_model(bulk, grid_index=gi)
     ops = assemble_aset_operators(
         bulk, SubcaseControl(subcase_id=1, spc_sid=1, trim_sid=1), aero)
-    d = np.sqrt(np.where(np.diag(ops.M_aa) > 0.0, np.diag(ops.M_aa), 1.0))
-    rank = np.linalg.matrix_rank(ops.M_aa / d[:, None] / d, tol=1e-9)
+    rank = np.linalg.matrix_rank(ops.M_aa, tol=1e-12 * np.abs(ops.M_aa).max(), hermitian=True)
     n_zero_rows = int((np.abs(ops.M_aa).max(axis=1) == 0.0).sum())
 
     basis = build_maneuver_basis(bulk, ops)

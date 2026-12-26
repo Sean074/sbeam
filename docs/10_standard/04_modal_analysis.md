@@ -112,8 +112,7 @@ The number of modes returned is the lesser of:
 When `rho = 0` and the mass is in CONM2s, many motions carry no mass, and `M` is singular:
 
 - every DOF of a grid with no CONM2, and the rotations of a CONM2 with no inertia and no
-  offset: a DOF whose mass diagonal and whole row are below `1e-12` of the largest mass
-  diagonal;
+  offset: a DOF whose whole row of `M` is zero;
 - the three rotations about the mass point of a CONM2 with an offset and no inertia, or of
   such a mass on its own grid tied by an RBE2. Each is a direction, a rotation of the grid
   with a translation; no single DOF is massless.
@@ -126,9 +125,12 @@ direction are static at every frequency (`20_theory/04_modal_model.md`, Eq. 6). 
 eigenproblem is solved on the directions with mass, and each mode shape is expanded back,
 so massless DOFs print their static displacement.
 
-A direction is massless when its eigenvalue is below `1e-12` of the largest one of its
-mass block, the block scaled to unit diagonal, so the answer does not depend on the deck's
-units. A small real inertia is kept as mass.
+A direction is massless when its eigenvalue in the scaled mass block is below `1e-12`. The
+scale of a DOF is `AsetReduction.mass_scale`: the largest translation, or rotation, mass of
+its own grid, before a rigid link cancels any of it. It is not the DOF's own diagonal, which
+is mostly round-off when one offset component is much smaller than another. The answer does
+not depend on the deck's units, and a small real inertia is kept as mass. A caller of
+`solve_modes` or `mass_directions` passes `mass_scale`; a guard test holds the two in `sbeam/`.
 
 Consequences a user sees:
 
@@ -137,7 +139,7 @@ Consequences a user sees:
   more, the modes that exist are returned with a warning that gives both counts.
   `sample/beam/beam_vib.bdf` (one tip CONM2, no inertia) has three.
 - **A massless mechanism is refused.** If a massless motion has no stiffness either
-  (`K_oo` singular: for example a torsion DOF with no torsional restraint and no rotary
+  (`NᵀKN` singular, tested on a scale that does not depend on units: for example a torsion DOF with no torsional restraint and no rotary
   inertia), the run stops with an error naming each grid and component.
 - **`NORM = MAX`** scales to the largest component of the expanded shape, which may be on
   a massless DOF.
@@ -150,7 +152,7 @@ artificial modes whose eigenvalues are about `1e12` times the model's own, and a
 eigensolve resolves an eigenvalue only to machine precision times the largest: the lowest
 modes are lost (0.26 Hz for the 0.356 Hz mode of `beam_vib.bdf`; a free plunge mode at
 0.06 Hz on the BAH wing). Gates: V28 (BAH wing against MSC's printed modes),
-`TestBeamVibTipMass`, and `TestMasslessDofsCondensed` and `TestMasslessDirectionCondensed` in `tests/solver/test_sol103.py`.
+`TestBeamVibTipMass`, and `TestMasslessDofsCondensed`, `TestMasslessDirectionCondensed` and `TestSmallOffsetComponent` in `tests/solver/test_sol103.py`.
 
 ---
 

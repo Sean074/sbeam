@@ -95,3 +95,9 @@ def test_the_parser_reads_the_fields_in_qrg_order():
     c = parse_bulk_data(["GRID, 1, , 0., 0., 0.", "CONM2, 2, 1, 0, 49.7",
                          "+, 16.2, 1.5, 16.2, 2.5, 3.5, 7.8"]).conm2s[2]
     assert (c.i11, c.i21, c.i22, c.i31, c.i32, c.i33) == (16.2, 1.5, 16.2, 2.5, 3.5, 7.8)
+
+
+def test_a_small_offset_component_keeps_its_own_inertia():
+    """#159: about axis 1 the inertia is m (y^2 + z^2), not r.r - x^2 left by cancellation."""
+    M = _mass([Conm2(eid=1, gid=1, cid=0, m=2.0, x1=10.0, x2=3e-6, x3=4e-6)])
+    assert M[3, 3] == pytest.approx(2.0 * 25e-12, rel=1e-14, abs=0.0)

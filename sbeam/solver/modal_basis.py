@@ -413,8 +413,10 @@ def build_maneuver_basis(
     if eigrl is None:
         eigrl = Eigrl(sid=0, nd=None, norm="MASS")
     try:
-        directions = mass_directions(M_aa)
-        freqs, modes = solve_modes(K_aa, M_aa, eigrl, force_dense=True)
+        mass_scale = ops.red.mass_scale(ops.M_gg)
+        directions = mass_directions(M_aa, mass_scale)
+        freqs, modes = solve_modes(
+            K_aa, M_aa, eigrl, force_dense=True, mass_scale=mass_scale)
     except MassMatrixError as exc:
         raise exc.named(
             "build_maneuver_basis", ops.red.free_dofs, ops.grid_index) from exc
