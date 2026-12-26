@@ -101,7 +101,7 @@ Natural frequencies: `f = omega / (2 * pi)`
 
 The number of modes returned is the lesser of:
 - `ND` from the EIGRL card
-- Number of free DOFs that carry mass (see "Massless DOFs" below)
+- Rank of the free mass matrix: the DOFs and directions that carry mass (see "Massless DOFs" below)
 
 **V1/V2 frequency filtering is not implemented in sbeam Phase 1.** If V1 or V2 are present on the EIGRL card, sbeam emits a `UserWarning` and returns all ND modes regardless of the bounds. Use the ND field to limit the number of extracted modes.
 
@@ -109,37 +109,48 @@ The number of modes returned is the lesser of:
 
 ## Massless DOFs
 
-When `rho = 0` and the mass is in CONM2s, many free DOFs carry no mass at all: every DOF
-of a grid with no CONM2, and the rotations of a CONM2 with no inertia and no offset. `M`
-is then singular.
+When `rho = 0` and the mass is in CONM2s, many motions carry no mass, and `M` is singular:
 
-`solve_modes` condenses those DOFs out statically before the eigensolve
-(`sol103.condense_massless`, the single owner; the maneuver basis of `modal_basis.py`
-uses the same function). A DOF is massless when its mass diagonal and its whole row are
-below `1e-12` of the largest mass diagonal. With no mass, the equation of such a DOF is
-static at every frequency, `u_o = −K_oo⁻¹ K_om u_m`, so the condensation is exact and not
-a Guyan approximation. The eigenproblem is solved on the mass-carrying DOFs with a
-positive-definite mass matrix, and each mode shape is expanded back, so massless DOFs
-print their static displacement.
+- every DOF of a grid with no CONM2, and the rotations of a CONM2 with no inertia and no
+  offset: a DOF whose mass diagonal and whole row are below `1e-12` of the largest mass
+  diagonal;
+- the three rotations about the mass point of a CONM2 with an offset and no inertia, or of
+  such a mass on its own grid tied by an RBE2. Each is a direction, a rotation of the grid
+  with a translation; no single DOF is massless.
+
+`solve_modes` condenses both out statically before the eigensolve
+(`sol103.mass_directions` finds them, `sol103.condense_massless` is the single owner of
+the transformation; the maneuver basis of `modal_basis.py` uses the same path). The
+condensation is exact and not a Guyan approximation: the equations along a massless
+direction are static at every frequency (`20_theory/04_modal_model.md`, Eq. 6). The
+eigenproblem is solved on the directions with mass, and each mode shape is expanded back,
+so massless DOFs print their static displacement.
+
+A direction is massless when its eigenvalue is below `1e-12` of the largest one of its
+mass block, the block scaled to unit diagonal, so the answer does not depend on the deck's
+units. A small real inertia is kept as mass.
 
 Consequences a user sees:
 
-- **A model has as many modes as it has mass-carrying free DOFs.** When `ND` asks for
+- **A model has as many modes as it has mass-carrying free DOFs and directions.** Three for
+  each point mass, offset or not. When `ND` asks for
   more, the modes that exist are returned with a warning that gives both counts.
   `sample/beam/beam_vib.bdf` (one tip CONM2, no inertia) has three.
-- **A massless mechanism is refused.** If the massless DOFs have no stiffness either
+- **A massless mechanism is refused.** If a massless motion has no stiffness either
   (`K_oo` singular: for example a torsion DOF with no torsional restraint and no rotary
   inertia), the run stops with an error naming each grid and component.
 - **`NORM = MAX`** scales to the largest component of the expanded shape, which may be on
   a massless DOF.
-- A model with massless DOFs is solved dense whatever its size.
+- **A negative mass is refused.** Products of inertia larger than the moments give a mass
+  matrix with a negative eigenvalue; the error names the grid and components.
+- A model with massless DOFs or directions is solved dense whatever its size.
 
 Do not replace the condensation with a small mass on the massless DOFs. That creates
 artificial modes whose eigenvalues are about `1e12` times the model's own, and a dense
 eigensolve resolves an eigenvalue only to machine precision times the largest: the lowest
 modes are lost (0.26 Hz for the 0.356 Hz mode of `beam_vib.bdf`; a free plunge mode at
 0.06 Hz on the BAH wing). Gates: V28 (BAH wing against MSC's printed modes),
-`TestBeamVibTipMass`, and `TestMasslessDofsCondensed` in `tests/solver/test_sol103.py`.
+`TestBeamVibTipMass`, and `TestMasslessDofsCondensed` and `TestMasslessDirectionCondensed` in `tests/solver/test_sol103.py`.
 
 ---
 

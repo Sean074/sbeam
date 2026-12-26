@@ -13,6 +13,7 @@ from sbeam.model.material import Mat1
 from sbeam.model.mass import Conm2
 from sbeam.model.load import Eigrl
 from sbeam.model.bulk_data import BulkData
+from sbeam.parser.bdf_reader import parse_bdf
 from sbeam.parser.case_control import CaseControl, SubcaseControl
 from sbeam.assembly.stiffness import assemble_global_stiffness, get_spc_dofs, apply_spcs
 from sbeam.assembly.mass_matrix import assemble_global_mass
@@ -486,6 +487,183 @@ class TestMasslessDofsCondensed:
     def test_condense_massless_is_identity_without_massless_dofs(self):
         from sbeam.solver.sol103 import condense_massless
 
-        T_cond, m_dofs = condense_massless(np.diag([2.0, 3.0]), np.diag([1.0, 4.0]))
+        T_cond = condense_massless(np.diag([2.0, 3.0]), np.diag([1.0, 4.0]))
         assert np.array_equal(T_cond, np.eye(2))
-        assert list(m_dofs) == [0, 1]
+
+
+# ---------------------------------------------------------------------------
+# A mass matrix singular along a direction, not along a DOF (#158)
+# ---------------------------------------------------------------------------
+
+_ISSUE_DECK = """SOL 103
+CEND
+SUBCASE 1
+  SPC = 1
+  METHOD = 1
+BEGIN BULK
+EIGRL,1,,,2
+GRID,1,,0.,0.,0.
+GRID,2,,100.,0.,0.
+MAT1,1,1.+7,,0.3,0.
+PBAR,1,1,1.,10.,10.,20.
+CBAR,1,1,1,2,0.,0.,1.
+SPC1,1,123456,1
+"""
+
+
+def _offset_tip_cc(offset, nd=3, unit_length=1.0, unit_mass=1.0, inertia=0.0):
+    """The massless cantilever with one offset CONM2 on the tip, in any length and mass unit."""
+    lu, mu = unit_length, unit_mass
+    bulk, cc = _tip_mass_cc(nd=nd)
+    for g in bulk.grids.values():
+        g.x *= lu
+    # stress = mass / (length s^2)
+    bulk.mat1s[100] = Mat1(mid=100, E=E * mu / lu, G=G * mu / lu, nu=0.3, rho=0.0)
+    bulk.pbars[10] = Pbar(pid=10, mid=100, A=A * lu**2, I1=I * lu**4, I2=I * lu**4, J=J * lu**4)
+    bulk.conm2s[1] = Conm2(eid=1, gid=N_ELEM + 1, cid=0, m=M_TIP * mu,
+                           x1=offset[0] * lu, x2=offset[1] * lu, x3=offset[2] * lu,
+                           i11=inertia, i22=inertia, i33=inertia)
+    return bulk, cc
+
+
+def _f_offset_mass(offset):
+    """The three frequencies of a point mass on a rigid arm r from the cantilever's tip.
+
+    Independent of the solver: with unit forces at the mass, the tip carries F and
+    r x F, and the cantilever's textbook tip flexibilities (L/EA, L^3/3EI, L^2/2EI,
+    L/EI, L/GJ) give the 3x3 flexibility C at the mass; omega^2 = 1 / (m eig(C)).
+    """
+    L, EI = L_TOTAL, E * I
+    f = np.zeros((6, 6))
+    f[0, 0], f[3, 3] = L / (E * A), L / (G * J)
+    f[1, 1] = f[2, 2] = L**3 / (3 * EI)
+    f[4, 4] = f[5, 5] = L / EI
+    f[1, 5] = f[5, 1] = L**2 / (2 * EI)      # a tip moment about z pushes +y
+    f[2, 4] = f[4, 2] = -L**2 / (2 * EI)     # a tip moment about y pushes -z
+    x, y, z = offset
+    cross = np.array([[0.0, -z, y], [z, 0.0, -x], [-y, x, 0.0]])
+    arm = np.vstack([np.eye(3), cross])      # force at the mass -> force and moment at the tip
+    c = arm.T @ f @ arm
+    return np.sort(1.0 / np.sqrt(M_TIP * np.linalg.eigvalsh(c))) / (2.0 * math.pi)
+
+
+def _free_free_cc(masses, nd=12):
+    bulk, cc = _tip_mass_cc(nd=nd)
+    bulk.conm2s.clear()
+    for eid, (gid, r) in enumerate(masses, start=1):
+        bulk.conm2s[eid] = Conm2(eid=eid, gid=gid, cid=0, m=1.0, x1=r[0], x2=r[1], x3=r[2])
+    cc.subcases[0].spc_sid = None
+    return bulk, cc
+
+
+class TestMasslessDirectionCondensed:
+    """An offset CONM2 with no rotary inertia has a 6x6 block of rank 3 with no zero row.
+    v0.6.0 stopped in the factorisation of M, or, when round-off let that pass, returned
+    wrong frequencies without a message (26 of 300 random offsets)."""
+
+    @pytest.mark.parametrize("tip", [
+        "CONM2,9,2,0,1.0,10.,0.,0.\n",
+        "GRID,3,,110.,0.,0.\nRBE2,5,2,123456,3\nCONM2,9,3,0,1.0\n",
+    ], ids=["offset", "rbe2"])
+    def test_issue_deck_is_the_closed_form(self, tip):
+        cc, bulk = parse_bdf("issue158.bdf", text=_ISSUE_DECK + tip + "ENDDATA\n")
+        ei, length, a = 1.0e7 * 10.0, 100.0, 10.0
+        flex = (length**3 / (3 * ei) + a * length**2 / (2 * ei)
+                + a * (length**2 / (2 * ei) + a * length / ei))
+        f = math.sqrt(1.0 / flex) / (2.0 * math.pi)
+        assert f == pytest.approx(2.3903139, rel=1e-7)
+        result = run_sol103(bulk, cc.subcases[0])
+        assert result.frequencies_hz == pytest.approx([f, f], rel=1e-9)
+
+    def test_any_offset_is_the_closed_form(self):
+        """Never a stop and never a silent wrong answer, whatever the round-off."""
+        rng = np.random.default_rng(1)
+        for _ in range(60):
+            offset = rng.normal(size=3) * 0.1 * L_TOTAL
+            bulk, cc = _offset_tip_cc(offset)
+            result = run_sol103(bulk, cc.subcases[0])
+            assert result.frequencies_hz == pytest.approx(_f_offset_mass(offset), rel=1e-8), offset
+            assert result.generalized_masses == pytest.approx(1.0, rel=1e-9)
+
+    def test_frequencies_do_not_depend_on_the_units(self):
+        offset = (0.1, 0.05, -0.03)
+        for lu, mu in ((1000.0, 1.0e-3), (39.37, 5.71e-3), (1.0e-3, 1.0e3)):
+            bulk, cc = _offset_tip_cc(offset, unit_length=lu, unit_mass=mu)
+            result = run_sol103(bulk, cc.subcases[0])
+            assert result.frequencies_hz == pytest.approx(_f_offset_mass(offset), rel=1e-8)
+
+    def test_a_small_real_inertia_is_kept(self):
+        """Inertia 1e-6 of m r^2 is mass, not round-off: six modes exist, not three."""
+        bulk, cc = _offset_tip_cc((0.1, 0.0, 0.0), nd=6, inertia=1.0e-6 * M_TIP * 0.01)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            result = run_sol103(bulk, cc.subcases[0])
+        assert len(result.frequencies_hz) == 6
+
+    def test_only_the_modes_that_exist_are_returned(self):
+        bulk, cc = _offset_tip_cc((0.1, 0.05, 0.0), nd=5)
+        with pytest.warns(UserWarning, match=r"EIGRL 20: ND = 5 .* only 3 mass-carrying"):
+            result = run_sol103(bulk, cc.subcases[0])
+        assert len(result.frequencies_hz) == 3
+
+    def test_free_free_beam_has_six_rigid_modes_then_elastic(self):
+        masses = [(1, (0.0, 0.1, 0.0)), (3, (0.0, -0.1, 0.03)), (5, (0.02, 0.0, 0.1)),
+                  (8, (0.0, 0.2, 0.0)), (11, (0.1, 0.0, -0.1))]
+        bulk, cc = _free_free_cc(masses)
+        f = run_sol103(bulk, cc.subcases[0]).frequencies_hz
+        assert f[:6].max() < 1e-5 * f[6]
+        # Elastic modes: the limit of a vanishing rotary inertia, approached from below.
+        for conm2 in bulk.conm2s.values():
+            conm2.i11 = conm2.i22 = conm2.i33 = 1.0e-7
+        near = run_sol103(bulk, cc.subcases[0]).frequencies_hz
+        assert f[6:] == pytest.approx(near[6:], rel=1e-4)
+        assert np.all(f[6:] >= near[6:])
+
+    def test_a_massless_direction_with_no_stiffness_is_refused_by_name(self):
+        """Two offset masses on one line parallel to a free beam: the spin about that
+        line has neither mass nor stiffness. It moves T3 and R1 of every grid."""
+        bulk, cc = _free_free_cc([(1, (0.0, 0.1, 0.0)), (11, (0.0, 0.1, 0.0))])
+        with pytest.raises(ValueError, match="neither mass nor stiffness") as exc:
+            run_sol103(bulk, cc.subcases[0])
+        assert "GRID 1 component 3" in str(exc.value)
+        assert "GRID 1 component 4" in str(exc.value)
+        assert "component 1," not in str(exc.value)
+
+    def test_a_negative_mass_direction_is_refused_by_name(self):
+        """Products of inertia larger than the moments: no body has them, and the
+        direction is not massless."""
+        bulk, cc = _tip_mass_cc()
+        bulk.conm2s[1] = Conm2(eid=1, gid=N_ELEM + 1, cid=0, m=M_TIP,
+                               i11=1.0, i22=1.0, i33=1.0, i21=2.0)
+        with pytest.raises(ValueError, match=r"negative.*GRID 11 component 4"):
+            run_sol103(bulk, cc.subcases[0])
+
+    def test_the_sparse_path_never_sees_a_massless_direction(self, monkeypatch):
+        """Every free grid carries an offset mass, so M has no zero row."""
+        import sbeam.solver.sol103 as sol103_mod
+
+        bulk, cc = _tip_mass_cc()
+        bulk.conm2s = {g: Conm2(eid=g, gid=g, cid=0, m=1.0, x1=0.01, x2=0.02, x3=0.03)
+                       for g in range(2, N_ELEM + 2)}
+        dense = run_sol103(bulk, cc.subcases[0]).frequencies_hz
+
+        def _no_eigsh(*_args, **_kwargs):
+            raise AssertionError("eigsh was called on a singular mass matrix")
+
+        monkeypatch.setattr(sol103_mod, "_DENSE_THRESHOLD", 0)
+        monkeypatch.setattr(scipy.sparse.linalg, "eigsh", _no_eigsh)
+        assert run_sol103(bulk, cc.subcases[0]).frequencies_hz == pytest.approx(dense, rel=1e-12)
+
+    def test_the_large_block_check(self, monkeypatch):
+        """Blocks above the dense threshold are screened by sparse LU pivots."""
+        import sbeam.solver.sol103 as sol103_mod
+
+        monkeypatch.setattr(sol103_mod, "_DENSE_THRESHOLD", 0)
+        full = np.array([[2.0, 1.0], [1.0, 2.0]])
+        rank_one = np.array([[1.0, 3.0], [3.0, 9.0]])
+        assert sol103_mod.mass_directions(full) is None
+        dirs = sol103_mod.mass_directions(rank_one)
+        assert dirs is not None
+        retained, null = dirs
+        assert retained.shape == null.shape == (2, 1)
+        assert np.abs(rank_one @ null).max() < 1e-12

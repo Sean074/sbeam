@@ -771,8 +771,9 @@ consumes the basis and, since Step 63, the h-set GAF operators (`Q_hh`/`Q_hc`/`B
 - **Shared assembly:** `assemble_aset_operators` is now the single a-set assembly for both maneuver
   paths (it is what `maneuver_qs.assemble_operators` calls), on top of the Step 59
   `assembly/reduction.reduce_to_aset`.
-- **Massless DOFs:** a CONM2-only model's rotational DOFs are statically (Guyan) condensed out
-  before the eigensolve — exact, since those equations carry no mass. Do **not** substitute a
+- **Massless DOFs and directions:** the rotations of a CONM2-only model (about the mass point where
+  the CONM2 is offset) are statically condensed out before the eigensolve — exact, since those
+  equations carry no mass. Do **not** substitute a
   regularise-and-filter approach: the regularised eigenvectors carry huge amplitudes on the massless
   DOFs and leave the basis non-orthogonal against the true `M_aa` while still reporting unit
   generalized mass. See theory §7.8.

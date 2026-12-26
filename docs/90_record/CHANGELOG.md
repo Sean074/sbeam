@@ -7,6 +7,15 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## 0.6.1 -- 2026-12-26
+
+### Fixed
+
+- **SOL 103 solves offset `CONM2`s with no rotary inertia.** It stopped with "not positive
+  definite" or, for some offsets, returned wrong frequencies without a message: re-run such
+  models, and any SOL 144 modal maneuver, 145 or 146 run on them. A negative mass matrix is
+  refused by grid and component (#158).
+
 ## 0.6.0 -- 2026-12-25
 
 ### Breaking changes

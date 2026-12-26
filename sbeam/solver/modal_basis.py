@@ -39,12 +39,13 @@ The elastic modes are explicitly mass-orthogonalized against ``Phi_r``
 (ZAERO Ch. 12 Eqs 12.9-12.16), the same physics as
 ``sol144._compute_unrestrained_derivs``.
 
-Massless DOFs
--------------
-The basis eigensolve runs on the **statically condensed** a-set: DOFs with no
-mass at all (the rotational DOFs of a CONM2-only model) are eliminated by exact
-Guyan condensation before the eigensolve — see ``sol103.condense_massless``
-for why the alternative (regularise and filter) silently corrupts the basis.
+Massless directions
+-------------------
+The basis eigensolve runs on the **statically condensed** a-set: motions with no
+mass at all (the rotations of a CONM2-only model, about the mass point where the
+CONM2 is offset) are eliminated by exact condensation inside ``solve_modes`` —
+see ``sol103.condense_massless`` for why the alternative (regularise and filter)
+silently corrupts the basis.
 
 Sign / scaling conventions
 --------------------------
@@ -83,7 +84,7 @@ from sbeam.aero.integration import (
     build_fjx_yaw, build_fj_rigidrate_yaw, build_fx_induced_drag,
 )
 from sbeam.solver.sol103 import (
-    MasslessMechanismError, condense_massless, name_dofs, solve_modes,
+    MassMatrixError, mass_directions, solve_modes,
 )
 from sbeam.solver.sol144_util import build_inertial_cols, get_suport_local
 from sbeam.types import FloatArray, SparseMatrix
@@ -139,7 +140,7 @@ class ManeuverBasis:
     n_filtered: int = 0              # modes dropped by the generalized-mass filter
     filtered_freqs_hz: FloatArray = field(default_factory=lambda: np.zeros(0))
     n_available_elastic: int = 0     # elastic modes before NMODES truncation
-    n_massless: int = 0              # a-set DOFs statically condensed before the solve
+    n_massless: int = 0              # massless a-set directions condensed before the solve
 
     @property
     def n_h(self) -> int:
@@ -412,19 +413,12 @@ def build_maneuver_basis(
     if eigrl is None:
         eigrl = Eigrl(sid=0, nd=None, norm="MASS")
     try:
-        T_cond, _m_dofs = condense_massless(K_aa, M_aa)
-    except MasslessMechanismError as exc:
-        raise ValueError(
-            "build_maneuver_basis: these DOFs have neither mass nor stiffness (a "
-            "mechanism with no mass): "
-            f"{name_dofs(exc.local_dofs, ops.red.free_dofs, ops.grid_index)}. "
-            "Add mass or constrain them.") from exc
-    K_red = T_cond.T @ K_aa @ T_cond
-    M_red = T_cond.T @ M_aa @ T_cond
-    K_red = 0.5 * (K_red + K_red.T)
-    M_red = 0.5 * (M_red + M_red.T)
-    freqs, modes_red = solve_modes(K_red, M_red, eigrl, force_dense=True)
-    modes = T_cond @ modes_red
+        directions = mass_directions(M_aa)
+        freqs, modes = solve_modes(K_aa, M_aa, eigrl, force_dense=True)
+    except MassMatrixError as exc:
+        raise exc.named(
+            "build_maneuver_basis", ops.red.free_dofs, ops.grid_index) from exc
+    n_massless = 0 if directions is None else directions[1].shape[1]
 
     # Mean-axis projection (twice — the standard re-orthogonalization), then the
     # generalized-mass filter that drops the rigid-body zero modes, which
@@ -504,7 +498,7 @@ def build_maneuver_basis(
         orthogonality_residual=resid,
         n_filtered=int(dropped.size), filtered_freqs_hz=dropped,
         n_available_elastic=n_available,
-        n_massless=int(K_aa.shape[0] - T_cond.shape[1]),
+        n_massless=n_massless,
     )
 
 
