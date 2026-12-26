@@ -110,6 +110,7 @@ sbeam/
 │   ├── bulk_aero.py      # Card handlers: AEROS, CAERO1, corrections, splines, AELIST/AECOMP, MONPNT1/3, MONSECT
 │   ├── bulk_trim.py      # Card handlers: AESTAT/AESURF, TRIM*, DIVERG, GUSTLF, TABLED1, MANVR family
 │   ├── bulk_dynamic.py   # Card handlers of SOL 146: GUST, TLOAD1, RLOAD1, DAREA, FREQ1, TSTEP, TABDMP1, RANDPS, TABRNDG, TABRND1 (#16)
+│   ├── bulk_flutter.py   # Card handlers of SOL 145: FLUTTER, FLFACT (#149)
 │   ├── bulk_dmi.py       # MSC DMIJ W2GJ / DMIK WKK matrices mapped onto the native W2GJ/WKK data (#104)
 │   ├── bulk_xref.py      # Cross-card reference checks, run after every card is read
 │   ├── bdf_field.py      # BDF real-field write formatter + matching read (parse_real)
@@ -128,6 +129,7 @@ sbeam/
 │   ├── aero.py               # Aero/trim card dataclasses (Aeros, Caero1, Paero1, Pstrip, Stripk, Aefact, W2gj, Wkk, Aecorr, Set1, Spline0/1/2, Attach, Aestat, Aesurf, Aelist, Trim, Diverg, …)
 │   ├── maneuver.py           # sbeam MANVR card set (Mloads, Mldtrim, Mldcomd, Mldtime, Mldprnt, Tabled1) for Phase G0
 │   ├── dynamic.py            # SOL 146 card dataclasses; FREQ1 and TSTEP lists, TABDMP1, TABRNDG and TABRND1 evaluation (#16)
+│   ├── flutter.py            # SOL 145 card dataclasses: FLUTTER, FLFACT (#149)
 │   └── maneuver_presets.py   # Balanced-maneuver TRIM authoring presets (load factor / steady rate → AESTAT values, Step 53)
 ├── assembly/
 │   ├── elements.py           # Line-element registry: CBAR + CROD/CONROD records, rod frame/stiffness/mass, rod_section (#38)
@@ -152,11 +154,13 @@ sbeam/
 │   ├── gaf.py            # Q_hh(M, k) over the MKAERO1 table on the MODEXP modes (#12, #14)
 │   ├── rfa.py            # Roger fit of that table (RFAFIT) and the state space at a flight point (#147)
 │   ├── sol146.py         # Dynamic gust response in the frequency domain: Fourier method, frequency response, random (#16)
+│   ├── sol145.py         # Flutter by the PK method: roots at each speed, curves followed over speed, crossings (#149)
 │   └── maneuver_qs.py    # Phase G0 quasi-steady transient maneuver loads (restrained l-set Newmark-β)
 ├── results/
 │   ├── results.py        # Results dataclass (displacements, forces, modes)
 │   ├── f06_writer.py     # .f06-format text output (SOL 101/103/144 trim + divergence blocks)
 │   ├── f06_sol146.py     # The SOL 146 report block (#16)
+│   ├── f06_sol145.py     # The SOL 145 report block (MSC's flutter summary, crossings) and the flutter CSV (#149)
 │   ├── noise.py          # Round-off residuals are written as zero: the one rule every writer applies (#126)
 │   ├── load_export.py    # Trimmed aero + net maneuver FORCE/MOMENT card export; monitor-point CSV
 │   ├── modal_export.py   # MODEXP: MHH/KHH/PHIA/PHIX OP4, DOF map, Universal file (#100); QHHL and the block csv (#12)
@@ -501,6 +505,7 @@ The V-suite above gates its own decks under `tests/integration/bdf/` (L = 1 m, A
 | `goland_wing_modes.bdf` | 103 | Flaps demo Goland wing with a massless RBE2 + PLOTEL outline (#107: frequencies and PHIX unchanged, outline follows u + θ × r, tip chord twists in mode 5); flap / torsion 7.370 / 14.119 Hz (Flaps 2.3.4). Tributary, cg = 0 variant: 49.48 / 87.10 rad/s closed form. MODEXP export read back by pyNastran | rel 5e-3; OP4 1e-12 | Flaps 2.3.4 (`flaps_env/docs/demo_results.md`) for 7.370 / 14.119 Hz; closed-form for the cg = 0 variant; pyNastran for the OP4 read-back. Gate: `tests/results/test_modal_export.py` |
 | `tests/integration/bdf/gaf_table_wing.bdf`, `ha144a_fullspan_sbeam.bdf` | 103 | GAF export (#12; gates of `25_notes/matrix_gaf_export.md`): rigid heave and pitch columns of Q_hh on HA144A at M 0.9, k = 0 give MSC's rigid C_Zα 5.071 and C_Mα −2.871 ([DTIC-ADA370433] Table 3.1.1); Q_hh on its elastic modes equals the a-set product of the SOL 144 ROM path, and the ROM result itself on the restrained wing; block order; a complex `QHHL` read back by pyNastran; a regression snapshot of the deck's seven blocks (`tests/solver/test_gaf.py`, `tests/parser/test_gaf_cards.py`, `tests/results/test_modal_export.py`, `tests/compat/test_op4_roundtrip.py`) | rel 0.005 (MSC's four figures); rel 1e-12 between routes | MSC printed table; pyNastran |
 | `sample/goland_wing/goland_wing_rfa.bdf` | 103 | Rational-function fit and state space (#147; gates of `25_notes/rfa_state_space.md`, tests `tests/solver/test_rfa.py`, `tests/results/test_rfa_export.py`): `A0` is the k = 0 block of `QHHL`; one zero eigenvalue on an aircraft free in plunge, and an unstable real root when `A0` is fitted; damping slope against the doublet lattice; Theodorsen's function in closed form; gust response and monitor-load transfer functions against SOL 146, on the wing and on a wing with a tail; the Goland flutter point from the state matrix against p-k on the exact Q and against Flaps; the state matrix rebuilt from the written files. |
+| `sample/goland_wing/goland_wing_flutter.bdf` | 145 | Flutter by the PK method (#149; gates of `25_notes/flutter_sol145_pk.md`, tests `tests/solver/test_sol145.py`, `tests/results/test_f06_sol145.py`). G1, G3: the solver on MSC.NASTRAN's own `QHH` and eigenvalues for the BAH wing with a tail, with MSC's interpolation, against every oscillatory root and the real roots of the flutter summary MSC printed. G2: V29's deck end to end against MSC's flutter point. G4, G5: the Goland flutter point against Flaps and against the state space of #147. G6: the speed at which a real root crosses zero against the static divergence eigenproblem. G7: MSC's summary lines rebuilt character for character. |
 | (no deck) | — | Doublet-lattice kernel (#14; gates of `25_notes/dlm_rfa_flutter_gust.md`): Blair's benchmark, AR 2 wing, 3 × 3 boxes a side, M 0.5, k = 1, plunge: C_L = −2.5038 + 2.8453i and the nine box ΔCp; mid-span section lift of an AR 20 wing in plunge and pitch at k = 0.1, 0.3, 1.0 against Theodorsen; the increment element by element against PanelAero on swept, raised-tail-and-fin and dihedral cases; rigid-motion downwash; a `WKK` of 2 doubles Q at every k (`tests/aero/test_dlm_kernel.py`, `tests/aero/test_unsteady.py`, `tests/compat/test_panelaero_dlm.py`) | 0.1 % (Blair); 3 % and 2° (Theodorsen); 1e-6 (PanelAero); 1e-12 | [WL-TR-92-3028] p. 140; [NACA-R-496]; [PANELAERO] |
 | `sample/goland_wing/goland_wing_gaf.bdf` | 103 | **Goland wing against Flaps** (#145; gate `tests/integration/test_goland_flutter.py`, flutter solved in the test): with Flaps' two modelling choices applied in the test (box force at mid-chord, steady part from the kernel), the flutter point of Flaps' own doublet lattice on the same 4 × 12 mesh; as shipped, the speed Flaps converges to with mesh refinement | 1 % on speed and frequency; 1 % on the converged speed, 2 % on frequency | Flaps 2.3.4 `goland.fp`, as printed: flaps_env `docs/demo_results.md` |
 | `val_free_free_modes.bdf` | 103 | Six rigid-body modes < 1e-3 Hz; mode 7 elastic (>1e3 separation); f₇ (β = 4.730041) ≈ 16.407 Hz | 1e-3 Hz / rel 2e-4 | Closed-form |
@@ -616,6 +621,7 @@ the vendor's behaviour and the manual page.
 | `CROD`/`CONROD` rod-only grids | No AUTOSPC: a grid touched only by rods has free rotations and must have them SPC'd; rod mass carries no torsional inertia; no `PLOAD1`/thermal element loads (#38) |
 | Known-unsupported cards refuse the deck | `PLOAD1`/`PLOAD4`, `CBEAM`/`PBEAM`/`PBARL`, `CORD2C`, `MPC`, dynamic loads, … are counted and the parse raises one `ValueError` instead of dropping them silently (#45). Table and alternatives: `02_card_reference.md` "Unsupported cards"; PLOAD1 support itself is parked |
 | SOL 146 is a gust response only (#16) | One-dimensional gust, vertical or lateral; no applied dynamic load, no control input, no enforced motion. Frequency lists are `FREQ1` (evenly spaced). Output is monitor points and section cuts. Baseline mass only. Full list: `12_deviation_register.md` §7 |
+| SOL 145 is the PK method only (#149) | No K, KE or sweep methods, no flutter eigenvectors, no control systems. Aerodynamics are computed at each iterated k, so a run costs one doublet-lattice solution per iteration of each root at each speed. Roots slower than 1e-4·2V/REFC are counted as rigid-body roots at zero. Full list: `12_deviation_register.md` §8 |
 | `MAT1` thermal fields ignored | `A`, `TREF` and `GE` are parsed but unused — there is no thermal load path |
 
 **Propulsion**

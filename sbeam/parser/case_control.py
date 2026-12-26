@@ -28,6 +28,7 @@ class SubcaseControl:
     tstep_sid: Optional[int] = None   # TSTEP: output times of the Fourier method
     sdamp_sid: Optional[int] = None   # SDAMPING (TABDMP1)
     random_sid: Optional[int] = None  # RANDOM (RANDPS)
+    fmethod_sid: Optional[int] = None # FMETHOD (FLUTTER), SOL 145 (#149)
     mass_card: str = "MASSCASE"       # which command selected it: MASSCASE or MASSSET
     displacement: bool = False        # Request DISPLACEMENT output
     spcforce: bool = False            # Request SPCFORCE output
@@ -72,10 +73,11 @@ class CaseControl:
 # abbreviation rule (`_cc_resolve`) works from the right spelling.  Field
 # reference: docs/10_standard/02_card_reference.md "Case Control Keywords".
 
-_SUPPORTED_SOLS = frozenset({101, 103, 144, 146})
+_SUPPORTED_SOLS = frozenset({101, 103, 144, 145, 146})
 
 # MSC QRG 2024.1 PDF p.186-187, Table 2 (solution sequence names).
-_SOL_NAMES = {"SESTATIC": 101, "SEMODES": 103, "AESTAT": 144, "SEAERO": 146}
+_SOL_NAMES = {"SESTATIC": 101, "SEMODES": 103, "AESTAT": 144, "SEFLUTTR": 145,
+              "SEAERO": 146}
 
 # Set selectors (command -> SubcaseControl attribute); the value is a set ID.
 _SELECTORS = {
@@ -97,6 +99,8 @@ _SELECTORS = {
     "TSTEP": "tstep_sid",
     "SDAMPING": "sdamp_sid",
     "RANDOM": "random_sid",
+    # SOL 145 (#149): QRG 2024.1 p. 380
+    "FMETHOD": "fmethod_sid",
 }
 
 # Output requests (command -> SubcaseControl attribute); `= NONE` cancels one.

@@ -290,8 +290,8 @@ CARDS: dict[str, tuple] = {
               ["AERO", "0", "50.", "1.", "1.2", "0", "0", "", ""]],
              ["MKAERO1,.1", "+,.3"], [
         (R, "REFC (the reference length of k; it must equal the AEROS REFC); VELOCITY and "
-            "RHOREF (the flight speed and density of SOL 146; stored and used by no result "
-            "in the GAF export)",
+            "RHOREF (the flight speed and density of SOL 146; RHOREF is the reference "
+            "density of SOL 145; stored and used by no result in the GAF export)",
          [e(1, 3, "2.", (0, 3, "2.")), e(1, 2, "60."), e(1, 4, "1.3")]),
         (X, "ACSID non-zero outside SOL 146 (the flow is along basic +x; in SOL 146 a "
             "CORD2R whose x axis is basic +x gives the gust direction); SYMXZ, SYMXY "
@@ -497,6 +497,33 @@ CARDS: dict[str, tuple] = {
             "non-zero (remark 2); fields 8–9; a second entry for the subcase (remark 8)",
          [e(0, 3, "2"), e(0, 4, "0."), e(0, 5, "0.5"), e(0, 7, "1")]),
     ]),
+    # --- SOL 145 (#149) ---
+    "FLUTTER": ("[MSC-QRG-2024-1] p. 1832–1833", [],
+                [["FLUTTER", "19", "PK", "119", "219", "319", "L", "5", "1.-4"]], [], [
+        (R, "SID, METHOD (`PK`), DENS, MACH, RFREQ/VEL (velocities), IMETH (blank or `L`), "
+            "NVALUE, EPS",
+         [e(0, 1, "20"), e(0, 3, "120"), e(0, 4, "220"), e(0, 5, "320"), e(0, 7, "6"),
+          e(0, 8, "1.-5")]),
+        (X, "METHOD `K`, `KE`, `PKNL`, `PKS`, `PKNLS` or any other name; IMETH `S` or "
+            "`TCUB`; OMAX (a real number in field 8: it belongs to the sweep methods); "
+            "NVALUE < 1; EPS not > 0; a blank DENS, MACH or VEL; a second FLUTTER of the "
+            "SID",
+         [e(0, 2, "K"), e(0, 2, "PKNL"), e(0, 2, "XX"), e(0, 6, "S"), e(0, 6, "TCUB"),
+          e(0, 7, "25."), e(0, 7, "0"), e(0, 8, "0."), e(0, 3, ""), e(0, 4, ""),
+          e(0, 5, "")]),
+    ]),
+    "FLFACT": ("[MSC-QRG-2024-1] p. 1817–1818", [],
+               [["FLFACT", "97", ".3", ".7", "3.5"]], [], [
+        (R, "SID, Fi; in the alternate format F1, THRU, FNF, NF, FMID",
+         [e(0, 1, "98"), e(0, 2, ".4"), e(0, 4, "3.6"), e(0, 3, "THRU", (0, 5, "4")),
+          e(0, 3, "THRU", (0, 5, "4"), (0, 6, "1."))]),
+        (X, "A blank field inside the list; `THRU` anywhere but the third field; a "
+            "continuation of the `THRU` form; NF < 1; FMID outside F1 to FNF (MSC replaces "
+            "it by the mean, remark 4) or equal to one of them; a second FLFACT of the SID",
+         [e(0, 3, ""), e(0, 4, "THRU"), e(0, 3, "THRU", (0, 5, "0")),
+          e(0, 3, "THRU", (0, 5, "4"), (0, 6, "9.")),
+          e(0, 3, "THRU", (0, 5, "4"), (0, 6, ".3"))]),
+    ]),
 }
 
 #: Vendor-named cards whose section already carries a per-field table of its own.
@@ -518,7 +545,9 @@ _GUST_CASE = ["SOL 146", "SUBCASE 1", "SPC = 1"]
 CASE_CONTROL = {"AERO": _GAF_CASE, "MKAERO1": _GAF_CASE,
                 **{card: _GUST_CASE for card in (
                     "GUST", "TLOAD1", "RLOAD1", "DAREA", "FREQ1", "TSTEP", "TABDMP1",
-                    "TABRND1", "TABRNDG", "RANDPS")}}
+                    "TABRND1", "TABRNDG", "RANDPS")},
+                # and the SOL 145 cards in any other (bdf_reader._check_sol145_only)
+                **{card: ["SOL 145", "SUBCASE 1", "SPC = 1"] for card in ("FLUTTER", "FLFACT")}}
 
 
 # ---------------------------------------------------------------------------

@@ -14,7 +14,9 @@ from contextlib import contextmanager
 from typing import Generator, Optional
 
 from sbeam.model.bulk_data import BulkData
-from sbeam.parser import bulk_aero, bulk_dmi, bulk_dynamic, bulk_structural, bulk_trim
+from sbeam.parser import (
+    bulk_aero, bulk_dmi, bulk_dynamic, bulk_flutter, bulk_structural, bulk_trim,
+)
 from sbeam.parser.bulk_fields import ContHandler, FieldHandler, MultiHandler, iter_cards, split_line
 from sbeam.parser.bulk_xref import check_frame_orientations, cross_reference
 from sbeam.types import StrPath
@@ -94,7 +96,7 @@ _HARMLESS_CARDS: dict[str, str] = {
     "ECHOON": "bulk-data echo control", "ECHOOFF": "bulk-data echo control",
 }
 
-_FAMILIES = (bulk_structural, bulk_aero, bulk_trim, bulk_dmi, bulk_dynamic)
+_FAMILIES = (bulk_structural, bulk_aero, bulk_trim, bulk_dmi, bulk_dynamic, bulk_flutter)
 _FIELD_HANDLERS: dict[str, FieldHandler] = {}
 _CONT_HANDLERS: dict[str, ContHandler] = {}
 _MULTI_HANDLERS: dict[str, MultiHandler] = {}
@@ -298,6 +300,7 @@ def parse_bdf(filepath: StrPath, text: Optional[str] = None) -> tuple[CaseContro
     _check_mass_case_selectors(cc, bulk)
     _check_gaf_request(cc, bulk)
     _check_sol146_only(cc, bulk)
+    _check_sol145_only(cc, bulk)
     _merge_grdpnt(cc, bulk)
     return cc, bulk
 
@@ -316,8 +319,31 @@ def _merge_grdpnt(cc: CaseControl, bulk: BulkData) -> None:
     bulk.grdpnt = cc.grdpnt
 
 
+def _check_sol145_only(cc: CaseControl, bulk: BulkData) -> None:
+    """Input that only SOL 145 acts on is refused in any other solution (SB-1, #149)."""
+    if cc.sol == 145:
+        return
+    cards = [name for name, held in (("FLUTTER", bulk.flutters), ("FLFACT", bulk.flfacts))
+             if held]
+    if cards:
+        raise ValueError(f"{', '.join(cards)}: these cards are acted on in SOL 145 only "
+                         f"(the deck is SOL {cc.sol}); remove them")
+    for name, value in (("LMODES", bulk.param_lmodes), ("VREF", bulk.param_vref)):
+        if value is not None:
+            raise ValueError(f"PARAM,{name} is acted on in SOL 145 only (the deck is SOL "
+                             f"{cc.sol}); remove it")
+    for sc in cc.subcases:
+        if sc.fmethod_sid is not None:
+            raise ValueError(f"Subcase {sc.subcase_id}: case control FMETHOD = "
+                             f"{sc.fmethod_sid} is acted on in SOL 145 only (the deck is "
+                             f"SOL {cc.sol})")
+
+
 def _check_sol146_only(cc: CaseControl, bulk: BulkData) -> None:
-    """Input that only SOL 146 acts on is refused in any other solution (SB-1, #16)."""
+    """Input that only SOL 146 acts on is refused in any other solution (SB-1, #16).
+
+    SDAMPING and TABDMP1 are read by SOL 145 as well (#149).
+    """
     if cc.sol == 146:
         return
     if bulk.aero is not None and bulk.aero.acsid != 0:
@@ -331,15 +357,16 @@ def _check_sol146_only(cc: CaseControl, bulk: BulkData) -> None:
     cards = [name for name, held in (
         ("GUST", bulk.gusts), ("TLOAD1", bulk.tload1s), ("RLOAD1", bulk.rload1s),
         ("DAREA", bulk.dareas), ("FREQ1", bulk.freq1s), ("TSTEP", bulk.tsteps),
-        ("TABDMP1", bulk.tabdmp1s), ("RANDPS", bulk.randps), ("TABRNDG", bulk.tabrndgs),
-        ("TABRND1", bulk.tabrnd1s)) if held]
+        ("TABDMP1", {} if cc.sol == 145 else bulk.tabdmp1s), ("RANDPS", bulk.randps),
+        ("TABRNDG", bulk.tabrndgs), ("TABRND1", bulk.tabrnd1s)) if held]
     if cards:
         raise ValueError(f"{', '.join(cards)}: these cards are acted on in SOL 146 only "
                          f"(the deck is SOL {cc.sol}); remove them")
     for sc in cc.subcases:
         for name, value in (("GUST", sc.gust_sid), ("DLOAD", sc.dload_sid),
                             ("FREQUENCY", sc.freq_sid), ("TSTEP", sc.tstep_sid),
-                            ("SDAMPING", sc.sdamp_sid), ("RANDOM", sc.random_sid)):
+                            ("SDAMPING", None if cc.sol == 145 else sc.sdamp_sid),
+                            ("RANDOM", sc.random_sid)):
             if value is not None:
                 raise ValueError(f"Subcase {sc.subcase_id}: case control {name} = {value} "
                                  f"is acted on in SOL 146 only (the deck is SOL {cc.sol})")
@@ -349,9 +376,10 @@ def _check_gaf_request(cc: CaseControl, bulk: BulkData) -> None:
     """MKAERO1 is acted on only by a SOL 103 subcase with MODEXP (#12, D4)."""
     if not bulk.mkaero1s:
         return
-    if cc.sol == 146:
-        # MSC needs the table in SOL 146; sbeam computes the aerodynamics at each analysis
-        # frequency and reports that the table was not used (design note #16, D3)
+    if cc.sol in (145, 146):
+        # MSC needs the table in SOL 145 and 146; sbeam computes the aerodynamics at each
+        # reduced frequency it needs and reports that the table was not used (design
+        # notes #16 D3 and #149 D2)
         return
     if cc.sol != 103 or not any(sc.modexp_set is not None for sc in cc.subcases):
         raise ValueError(

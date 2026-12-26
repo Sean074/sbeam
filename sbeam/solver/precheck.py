@@ -49,6 +49,9 @@ def check_case_control(cc: CaseControl, bulk: BulkData) -> tuple[list[str], list
     if cc.sol == 146:
         from sbeam.solver.sol146 import case_faults
         errors.extend(case_faults(cc, bulk))
+    if cc.sol == 145:
+        from sbeam.solver.sol145 import case_faults as flutter_faults
+        errors.extend(flutter_faults(cc, bulk))
     if cc.sol != 144:
         return errors, warns
 

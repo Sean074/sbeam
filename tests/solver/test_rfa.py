@@ -366,27 +366,15 @@ class TestFlutter:
             ev = ev[ev.imag > 2.0 * math.pi * 3.0]
             return ev[np.argmax(ev.real)]
 
-        # the reference: p-k with the doublet lattice evaluated at the iterated k
-        sym = np.asarray(modes.mode_shapes) @ t
-        aero = cache.get(0.5)
-        state = {"omega": 2.0 * math.pi * 10.0}
+        # the reference: the shipped PK solver (SOL 145, #149), the doublet lattice
+        # evaluated at the iterated k
+        from sbeam.solver.sol145 import ModalAero, pk_roots
+        modal = ModalAero(cache.get(0.5), np.asarray(modes.mode_shapes) @ t, refc)
 
         def worst_pk(speed):
-            qd = 0.5 * RHO * speed ** 2
-            omega = state["omega"]
-            best = 0j
-            for _ in range(100):
-                a = sym.T @ build_qgg_unsteady(aero, omega * refc / (2.0 * speed), refc) @ sym
-                z = np.block([[np.zeros((2, 2)), np.eye(2)],
-                              [-(stiff - qd * a.real), qd * a.imag / omega]])
-                ev = np.linalg.eigvals(z)
-                ev = ev[ev.imag > 0.0]
-                best = ev[np.argmax(ev.real)]
-                if abs(best.imag - omega) < 1e-9 * omega:
-                    break
-                omega = best.imag
-            state["omega"] = best.imag
-            return best
+            roots, _ = pk_roots(np.eye(2), np.zeros((2, 2)), stiff, modal, refc, RHO,
+                                speed, eps=1e-9)
+            return max((r.eigenvalue for r in roots), key=lambda p: p.real)
 
         v_ss, f_ss = _crossing(worst_ss)
         v_pk, f_pk = _crossing(worst_pk)

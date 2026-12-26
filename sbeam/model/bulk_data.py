@@ -10,6 +10,7 @@ from .aero import (
 from .dynamic import (
     Darea, Freq1, Gust, Randps, Rload1, Tabdmp1, Tabrnd1, Tabrndg, Tload1, Tstep,
 )
+from .flutter import Flfact, Flutter
 from .gust import Gustlf
 from .maneuver import Tabled1, Mldtime, Mldcomd, Mldprnt, Mldtrim, Mloads
 from .mass import Massset, MassCombination, Conm2
@@ -112,3 +113,9 @@ class BulkData:
     # PARAM,Q and PARAM,MACH: the flight condition of SOL 146 (None when not given)
     param_q: Optional[float] = None
     param_mach: Optional[float] = None
+    # SOL 145: flutter by the PK method (#149)
+    flutters: dict[int, Flutter] = field(default_factory=dict)
+    flfacts:  dict[int, Flfact] = field(default_factory=dict)
+    # PARAM,LMODES (lowest modes kept) and PARAM,VREF (divisor of the printed velocity)
+    param_lmodes: Optional[int] = None
+    param_vref: Optional[float] = None

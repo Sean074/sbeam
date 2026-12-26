@@ -53,6 +53,7 @@ def _session_defaults() -> dict[str, Any]:
         "sol144_diverg_result": None,
         "maneuver_result": None,
         "sol146_result": None,
+        "sol145_result": None,
         "aero_model_144": None,
         "aero_model": None,
         "aero_result": None,
@@ -679,6 +680,7 @@ def _run_analysis(bulk: BulkData) -> None:
             st.session_state.sol101_result = results
             st.session_state.sol103_result = None
             st.session_state.sol146_result = None
+            st.session_state.sol145_result = None
             st.success(f"SOL 101 complete — {len(results)} subcase(s).")
         elif cc.sol == 103:
             from sbeam.solver.sol103 import run_sol103
@@ -689,16 +691,41 @@ def _run_analysis(bulk: BulkData) -> None:
             st.session_state.sol103_result = results
             st.session_state.sol101_result = None
             st.session_state.sol146_result = None
+            st.session_state.sol145_result = None
             n = next(iter(results.values())).frequencies_hz.shape[0]
             st.success(f"SOL 103 complete — {n} modes, {len(results)} subcase(s).")
         elif cc.sol == 144:
             _run_sol144(bulk, cc)
         elif cc.sol == 146:
             _run_sol146(bulk, cc)
+        elif cc.sol == 145:
+            _run_sol145(bulk, cc)
         else:
             st.error(f"SOL {cc.sol} is not supported.")
     except Exception as exc:
         st.error(f"Solver error: {exc}")
+
+
+def _clear_results() -> None:
+    for key in ("sol101_result", "sol103_result", "sol144_result", "sol144_diverg_result",
+                "maneuver_result", "sol146_result", "sol145_result"):
+        st.session_state[key] = None
+
+
+def _run_sol145(bulk: BulkData, cc: CaseControl) -> None:
+    """Run a SOL 145 deck (#149): flutter by the PK method, one result per subcase."""
+    from sbeam.assembly.load_vector import build_grid_index
+    from sbeam.solver.precheck import require_runnable
+    from sbeam.solver.sol144_util import AeroCache
+    from sbeam.solver.sol145 import run_sol145
+
+    require_runnable(cc, bulk)
+    with st.spinner("Running SOL 145…"):
+        cache = AeroCache(bulk, build_grid_index(bulk))
+        results = {sc.subcase_id: run_sol145(bulk, sc, cache) for sc in cc.subcases}
+    _clear_results()
+    st.session_state.sol145_result = results
+    st.success(f"SOL 145 complete — {len(results)} subcase(s).")
 
 
 def _run_sol146(bulk: BulkData, cc: CaseControl) -> None:
@@ -714,6 +741,7 @@ def _run_sol146(bulk: BulkData, cc: CaseControl) -> None:
                                 mach=bulk.param_mach)
         results = {sc.subcase_id: run_sol146(bulk, sc, aero) for sc in cc.subcases}
     st.session_state.sol146_result = results
+    st.session_state.sol145_result = None
     st.session_state.sol101_result = None
     st.session_state.sol103_result = None
     st.session_state.sol144_result = None
@@ -772,6 +800,7 @@ def _run_sol144(bulk: BulkData, cc: CaseControl) -> None:
     st.session_state.sol101_result = None
     st.session_state.sol103_result = None
     st.session_state.sol146_result = None
+    st.session_state.sol145_result = None
     n = len(trim_results) + len(diverg_results) + len(maneuver_results)
     st.success(f"SOL 144 complete — {n} subcase(s).")
 
@@ -791,9 +820,10 @@ def _render_f06_export(bulk: BulkData) -> None:
     sol144_div = st.session_state.sol144_diverg_result
     sol144_man = st.session_state.get("maneuver_result")
     sol146 = st.session_state.get("sol146_result")
+    sol145 = st.session_state.get("sol145_result")
     if cc is None or (sol101 is None and sol103 is None
                       and sol144 is None and sol144_div is None
-                      and sol144_man is None and sol146 is None):
+                      and sol144_man is None and sol146 is None and sol145 is None):
         return
 
     uploaded_name = st.session_state._uploaded_filename or "results.bdf"
@@ -814,6 +844,10 @@ def _render_f06_export(bulk: BulkData) -> None:
         from sbeam.results.f06_sol146 import build_f06_sol146_text
         for sc_id, result in sorted(sol146.items()):
             parts.append(build_f06_sol146_text(cc, bulk, result, sc_id))
+    elif sol145 is not None:
+        from sbeam.results.f06_sol145 import build_f06_sol145_text
+        for sc_id, result in sorted(sol145.items()):
+            parts.append(build_f06_sol145_text(cc, bulk, result, sc_id))
     else:
         for sc_id, result in sorted((sol144 or {}).items()):
             parts.append(build_f06_sol144_text(cc, bulk, result, sc_id))
@@ -1198,6 +1232,34 @@ def main() -> None:
                 with st.expander(f"Subcase {sc_id}: {result.kind.lower()} gust response",
                                  expanded=False):
                     st.code(build_f06_sol146_text(cc_146, bulk, result, sc_id),
+                            language=None)
+            _render_f06_export(bulk)
+
+        elif st.session_state.sol145_result is not None:
+            # SOL 145 (#149): V-g and V-f curves, the crossings, then the report as text
+            from sbeam.results.f06_sol145 import build_f06_sol145_text
+            from sbeam_tools.viewer.flutter_view import (
+                build_vg_vf_figure, crossing_rows, curve_label,
+            )
+            cc_145 = st.session_state.case_control
+            for sc_id, result in sorted(st.session_state.sol145_result.items()):
+                st.subheader(f"Subcase {sc_id}: flutter, PK method")
+                for n, curve in enumerate(result.curves):
+                    st.plotly_chart(build_vg_vf_figure(result, curve),
+                                    use_container_width=True,
+                                    key=f"flutter_{sc_id}_{n}")
+                    rows = crossing_rows(result, curve)
+                    if rows:
+                        st.dataframe(rows, hide_index=True)
+                    else:
+                        st.caption(f"{curve_label(curve)}: no root changes the sign of "
+                                   "its damping between the listed velocities.")
+                    for _branch, v_first in curve.born_unstable:
+                        st.warning(f"{curve_label(curve)}: a root is unstable at "
+                                   f"V = {v_first:g}, where it is first listed, with no "
+                                   "crossing below it in the list.")
+                with st.expander(f"Subcase {sc_id}: report", expanded=False):
+                    st.code(build_f06_sol145_text(cc_145, bulk, result, sc_id),
                             language=None)
             _render_f06_export(bulk)
 

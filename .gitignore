@@ -40,6 +40,8 @@ Thumbs.db
 # Project outputs — every file `sbeam <deck>` writes beside the deck (sbeam/main.py)
 Projects
 *.f06
+!tests/integration/data/*.f06
+*_flutter.csv
 *.op2
 *.aero_loads.bdf
 *.maneuver_loads.bdf

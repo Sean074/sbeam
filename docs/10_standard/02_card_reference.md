@@ -17,8 +17,9 @@ Every card and case-control keyword sbeam reads; the sections below give each ca
 - **Transient maneuver (G0):** MANVR, MANTRIM, MANCMD, MANTIME, MANPRNT, TABLED1
 - **Dynamic gust response (SOL 146):** GUST, TLOAD1, RLOAD1, DAREA, FREQ1, TSTEP, TABDMP1,
   RANDPS, TABRNDG, TABRND1
+- **Flutter (SOL 145):** FLUTTER, FLFACT (and TABDMP1)
 - **Case control:** SOL, SUBCASE, LOAD, SPC, METHOD, TRIM, MANVR, MASSCASE, GUSTLF,
-  GUST, DLOAD, FREQUENCY, TSTEP, SDAMPING, RANDOM,
+  GUST, DLOAD, FREQUENCY, TSTEP, SDAMPING, RANDOM, FMETHOD,
   DISPLACEMENT, SPCFORCE, OLOAD, FORCE, STRESS, BEGIN BULK, ENDDATA
 
 ---
@@ -229,7 +230,7 @@ Every line above `BEGIN BULK` must be a command in the tables below; any other l
 
 | Keyword | Type | Description |
 |---------|------|-------------|
-| `SOL` | int or name | Solution type. `101` = static, `103` = normal modes, `144` = static aeroelastic trim, `146` = dynamic aeroelastic response to a gust. MSC's names `SESTATIC`, `SEMODES`, `AESTAT` and `SEAERO` are read as 101, 103, 144 and 146 (QRG p.186–187); any other solution is refused |
+| `SOL` | int or name | Solution type. `101` = static, `103` = normal modes, `144` = static aeroelastic trim, `145` = flutter by the PK method, `146` = dynamic aeroelastic response to a gust. MSC's names `SESTATIC`, `SEMODES`, `AESTAT`, `SEFLUTTR` and `SEAERO` are read as 101, 103, 144, 145 and 146 (QRG p.186–187); any other solution is refused |
 | `TITLE` | str | First page-heading line of the `.f06` (QRG p.679) |
 | `SUBTITLE` | str | Second heading line (QRG p.658) |
 | `LABEL` | str | Third heading line (QRG p.471) |
@@ -246,8 +247,9 @@ Every line above `BEGIN BULK` must be a command in the tables below; any other l
 | `DLOAD` | int | SOL 146: the `TLOAD1` or `RLOAD1` that gives the gust its time or frequency function (p. 285). It must be the one the `GUST` card names. A `TLOAD1` gives a time history by the Fourier method, an `RLOAD1` a frequency response (remark 3) |
 | `FREQUENCY` | int | SOL 146: the `FREQ1` list of analysis frequencies (p. 384); `FREQ` is the usual abbreviation |
 | `TSTEP` | int | SOL 146: the `TSTEP` card of output times; needed with a `TLOAD1` and refused with an `RLOAD1` (p. 655, remark 3) |
-| `SDAMPING` | int | SOL 146: the `TABDMP1` table of modal damping (p. 576). Without it the structure has no damping of its own. The describers `STRUCTURE`, `FLUID`, `COUPLED` are refused, as all describers are |
+| `SDAMPING` | int | SOL 145 and 146: the `TABDMP1` table of modal damping (p. 576). Without it the structure has no damping of its own. The describers `STRUCTURE`, `FLUID`, `COUPLED` are refused, as all describers are |
 | `RANDOM` | int | SOL 146: the `RANDPS` set of a random response (p. 558); the form `RANDOM = n` naming a `SET` of several is not read |
+| `FMETHOD` | int | SOL 145: the `FLUTTER` bulk card of the subcase ([MSC-QRG-2024-1] p. 380). Required in SOL 145; refused in any other solution |
 | `SET` | list | `SET n = i1, i2, i3 THRU i4 EXCEPT i5 …` or `SET n = ALL` (QRG p.625; #100). Integer lists only, used by `MODEXP`; a SET under a `SUBCASE` is that subcase's. EXCEPT drops numbers inside the preceding THRU range; numbers outside it are members (remark 3). Real, `101/T1` and literal forms are refused. A SET may be redefined |
 | `MODEXP` | int | **sbeam-only command** (#100): `MODEXP(OP4,UF) = n` writes the reduced modal model of a SOL 103 subcase at the grids of SET n — `<deck>.op4` (MHH, KHH, PHIA, PHIX), `<deck>_dofmap.csv`, `<deck>.uf`; schema in `10_export_schemas.md` §7. Describers `OP4`, `UF` choose the files (both when none). Refused outside SOL 103, with EIGRL NORM = MAX, or naming no SET. In a deck with `MKAERO1` the OP4 also holds `QHHL` and `<deck>_qhh.csv` is written (#12; the `OP4` describer is then required) |
 | `MASSCASE` | int | Payload / mass case SID (references `MASSCASE` bulk card, Step 60); the subcase runs at the resolved mass configuration — baseline when absent |
@@ -260,7 +262,7 @@ Every line above `BEGIN BULK` must be a command in the tables below; any other l
 | `AEROF` | — | Request per-box aerodynamic force output (SOL 144; printed only when requested; emits the AERODYNAMIC BOX PRESSURES AND FORCES block) |
 | `APRESSURE` | — | Request per-box aerodynamic pressure (ΔCp) output (SOL 144; same output block as `AEROF`). Usually written `APRES` (QRG p.263) |
 | `INCLUDE` | str | Inserts a file where it stands (see File Structure). Above `BEGIN BULK` it may bring in case control; a bulk data file is INCLUDEd below `BEGIN BULK` (#81) |
-| `PARAM` | — | `PARAM,name,value` (QRG p.570). Follows the bulk `PARAM` rules: the same refusals (`WTMASS`, `AUNITS`, `COUPMASS`, `INREL`, `G`, `W3`, `W4`, `LMODES`, `KDAMP`) and the same warnings for a PARAM sbeam does not read. `PARAM,Q` and `PARAM,MACH` are read in the bulk data only and refused here |
+| `PARAM` | — | `PARAM,name,value` (QRG p.570). Follows the bulk `PARAM` rules: the same refusals (`WTMASS`, `AUNITS`, `COUPMASS`, `INREL`, `G`, `W3`, `W4`, `LMODES`, `KDAMP`) and the same warnings for a PARAM sbeam does not read. `PARAM,Q`, `PARAM,MACH` and `PARAM,VREF` are read in the bulk data only and refused here |
 
 **Accepted and ignored** (no message; none changes a result):
 
@@ -1753,8 +1755,9 @@ AEROS, 0, 0, 2.0, 10.0, 20.0, 0, 0
 
 MSC's `AERO` ([MSC-QRG-2024-1] p. 1118). `REFC` is the reference length of the reduced
 frequency k = ω·REFC/(2V), for the generalized aerodynamic forces that an `MKAERO1` table
-asks for (#12; design note `25_notes/matrix_gaf_export.md`) and for the gust response of
-SOL 146 (#16), which also reads `VELOCITY`, `RHOREF` and `ACSID`.
+asks for (#12; design note `25_notes/matrix_gaf_export.md`), for the gust response of
+SOL 146 (#16), which also reads `VELOCITY`, `RHOREF` and `ACSID`, and for the flutter
+solution of SOL 145 (#149), which also reads `RHOREF`.
 
 **Format:**
 ```
@@ -1764,13 +1767,13 @@ AERO  ACSID  VELOCITY  REFC  RHOREF  SYMXZ  SYMXY
 | Field | Variable | Type | Description | Default |
 |-------|----------|------|-------------|---------|
 | ACSID | `acsid` | int | Blank or `0` outside SOL 146: the flow is along basic +x. In SOL 146 it may name a `CORD2R` whose x axis is basic +x: its z axis is the gust direction (a lateral gust has z along basic y) and `GUST X0` is measured from its origin | `0` |
-| VELOCITY | `velocity` | float | > 0.0 or blank. The flight speed of SOL 146, where it is required and `GUST V` must equal it; used by no result elsewhere (MSC uses it only in response analysis, remark 5) | blank |
+| VELOCITY | `velocity` | float | > 0.0 or blank. The flight speed of SOL 146, where it is required and `GUST V` must equal it; used by no result elsewhere (MSC uses it only in response analysis, remark 5): the speeds of SOL 145 are its `FLFACT` list | blank |
 | REFC | `refc` | float | Reference length for k; > 0.0. Flaps' reduced frequency is rf = k/b with b = REFC/2 | required |
-| RHOREF | `rhoref` | float | > 0.0. SOL 146 takes the dynamic pressure from `PARAM,Q`, as MSC does, and warns when it differs from ½·RHOREF·VELOCITY² by more than 0.5 %; used by no result elsewhere | required |
+| RHOREF | `rhoref` | float | > 0.0. The reference density of SOL 145: the air density of a flutter point is the `FLFACT` density ratio × RHOREF (`FLUTTER` remark 2). SOL 146 takes the dynamic pressure from `PARAM,Q`, as MSC does, and warns when it differs from ½·RHOREF·VELOCITY² by more than 0.5 %; used by no result elsewhere | required |
 | SYMXZ, SYMXY | `symxz`, `symxy` | int | Must be blank or `0`: sbeam is full-span only | `0` |
 
-One `AERO` per deck. It is read together with `MKAERO1` or with a `GUST` card: an `AERO` in
-a deck with neither is refused, because nothing would act on it. A deck may carry both `AERO` and
+One `AERO` per deck. It is read together with `MKAERO1`, a `GUST` card or a `FLUTTER` card: an `AERO` in
+a deck with none of them is refused, because nothing would act on it. A deck may carry both `AERO` and
 `AEROS`; their `REFC` must agree.
 
 **Example:**
@@ -1783,7 +1786,7 @@ AERO, 0, 50.0, 1.83, 1.225
 
 | Disposition | Fields |
 |---|---|
-| Read | REFC (the reference length of k; it must equal the AEROS REFC); VELOCITY and RHOREF (the flight speed and density of SOL 146; stored and used by no result in the GAF export) |
+| Read | REFC (the reference length of k; it must equal the AEROS REFC); VELOCITY and RHOREF (the flight speed and density of SOL 146; RHOREF is the reference density of SOL 145; stored and used by no result in the GAF export) |
 | Refused | ACSID non-zero outside SOL 146 (the flow is along basic +x; in SOL 146 a CORD2R whose x axis is basic +x gives the gust direction); SYMXZ, SYMXY non-zero (full-span only); fields 8–9; a second AERO |
 | Ignored | — |
 <!-- /vendor-fields -->
@@ -3536,6 +3539,95 @@ are the exception: they refer to **element local axes** (1 = axial, 4 = torsion,
 
 ---
 
+## Flutter (SOL 145)
+
+The cards of MSC's flutter solution, in MSC's layouts (#149; design note
+`25_notes/flutter_sol145_pk.md`; what the solver does with them:
+`05e_sol145_flutter.md`). Page numbers are printed pages of [MSC-QRG-2024-1]. `FLUTTER`
+and `FLFACT` are acted on in SOL 145 only and refused in a deck of any other solution.
+
+**A subcase** selects `METHOD` and `FMETHOD`; `SPC` and `SDAMPING` (a `TABDMP1`, described
+under SOL 146) are optional. `AERO` gives REFC and RHOREF. `MKAERO1` may be present, as MSC
+needs it, and is not used.
+
+| PARAM | Meaning | sbeam |
+|---|---|---|
+| `LMODES` | Number of lowest modes kept (p. 861) | Read, >= 0, bulk data only: the lowest LMODES modes of the `EIGRL` are used; 0 (MSC's default) keeps them all; more than the `EIGRL` gives is refused |
+| `VREF` | "In modal flutter analysis, the velocities are divided by VREF to convert units or to compute flutter indices" (p. 921) | Read, > 0, bulk data only: divides the velocity printed in the report. The CSV holds the velocity undivided |
+| `KDAMP` | 1: modal damping as viscous damping; −1: as (1 + ig)K (p. 2856, `TABDMP1` remark 9) | 1 or blank only; −1 is refused |
+
+### FLUTTER — Aerodynamic Flutter Data
+
+The flutter method and the three lists it loops over (p. 1832). sbeam solves the PK
+method: every combination of density ratio, Mach number and velocity (remark 7), density
+ratio outermost.
+
+```
+FLUTTER  SID  METHOD  DENS  MACH  VEL  IMETH  NVALUE  EPS
+```
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| SID | int > 0 | — | Selected by the case control `FMETHOD` |
+| METHOD | `PK` | — | The flutter method. `K`, `KE`, `PKNL`, `PKS` and `PKNLS` are refused by name |
+| DENS | int > 0 | — | `FLFACT` of density ratios, each > 0; the air density is the ratio × `AERO RHOREF` (remark 2) |
+| MACH | int > 0 | — | `FLFACT` of Mach numbers, each >= 0 and < 1. One aerodynamic model is built per Mach |
+| VEL | int > 0 | — | `FLFACT` of velocities, each > 0. A negative velocity asks MSC for the flutter eigenvector (`FLFACT` remark 5) and is refused |
+| IMETH | blank or `L` | `L` | MSC's interpolation of the aerodynamic matrices over the `MKAERO1` table. sbeam computes them at each iterated reduced frequency and interpolates nothing, so `S` and `TCUB` are refused |
+| NVALUE | int > 0 | all | Number of roots printed, from the first of the summary's order |
+| EPS | real > 0 | 1.0E-3 | Convergence on the reduced frequency: a root is accepted when `|k − k_est| < EPS`, or `< EPS·k_est` at k_est >= 1 (remark 4) |
+
+<!-- vendor-fields:FLUTTER -->
+**Vendor fields** ([MSC-QRG-2024-1] p. 1832–1833; gate `tests/docs/test_field_dispositions.py`):
+
+| Disposition | Fields |
+|---|---|
+| Read | SID, METHOD (`PK`), DENS, MACH, RFREQ/VEL (velocities), IMETH (blank or `L`), NVALUE, EPS |
+| Refused | METHOD `K`, `KE`, `PKNL`, `PKS`, `PKNLS` or any other name; IMETH `S` or `TCUB`; OMAX (a real number in field 8: it belongs to the sweep methods); NVALUE < 1; EPS not > 0; a blank DENS, MACH or VEL; a second FLUTTER of the SID |
+| Ignored | — |
+<!-- /vendor-fields -->
+
+### FLFACT — Aerodynamic Physical Data
+
+A list of density ratios, Mach numbers or velocities (p. 1817), used in the order given
+(remark 3). What a list means is decided by the `FLUTTER` field that names it.
+
+```
+FLFACT  SID  F1  F2  F3  ...
+FLFACT  SID  F1  THRU  FNF  NF  FMID
+```
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| SID | int > 0 | — | Named by `FLUTTER` DENS, MACH or VEL; unique |
+| Fi | real | — | The factors; the list may continue on further lines, with no blank field inside it (remark 2) |
+| F1, FNF | real | — | First and last factor of the `THRU` form |
+| NF | int > 0 | — | Number of factors of the `THRU` form |
+| FMID | real | (F1 + FNF)/2 | Middle factor of the `THRU` form, between F1 and FNF: `F_i = [F1(FNF − FMID)(NF − i) + FNF(FMID − F1)(i − 1)] / [(FNF − FMID)(NF − i) + (FMID − F1)(i − 1)]` (remark 4). The default gives equal steps; `2·F1·FNF/(F1 + FNF)` gives equal steps of 1/F |
+
+A value given twice in one list is refused when the list is used: each combination is
+solved once.
+
+<!-- vendor-fields:FLFACT -->
+**Vendor fields** ([MSC-QRG-2024-1] p. 1817–1818; gate `tests/docs/test_field_dispositions.py`):
+
+| Disposition | Fields |
+|---|---|
+| Read | SID, Fi; in the alternate format F1, THRU, FNF, NF, FMID |
+| Refused | A blank field inside the list; `THRU` anywhere but the third field; a continuation of the `THRU` form; NF < 1; FMID outside F1 to FNF (MSC replaces it by the mean, remark 4) or equal to one of them; a second FLFACT of the SID |
+| Ignored | — |
+<!-- /vendor-fields -->
+
+**Example** (`sample/goland_wing/goland_wing_flutter.bdf`):
+```
+FLUTTER, 10, PK, 11, 12, 13
+FLFACT, 11, 1.0
+FLFACT, 12, 0.5
+FLFACT, 13, 100.0, THRU, 200.0, 11
+```
+
+---
+
 ## Dynamic gust response (SOL 146)
 
 The cards of MSC's dynamic aeroelastic response, in MSC's layouts (#16; design note
@@ -3553,7 +3645,7 @@ a `TLOAD1`; `SDAMPING` and `RANDOM` are optional. The flight condition is `PARAM
 | `MACH` | Mach number (p. 862) | Required, >= 0; bulk data only. MSC takes the nearest Mach of the `MKAERO1` table; sbeam computes at this Mach |
 | `GUSTAERO` | −1 asks MSC to form the gust aerodynamics (p. 852) | Accepted as 1 or −1 with no effect: sbeam forms them whenever a subcase selects a `GUST` |
 | `KDAMP` | 1: modal damping as viscous damping; −1: as (1 + ig)K (p. 2856, `TABDMP1` remark 9) | 1 or blank only; −1 is refused |
-| `LMODES` | Number of lowest modes kept (p. 861) | Refused: the mode count is `EIGRL ND` |
+| `LMODES` | Number of lowest modes kept (p. 861) | Refused in SOL 146: the mode count is `EIGRL ND`. Read in SOL 145 |
 
 ### GUST — Aerodynamic Gust Load Description
 
@@ -3723,6 +3815,7 @@ Modal damping against natural frequency (p. 2855). Each mode takes `g = g_T(f_n)
 between the points and along the end segment outside them (remark 7); a mode outside the
 table is reported, and a negative value is refused (remark 11). A rigid-body mode takes
 none. The damping is viscous, `b = g·ω_n·m` for each mode (remark 10; `PARAM,KDAMP` = 1).
+SOL 145 reads the card too, in the same way.
 
 ```
 TABDMP1  TID  TYPE
@@ -3894,7 +3987,7 @@ of the MSC Nastran 2024.1 QRG):
 | `INREL` | value ≠ 0 | −1, −2, −4 request inertia relief in static analysis (p.888); sbeam's SOL 101 has none, so the deck would run constrained or singular (#69) |
 | `G` | value ≠ 0 | uniform structural damping coefficient (p.884); sbeam has no structural damping (#69) |
 | `W3`, `W4` | value ≠ 0 | convert structural damping to viscous damping in transient analysis (p.956) (#69) |
-| `LMODES` | value ≠ 0 | number of lowest modes kept in a modal formulation (p.895); sbeam takes the mode count from EIGRL `ND` (#69) |
+| `LMODES` | value ≠ 0, outside the bulk data of a SOL 145 deck | number of lowest modes kept in a modal formulation (p.895); sbeam takes the mode count from EIGRL `ND` (#69). SOL 145 reads it (#149) |
 
 These PARAMs change no result sbeam computes and are accepted with the warning
 `BDF card 'PARAM,X' ignored (reason)`:
@@ -3954,7 +4047,7 @@ under "Parser warnings" and in the pre-solve checks.
 | GRAV | CID must be `0` (global frame only) in Phase 1–2 |
 | MAT1 | Thermal fields (A, TREF, GE) parsed but ignored in Phase 1–2 |
 | PAERO1 | Phase A stub only; body interference support deferred |
-| PARAM | No PARAM changes an sbeam result but `Q` and `MACH`, the flight condition of SOL 146. Answer-changing ones are refused (`WTMASS`, `AUNITS`, `COUPMASS`, `INREL`, `G`, `W3`, `W4`, `LMODES`, `KDAMP`), listed output ones are ignored with a named reason, and any other is skipped with the unknown-card warning — see "PARAM" under Unsupported cards |
+| PARAM | No PARAM changes an sbeam result but `Q` and `MACH`, the flight condition of SOL 146, and `LMODES` and `VREF` in SOL 145. Answer-changing ones are refused (`WTMASS`, `AUNITS`, `COUPMASS`, `INREL`, `G`, `W3`, `W4`, `LMODES`, `KDAMP`), listed output ones are ignored with a named reason, and any other is skipped with the unknown-card warning — see "PARAM" under Unsupported cards |
 | SPC | Enforced displacement D must be `0.0` in Phase 1–2 |
 | W2GJ | Data length must equal NSPAN×NCHORD for the referenced CAERO1 |
 | WKK | Data length must equal NSPAN×NCHORD for the referenced CAERO1 |

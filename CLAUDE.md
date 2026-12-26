@@ -16,10 +16,10 @@ a **modal model** (OP4 + Universal 55; consumer sgear) and **GAFs Q(k, M)** for 
 solved externally in Flaps (`Sean074/flaps_env`). On it `sbeam_tools` builds the FAR/CS-23
 and -25 **loads process** (`docs/30_future/loads_process.md`).
 
-- In scope: SOL 101, 103 and 144 on Euler-Bernoulli CBAR models; transient maneuver loads;
-  the route is **solver first, process second**.
-- Out of scope: SOL 145 (flutter is solved in Flaps); what does not serve the mission is
-  parked in `docs/30_future/02_parked.md`.
+- In scope: SOL 101, 103, 144 and 146 on Euler-Bernoulli CBAR models; SOL 145 by the PK method
+  (a check; flutter clearance is solved in Flaps); transient maneuver loads; the route is
+  **solver first, process second**.
+- Out of scope: what does not serve the mission is parked in `docs/30_future/02_parked.md`.
 - Order of work: GitHub milestones; map in `docs/30_future/00_backlog.md`.
 
 ## Architecture boundary

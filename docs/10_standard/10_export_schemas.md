@@ -32,6 +32,7 @@ All files are written next to the input by `sbeam/main.py`, as `<stem>.<name>`.
 | `<stem>.op4`, `<stem>_dofmap.csv`, `<stem>.uf` | `modal_export.export_modal_model` | a SOL 103 subcase has `MODEXP` (§7). With MODEXP in several subcases the stem gains `_sc<id>` |
 | `<stem>_qhh.csv`, and `QHHL` inside `<stem>.op4` | `modal_export.write_qhh_csv`, `write_op4` | the deck of that subcase has `MKAERO1` (§7) |
 | `<stem>_rfa.csv`, and the fit's matrices inside `<stem>.op4` | `modal_export.write_rfa_csv`, `rfa_matrices` | the deck of that subcase has `RFAFIT` (§8) |
+| `<stem>_flutter.csv` | `f06_sol145.write_flutter_csv` | the deck is SOL 145 (§9) |
 
 The viewer's download buttons call the `build_*_text` twin of each maneuver writer, so a
 downloaded file is byte-identical to the CLI's. SOL 101/103 write the f06 only, unless a
@@ -318,6 +319,27 @@ L = q·[ALH0·ξ + τ·ALH1·ξ' + τ²·ALH2·ξ'' + Σ ELH_n·x_n]
 `w` is the gust angle (gust velocity over V) at each zone's `x_ref`: a gust that is
 `w0(t)` at a point x0 is `w0(t − (x_ref − x0)/V)` there. Signs as `QHHL`: `q·Q` adds to
 the right-hand side.
+
+## 9. Flutter curves (SOL 145, #149)
+
+`<stem>_flutter.csv` holds every root the PK solution found, one row each, in the order of
+the report: subcase, then (density ratio, Mach) in the looping order, then speed, then the
+root's place in the summary. Header constant: `f06_sol145.CSV_COLUMNS`. Numbers are
+written with `repr`, to the last digit.
+
+| Column | Content |
+|---|---|
+| `subcase` | Subcase ID |
+| `density_ratio`, `mach` | The `FLFACT` values of the curve |
+| `point` | Place of the root in the summary at this speed, from 1: real roots first, then by frequency |
+| `branch` | The curve this root continues over speed (continuity of the eigenvalue), from 0 within its (density ratio, Mach). Plot damping and frequency against velocity by branch, not by point |
+| `kfreq` | k = ω·REFC/(2V); 0 for a real root |
+| `velocity` | In the deck's units, not divided by `PARAM,VREF` |
+| `damping` | g = 2·Re p/Im p; for a real root p·REFC/(ln 2·V) |
+| `frequency_hz` | Im p/2π; 0 for a real root |
+| `eig_real`, `eig_imag` | The eigenvalue p in rad/s |
+
+Roots counted as rigid-body roots at zero (`05e_sol145_flutter.md` §3) have no row.
 
 ## 6. Changing a schema
 

@@ -798,6 +798,26 @@ def _handle_param(fields: list[str], bulk: BulkData) -> None:
             raise ValueError(f"PARAM,{name} is given twice with different values")
         setattr(bulk, attr, value)
         return
+    if name in ("LMODES", "VREF"):
+        # SOL 145 (#149): LMODES is the number of lowest modes kept ([MSC-QRG-2024-1]
+        # Parameters, LMODES); VREF divides the printed velocity (Parameters, VREF)
+        value_s = fields[2].strip() if len(fields) > 2 else ""
+        if name == "LMODES":
+            lmodes = to_int(value_s) if value_s else 0
+            if lmodes < 0:
+                raise ValueError(f"PARAM,LMODES,{value_s}: the value must be >= 0")
+            if bulk.param_lmodes not in (None, lmodes):
+                raise ValueError("PARAM,LMODES is given twice with different values")
+            # 0 is MSC's default (every computed mode): it asks for nothing
+            bulk.param_lmodes = lmodes or bulk.param_lmodes
+        else:
+            vref = to_float_or_none(value_s)
+            if vref is None or not vref > 0.0:
+                raise ValueError("PARAM,VREF: a value > 0 is needed")
+            if bulk.param_vref not in (None, vref):
+                raise ValueError("PARAM,VREF is given twice with different values")
+            bulk.param_vref = vref
+        return
     grdpnt = check_param(fields)
     if grdpnt is not None:
         bulk.grdpnt = grdpnt
@@ -844,7 +864,7 @@ def check_param(fields: list[str]) -> Optional[int]:
             )
         return
     value_s = fields[2].strip() if len(fields) > 2 else ""
-    if name in ("Q", "MACH"):
+    if name in ("Q", "MACH", "VREF"):
         raise ValueError(f"PARAM,{name} in case control is not read; give it in the bulk "
                          "data")
     if name == "GUSTAERO":
@@ -894,7 +914,8 @@ _REFUSED_PARAMS: dict[str, tuple[float, str]] = {
     "W4": (0.0, "W4 converts element structural damping to viscous damping in transient "
                 "analysis (QRG p.956), and sbeam has no structural damping"),
     "LMODES": (0.0, "LMODES is the number of lowest modes kept in a modal formulation "
-                    "(QRG p.895); sbeam takes the mode count from EIGRL ND"),
+                    "(QRG p.895); sbeam reads it in the bulk data of a SOL 145 deck "
+                    "only, and otherwise takes the mode count from EIGRL ND"),
 }
 
 # PARAMs that change no result sbeam computes: accepted with a warning that names why.

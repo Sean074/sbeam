@@ -21,9 +21,9 @@ class Aeros:
 class Aero:
     """MSC AERO: the reference data of unsteady aerodynamics ([MSC-QRG-2024-1] p. 1118).
 
-    sbeam uses REFC only: the reference length of the reduced frequency
-    k = ω·REFC/(2V) of the GAF export (#12).  VELOCITY and RHOREF belong to the
-    flutter or response solution, which sbeam does not run; they are kept as read.
+    REFC is the reference length of the reduced frequency k = ω·REFC/(2V) (GAF
+    export, #12; SOL 145 and 146).  RHOREF is the reference density of SOL 145 (#149);
+    VELOCITY is the flight speed of SOL 146 (#16).  The GAF export uses neither.
     """
     acsid:    int
     velocity: Optional[float]

@@ -1,6 +1,6 @@
 # SOL 145 flutter by the PK method (#149)
 
-**Status:** AGREED 2026-12-25 by the developer (Q1 to Q6 ruled in §6). Wanted by the ruling on
+**Status:** SHIPPED 2026-12-25 after the independent review; departures from this text and the review's open findings are in #152. AGREED 2026-12-25 by the developer (Q1 to Q6 ruled in §6). Wanted by the ruling on
 `rfa_state_space.md` Q6: a limited flutter solver shipped in sbeam; Flaps stays the tool for
 anything beyond it.
 

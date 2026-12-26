@@ -1,0 +1,1 @@
+- SOL 145 solves flutter by the PK method: `FLUTTER`, `FLFACT` and `FMETHOD` in MSC's layouts, doublet-lattice aerodynamics at each iterated reduced frequency, MSC's flutter summary in the f06 with a table of flutter and divergence speeds, `<stem>_flutter.csv`, and V-g and V-f plots in the viewer (#149).

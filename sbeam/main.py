@@ -58,6 +58,7 @@ def main() -> None:
     sol144_results = None
     maneuver_results: Dict[int, Any] = {}
     diverg_results: Dict[int, Any] = {}
+    flutter_results: Dict[int, Any] = {}
     # The three SOL builders take different result types; the dispatch below picks
     # one and applies it to the matching results dict.
     build_text: Callable[..., str]
@@ -155,6 +156,17 @@ def main() -> None:
                                     mach=bulk.param_mach)
             results = {sc.subcase_id: run_sol146(bulk, sc, aero) for sc in cc.subcases}
             build_text = build_f06_sol146_text
+        elif cc.sol == 145:
+            # flutter by the PK method (#149); one aerodynamic model per Mach per job
+            from sbeam.assembly.load_vector import build_grid_index
+            from sbeam.results.f06_sol145 import build_f06_sol145_text
+            from sbeam.solver.sol144_util import AeroCache
+            from sbeam.solver.sol145 import run_sol145
+            flutter_cache = AeroCache(bulk, build_grid_index(bulk))
+            flutter_results = {sc.subcase_id: run_sol145(bulk, sc, flutter_cache)
+                               for sc in cc.subcases}
+            results = flutter_results
+            build_text = build_f06_sol145_text
         else:
             sys.exit(f"Error: SOL {cc.sol} is not supported")
     except Exception as exc:
@@ -171,6 +183,12 @@ def main() -> None:
                 fh.write(build_f06_sol144_maneuver_text(cc, bulk, mresult, sc_id))
 
     print(f"Written: {f06_path}")
+
+    if cc.sol == 145:
+        from sbeam.results.f06_sol145 import write_flutter_csv
+        flutter_path = bdf_path.with_name(bdf_path.stem + "_flutter.csv")
+        write_flutter_csv(flutter_path, flutter_results)
+        print(f"Written: {flutter_path}")
 
     # SOL 144: also export the trimmed flight loads as FORCE/MOMENT cards for
     # downstream stress analysis (one card block per subcase, SID = subcase id).

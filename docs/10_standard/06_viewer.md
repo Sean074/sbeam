@@ -364,6 +364,13 @@ editor offers SOL 146 and `METHOD`, and carries `GUST`, `DLOAD`, `FREQUENCY`, `T
 `SDAMPING` and `RANDOM` unchanged (they are cleared when the solution is changed). Run
 Analysis solves each subcase and the Results tab shows its report as text, with the f06
 export; there are no plots of the response.
+**SOL 145 (#149):** the summary names the `FLUTTER` card and the size of its three lists;
+the editor offers SOL 145 and `METHOD`, and carries `FMETHOD` and `SDAMPING` unchanged.
+Run Analysis solves each subcase and the Results tab shows, for each (density ratio,
+Mach), damping and frequency against velocity, one line per root followed over speed
+(`sbeam_tools/viewer/flutter_view.py`; real roots dotted, crossings of zero damping
+marked), the table of crossings, and the report as text with the f06 export. The damping
+axis is held to −0.5 … 0.2; zoom out for a heavily damped root.
 Built by
 `summarize_case_control(cc, bulk)` via the `_SOL_SUMMARY` registry (`{101, 103, 144}` with a
 generic field-dump fallback for unknown SOLs — new solutions slot in by adding a registry

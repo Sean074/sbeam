@@ -24,7 +24,7 @@ give the printed page; the conversion of the existing ones is #141.
 |---|---|---|
 | `MSC-QRG-2024-1` | *QRG*; *MSC QRG* | The layout, defaults and remarks of every MSC card and case-control command: the parser, the card reference, the deviation register |
 | `MSC-AAUG-2023-1` | *AAUG*; *AAUG 2023.1* | SOL 144 formulation, trim and monitor-point output; the deviation register |
-| `MSC-AAUG-2021-3` | *AAUG 2021.3* | The HA144 example decks and their printed results |
+| `MSC-AAUG-2021-3` | *AAUG 2021.3* | The HA144 example decks and their printed results; the PK flutter method and MSC's interpolation of Q (`07_flutter_pk.md`) |
 | `RODDEN-AAUG` | *Rodden & Johnson* | Notation of the aeroelastic theory page; mode-displacement and mode-acceleration recovery |
 | `ZAERO-UM-9-2` | *ZUM*; *ZUM 9.2* | The layout of every ZAERO card sbeam reads; the deviation register |
 | `ZAERO-TM-9-2` | *ZTM*; *ZAERO Theoretical Manual* | ZONA6 AIC and correction methods; the modal form of the static aeroelastic trim (Ch. 12); the rational-function fit and state space (Ch. 8, 10: `06_rational_function_fit.md`) |
