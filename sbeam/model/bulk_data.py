@@ -2,11 +2,15 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 from .aero import (
-    Aero, Aeros, Mkaero1, Caero1, Paero1, Pstrip, Stripk, Aefact, W2gj, Wkk, AeroMatrix, Chordcp, Aecorr, Set1,
+    Aero, Aeros, Mkaero1, Rfafit, Caero1, Paero1, Pstrip, Stripk, Aefact, W2gj, Wkk, AeroMatrix, Chordcp, Aecorr, Set1,
     Spline2, Attach, Spline0, Spline1,
     Aestat, Aesurf, Aelist, Trim, Diverg, Trimvar, Trimobj, Trimcon,
     Aecomp, Monpnt1, Monpnt3, Monsect,
 )
+from .dynamic import (
+    Darea, Freq1, Gust, Randps, Rload1, Tabdmp1, Tabrnd1, Tabrndg, Tload1, Tstep,
+)
+from .flutter import Flfact, Flutter
 from .gust import Gustlf
 from .maneuver import Tabled1, Mldtime, Mldcomd, Mldprnt, Mldtrim, Mloads
 from .mass import Massset, MassCombination, Conm2
@@ -57,6 +61,7 @@ class BulkData:
     aeros: Optional[Aeros] = None                 # single AEROS card (reference geometry)
     aero: Optional[Aero] = None                   # single AERO card (REFC of the GAF export, #12)
     mkaero1s: list[Mkaero1] = field(default_factory=list)      # Mach × k tables, in deck order
+    rfafit:   Optional[Rfafit] = None                          # the fit request (#147)
     caero1s: dict[int, Caero1] = field(default_factory=dict)
     paero1s: dict[int, Paero1] = field(default_factory=dict)
     pstrips: dict[int, Pstrip] = field(default_factory=dict)   # decoupled strip body panels
@@ -94,3 +99,24 @@ class BulkData:
     mldprnts: dict[int, Mldprnt] = field(default_factory=dict)
     mldtrims: dict[int, Mldtrim] = field(default_factory=dict)
     mloads:   dict[int, Mloads] = field(default_factory=dict)
+    # SOL 146: dynamic aeroelastic response (#16)
+    gusts:    dict[int, Gust] = field(default_factory=dict)
+    tload1s:  dict[int, Tload1] = field(default_factory=dict)
+    rload1s:  dict[int, Rload1] = field(default_factory=dict)
+    dareas:   dict[int, Darea] = field(default_factory=dict)
+    freq1s:   dict[int, Freq1] = field(default_factory=dict)
+    tsteps:   dict[int, Tstep] = field(default_factory=dict)
+    tabdmp1s: dict[int, Tabdmp1] = field(default_factory=dict)
+    randps:   dict[int, list[Randps]] = field(default_factory=dict)
+    tabrndgs: dict[int, Tabrndg] = field(default_factory=dict)
+    tabrnd1s: dict[int, Tabrnd1] = field(default_factory=dict)
+    # PARAM,Q and PARAM,MACH: the flight condition of SOL 146 (None when not given)
+    param_q: Optional[float] = None
+    param_mach: Optional[float] = None
+    # SOL 145: flutter by the PK method (#149)
+    flutters: dict[int, Flutter] = field(default_factory=dict)
+    flfacts:  dict[int, Flfact] = field(default_factory=dict)
+    # PARAM,LMODES (lowest modes kept) and PARAM,VREF (divisor of the printed velocity)
+    param_lmodes: Optional[int] = None
+    param_lmodes_given: bool = False      # a PARAM,LMODES card was read (0 is the default)
+    param_vref: Optional[float] = None

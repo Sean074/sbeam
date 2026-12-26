@@ -9,7 +9,7 @@ decks to are in [`docs/10_standard/00_program_overview.md`](../docs/10_standard/
 |---|---|---|
 | [`beam/`](#beam) | Small structural models to start from | 101, 103 |
 | [`validation/`](#validation) | Decks checked against a closed form or a published number | 101, 103, 144 |
-| [`goland_wing/`](#goland_wing) | The Goland wing, exported as a reduced modal model | 103 |
+| [`goland_wing/`](#goland_wing) | The Goland wing: exported as a reduced modal model, in flutter, and in a gust | 103, 145, 146 |
 | [`ha144a/`](#ha144a) | MSC's HA144A forward-swept-wing airplane and its variants | 144 |
 | [`cessna210_flagship/`](#cessna210_flagship) | A realistic light airplane: one bulk file, several thin drivers | 144 |
 
@@ -35,7 +35,7 @@ The first line of every deck is one of two tags:
 
 The tag is about card names and layouts. **No deck here has been run in MSC NASTRAN**, and
 "MSC-runnable" does not say MSC would give sbeam's numbers: the known differences are in the
-[deviation register](../docs/10_standard/12_deviation_register.md). 17 files carry the first
+[deviation register](../docs/10_standard/12_deviation_register.md). 18 files carry the first
 tag and 20 the second. Of the SOL 144 decks only `val_dihedral_trim.bdf` and the MSC archive
 listing `HA144A.bdf` are MSC-runnable; sbeam refuses the archive listing. Two tests hold the tags: one against sbeam's own
 list of sbeam-only names, one against the cards pyNastran does not know (#83, #95).
@@ -94,6 +94,9 @@ Static aeroelastic trim:
 |---|---|---|
 | `goland_wing_modes.bdf` | 103 | The Goland wing as the Flaps demo builds it, with `MODEXP` writing the reduced modal model (OP4 + Universal file) that sgear and Flaps read (#100, #107). |
 | `goland_wing_gaf.bdf` | 103 | The same wing as a full-span model with a doublet-lattice panel on each side and an `MKAERO1` table: `MODEXP` also writes the generalized aerodynamic forces `QHHL` that Flaps solves for flutter (#145). |
+| `goland_wing_flutter.bdf` | 145 | The same full-span wing in flutter by the PK method (#149): `FLUTTER` and `FLFACT` at sea level and Mach 0.5 from 100 to 200 m/s. The f06 holds MSC's flutter summary and the crossings (the symmetric bending-torsion root near 149 m/s and 10 Hz, its antisymmetric copy a few m/s below); `goland_wing_flutter_flutter.csv` holds the curves. |
+| `goland_wing_gust.bdf` | 146 | The same full-span wing, clamped, in a gust (#16): subcase 1 a discrete gust by the Fourier method (`TLOAD1`, time histories and envelope of the root loads), subcase 2 von Kármán turbulence (`RLOAD1`, `RANDPS`, `TABRNDG`: RMS, N₀ and correlation of the root loads). |
+| `goland_wing_rfa.bdf` | 103 | The same full-span wing with `RFAFIT` (#147): the `MKAERO1` table at Mach 0 and 0.5 is fitted with Roger's rational functions and the coefficients are written into the OP4 with the modal model, with the gust columns and the root loads of each wing, for a time-domain aeroelastic model. `goland_wing_rfa_rfa.csv` lists the roots and fit errors. |
 
 ## `ha144a/`
 

@@ -25,6 +25,8 @@ _SOL_LABELS: dict[int, str] = {
     101: "101 — Static",
     103: "103 — Normal Modes",
     144: "144 — Static Aeroelastic / Maneuver",
+    145: "145 — Flutter (PK method)",
+    146: "146 — Dynamic Gust Response",
     # Phase 2: 108, 109, 111, 112 added here
 }
 
@@ -158,6 +160,11 @@ def export_bdf_text(
             (sc.trim_sid, "TRIM"), (sc.trimobj_sid, "TRIMWGT"),
             (sc.diverg_sid, "DIVERG"), (sc.mloads_sid, "MANVR"),
             (sc.gustlf_sid, "GUSTLF"), (sc.massset_sid, sc.mass_card),
+            # SOL 146 (#16)
+            (sc.sdamp_sid, "SDAMPING"), (sc.gust_sid, "GUST"), (sc.dload_sid, "DLOAD"),
+            (sc.freq_sid, "FREQUENCY"), (sc.tstep_sid, "TSTEP"), (sc.random_sid, "RANDOM"),
+            # SOL 145 (#149)
+            (sc.fmethod_sid, "FMETHOD"),
         ]:
             if sid is not None:
                 lines.append(f"  {keyword} = {sid}")
@@ -187,6 +194,8 @@ _SOL_TITLES: dict[int, str] = {
     101: "Static",
     103: "Normal Modes",
     144: "Static Aeroelastic Trim",
+    145: "Flutter",
+    146: "Dynamic Gust Response",
 }
 
 
@@ -256,10 +265,40 @@ def _summarize_sol144(sc: SubcaseControl, bulk: BulkData) -> str:
     return f"Aeroelastic {head}{mass_case}; outputs {outputs}"
 
 
+def _summarize_sol146(sc: SubcaseControl, bulk: BulkData) -> str:
+    load = sc.dload_sid
+    if sc.random_sid is not None:
+        kind = "continuous turbulence"
+    elif load in bulk.tload1s:
+        kind = "discrete gust (Fourier method)"
+    else:
+        kind = "harmonic gust"
+    parts = [f"{name} {sid}" for name, sid in (
+        ("GUST", sc.gust_sid), ("DLOAD", sc.dload_sid), ("FREQUENCY", sc.freq_sid),
+        ("TSTEP", sc.tstep_sid), ("SDAMPING", sc.sdamp_sid), ("RANDOM", sc.random_sid),
+        ("EIGRL", sc.method_sid)) if sid is not None]
+    return (f"Gust response: {kind}; {', '.join(parts)}; outputs monitor and "
+            "section-cut loads")
+
+
+def _summarize_sol145(sc: SubcaseControl, bulk: BulkData) -> str:
+    card = bulk.flutters.get(sc.fmethod_sid) if sc.fmethod_sid is not None else None
+    if card is None:
+        return f"Flutter: FMETHOD {sc.fmethod_sid} names no FLUTTER card"
+    counts = [len(bulk.flfacts[sid].factors) if sid in bulk.flfacts else 0
+              for sid in (card.dens, card.mach, card.vel)]
+    damping = "" if sc.sdamp_sid is None else f", SDAMPING {sc.sdamp_sid}"
+    return (f"Flutter by the {card.method} method: FLUTTER {card.sid}, {counts[0]} density "
+            f"ratio(s) × {counts[1]} Mach × {counts[2]} velocities; EIGRL {sc.method_sid}"
+            f"{damping}; outputs the flutter summary and the crossings")
+
+
 _SOL_SUMMARY = {
     101: _summarize_sol101,
     103: _summarize_sol103,
     144: _summarize_sol144,
+    145: _summarize_sol145,
+    146: _summarize_sol146,
 }
 
 
@@ -462,7 +501,13 @@ def _render_case_control_editor(
                         mloads_sids, massset_sids, gustlf_sids,
                     )
 
-                if sol == 103:
+                if sol == 146:
+                    st.caption("GUST, DLOAD, FREQUENCY, TSTEP, SDAMPING and RANDOM are "
+                               "kept as loaded; edit them in the deck.")
+                if sol == 145:
+                    st.caption("FMETHOD and SDAMPING are kept as loaded; edit them in "
+                               "the deck.")
+                if sol in (103, 145, 146):
                     eigrl_opts: list[Optional[int]] = [None] + eigrl_sids
                     e_idx = eigrl_opts.index(sc_data["method_sid"]) if sc_data["method_sid"] in eigrl_opts else 0
                     sc_data["method_sid"] = st.selectbox(
@@ -554,7 +599,15 @@ def _render_case_control_editor(
                 # #6), dropped for MANVR / divergence-only by _apply_sol144_kind.
                 load_sid=fields["load_sid"],
                 spc_sid=st.session_state.get(wk(f"sc_spc_{idx}"), s["spc_sid"]),
-                method_sid=st.session_state.get(wk(f"sc_method_{idx}")) if sol == 103 else None,
+                method_sid=(st.session_state.get(wk(f"sc_method_{idx}"))
+                            if sol in (103, 145, 146) else None),
+                # the SOL 146 selectors have no widget: carried in SOL 146, cleared
+                # in any other solution, where the parser refuses them (#16)
+                **({} if sol == 146 else dict.fromkeys(
+                    ("gust_sid", "dload_sid", "freq_sid", "tstep_sid", "random_sid")
+                    + (() if sol == 145 else ("sdamp_sid",)))),
+                # FMETHOD likewise: carried in SOL 145 only (#149)
+                **({} if sol == 145 else {"fmethod_sid": None}),
                 trim_sid=fields["trim_sid"],
                 trimobj_sid=fields["trimobj_sid"],
                 diverg_sid=fields["diverg_sid"],

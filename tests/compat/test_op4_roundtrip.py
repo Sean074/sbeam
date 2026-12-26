@@ -78,3 +78,41 @@ def test_pynastran_reads_a_complex_qhhl(tmp_path):
     mat = mat.toarray() if hasattr(mat, "toarray") else np.asarray(mat)
     assert mat.shape == q.shape and np.iscomplexobj(mat)
     assert np.abs(mat - q).max() <= 1e-15 * np.abs(q).max()
+
+
+def test_rfa_matrices_read_back(tmp_path):
+    """The Roger-fit matrices of #147 (real double, FORM 2, names of ``RFA_MATRICES`` and
+    ``ALM``) read by pyNastran: gate G8 of ``rfa_state_space.md``."""
+    from sbeam.results.modal_export import rfa_matrices, write_op4
+    from sbeam.results.results import RfaFit, RfaSet, RfaTerm
+    rng = np.random.default_rng(147)
+    n, n_ch, n_z, n_lag = 3, 2, 2, 2
+
+    def term(rows, cols, a2=True):
+        return RfaTerm(a0=rng.standard_normal((rows, cols)),
+                       a1=rng.standard_normal((rows, cols)),
+                       a2=rng.standard_normal((rows, cols)) if a2 else np.zeros((rows, cols)),
+                       e=rng.standard_normal((n_lag, rows, cols)), fit_error=0.0)
+    fits = [RfaFit(mach=m, ks=[0.0, 0.1], roots=np.array([0.1, 0.4]),
+                   gust_roots=np.array([0.1, 0.4]), hh=term(n, n),
+                   hg=term(n, n_z, False), lh=term(n_ch, n), lg=term(n_ch, n_z, False),
+                   zone_ids=[1, 2], zone_x_ref=[0.0, 1.0]) for m in (0.0, 0.5)]
+    rfa = RfaSet(refc=1.0, slope=True, direction=np.array([0.0, 0.0, 1.0]), fits=fits,
+                 channels=[], a_mass=rng.standard_normal((n_ch, n)))
+    matrices = rfa_matrices(rfa)
+    write_op4(str(tmp_path / "r.op4"), matrices)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        got = read_op4(str(tmp_path / "r.op4"), debug=False)
+    assert sorted(got) == sorted(name for name, _m, _f in matrices)
+    assert len(matrices) == 15
+    for name, want, _form in matrices:
+        mat = got[name][1] if isinstance(got[name], tuple) else got[name].data
+        mat = mat.toarray() if hasattr(mat, "toarray") else np.asarray(mat)
+        assert mat.shape == want.shape, name
+        assert np.abs(mat - want).max() <= 1e-15 * np.abs(want).max(), name
+    # Mach blocks side by side; within a Mach of an E matrix, the lag blocks in root order
+    assert np.array_equal(dict((m[0], m[1]) for m in matrices)["EHH"][:, n:2 * n],
+                          fits[0].hh.e[1])
+    assert np.array_equal(dict((m[0], m[1]) for m in matrices)["AHG1"][:, n_z:],
+                          fits[1].hg.a1)

@@ -179,7 +179,7 @@ class TestG7AssemblyCoverage:
         _, bulk = _mixed(tmp_path)
         gi = {gid: i for i, gid in enumerate(sorted(bulk.grids))}
         K = assemble_global_stiffness(bulk).toarray()
-        M = assemble_global_mass(bulk).toarray()
+        M = assemble_global_mass(bulk, None).toarray()
         for gid in (1, 2, 3, 4):
             rows = slice(6 * gi[gid], 6 * gi[gid] + 3)
             assert np.abs(K[rows, :]).sum() > 0.0

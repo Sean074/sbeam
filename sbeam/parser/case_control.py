@@ -21,6 +21,14 @@ class SubcaseControl:
     mloads_sid: Optional[int] = None  # MANVR set ID (Phase G0 transient maneuver loads)
     gustlf_sid: Optional[int] = None  # GUSTLF set ID (FAR/CS 23.341 gust load case)
     massset_sid: Optional[int] = None # mass case: MASSCASE SID or MSC MASSSET ID (#102)
+    # SOL 146 (#16)
+    gust_sid: Optional[int] = None    # GUST
+    dload_sid: Optional[int] = None   # DLOAD: the TLOAD1 or RLOAD1 of the gust
+    freq_sid: Optional[int] = None    # FREQUENCY (FREQ1)
+    tstep_sid: Optional[int] = None   # TSTEP: output times of the Fourier method
+    sdamp_sid: Optional[int] = None   # SDAMPING (TABDMP1)
+    random_sid: Optional[int] = None  # RANDOM (RANDPS)
+    fmethod_sid: Optional[int] = None # FMETHOD (FLUTTER), SOL 145 (#149)
     mass_card: str = "MASSCASE"       # which command selected it: MASSCASE or MASSSET
     displacement: bool = False        # Request DISPLACEMENT output
     spcforce: bool = False            # Request SPCFORCE output
@@ -65,10 +73,11 @@ class CaseControl:
 # abbreviation rule (`_cc_resolve`) works from the right spelling.  Field
 # reference: docs/10_standard/02_card_reference.md "Case Control Keywords".
 
-_SUPPORTED_SOLS = frozenset({101, 103, 144})
+_SUPPORTED_SOLS = frozenset({101, 103, 144, 145, 146})
 
 # MSC QRG 2024.1 PDF p.186-187, Table 2 (solution sequence names).
-_SOL_NAMES = {"SESTATIC": 101, "SEMODES": 103, "AESTAT": 144}
+_SOL_NAMES = {"SESTATIC": 101, "SEMODES": 103, "AESTAT": 144, "SEFLUTTR": 145,
+              "SEAERO": 146}
 
 # Set selectors (command -> SubcaseControl attribute); the value is a set ID.
 _SELECTORS = {
@@ -83,7 +92,18 @@ _SELECTORS = {
     "MASSCASE": "massset_sid",
     # MSC's mass combination selector (QRG 2024.1 PDF p.482; #102)
     "MASSSET": "massset_sid",
+    # SOL 146 (#16): QRG 2024.1, case control GUST, DLOAD, FREQUENCY, TSTEP, SDAMPING, RANDOM
+    "GUST": "gust_sid",
+    "DLOAD": "dload_sid",
+    "FREQUENCY": "freq_sid",
+    "TSTEP": "tstep_sid",
+    "SDAMPING": "sdamp_sid",
+    "RANDOM": "random_sid",
+    # SOL 145 (#149): QRG 2024.1 p. 380
+    "FMETHOD": "fmethod_sid",
 }
+#: The same table for readers outside the parser (``solver.unused``)
+SELECTOR_ATTRIBUTES = _SELECTORS
 
 # Output requests (command -> SubcaseControl attribute); `= NONE` cancels one.
 # ELFORCE and ELSTRESS are MSC's equivalents of FORCE and STRESS (QRG PDF p.413,
@@ -149,10 +169,6 @@ _REFUSED = {
     "ALTER": "is DMAP; sbeam has no DMAP",
     "MALTER": "is DMAP; sbeam has no DMAP",
     "ENDALTER": "is DMAP; sbeam has no DMAP",
-    # MSC's GUST selects a SOL 146 gust field (QRG PDF p.452).  Listed so that it
-    # is not taken as an abbreviation of sbeam's GUSTLF.
-    "GUST": "is the SOL 146 gust selector, which sbeam does not support "
-            "(sbeam's static gust case is GUSTLF)",
     # sbeam's selectors until v0.4.1, renamed with their bulk cards (#87)
     "MLOADS": "is ZAERO's name; sbeam's transient maneuver selector is now MANVR (#87)",
     "TRIMOBJ": "is ZAERO's name; sbeam's trim-weight selector is now TRIMWGT (#87)",

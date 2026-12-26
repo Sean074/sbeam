@@ -58,6 +58,7 @@ def main() -> None:
     sol144_results = None
     maneuver_results: Dict[int, Any] = {}
     diverg_results: Dict[int, Any] = {}
+    flutter_results: Dict[int, Any] = {}
     # The three SOL builders take different result types; the dispatch below picks
     # one and applies it to the matching results dict.
     build_text: Callable[..., str]
@@ -88,8 +89,13 @@ def main() -> None:
                         grid_index = build_grid_index(bulk)
                         gaf_cache = gaf_cache or AeroCache(bulk, grid_index)
                         result.gaf = build_gaf_set(bulk, grid_index, model.phi_g, gaf_cache)
+                        if bulk.rfafit is not None:
+                            from sbeam.solver.rfa import build_rfa_set
+                            result.rfa = build_rfa_set(bulk, grid_index, sc, model.phi_g,
+                                                       gaf_cache)
                     for path in export_modal_model(stem, cc, bulk, sc, result,
-                                                   model=model, gaf=result.gaf):
+                                                   model=model, gaf=result.gaf,
+                                                   rfa=result.rfa):
                         print(f"Written: {path}")
         elif cc.sol == 144:
             # SOL 144 needs a prebuilt AeroModel + grid_index (not the two-arg
@@ -139,12 +145,40 @@ def main() -> None:
                             bulk, sc, aero, aero_cache=cache)
             build_text = build_f06_sol144_text
             sol144_results = results
+        elif cc.sol == 146:
+            # one aerodynamic model at PARAM,MACH; every subcase is a gust response (#16)
+            from sbeam.aero.aero_model import build_aero_model
+            from sbeam.assembly.load_vector import build_grid_index
+            from sbeam.results.f06_sol146 import build_f06_sol146_text
+            from sbeam.solver.sol146 import run_sol146
+            assert bulk.param_mach is not None        # require_runnable
+            aero = build_aero_model(bulk, grid_index=build_grid_index(bulk),
+                                    mach=bulk.param_mach)
+            results = {sc.subcase_id: run_sol146(bulk, sc, aero) for sc in cc.subcases}
+            build_text = build_f06_sol146_text
+        elif cc.sol == 145:
+            # flutter by the PK method (#149); one aerodynamic model per Mach per job
+            from sbeam.assembly.load_vector import build_grid_index
+            from sbeam.results.f06_sol145 import build_f06_sol145_text
+            from sbeam.solver.sol144_util import AeroCache
+            from sbeam.solver.sol145 import run_sol145
+            flutter_cache = AeroCache(bulk, build_grid_index(bulk))
+            flutter_results = {sc.subcase_id: run_sol145(bulk, sc, flutter_cache)
+                               for sc in cc.subcases}
+            results = flutter_results
+            build_text = build_f06_sol145_text
         else:
             sys.exit(f"Error: SOL {cc.sol} is not supported")
     except Exception as exc:
         sys.exit(f"Solver error: {exc}")
 
+    # Bulk data the run read and did not use (#153): warned, never fatal.
+    from sbeam.solver.unused import unused_message, unused_text
+    if unused_message(cc, bulk):
+        print(f"Warning: {unused_message(cc, bulk)}", file=sys.stderr)
+
     with open(f06_path, "w") as fh:
+        fh.write(unused_text(cc, bulk))               # "" when every card is used
         fh.write(build_f06_gpwg_text(bulk, cc))       # PARAM,GRDPNT (#90); "" when not set
         for sc_id, result in results.items():
             fh.write(build_text(cc, bulk, result, sc_id))
@@ -155,6 +189,12 @@ def main() -> None:
                 fh.write(build_f06_sol144_maneuver_text(cc, bulk, mresult, sc_id))
 
     print(f"Written: {f06_path}")
+
+    if cc.sol == 145:
+        from sbeam.results.f06_sol145 import write_flutter_csv
+        flutter_path = bdf_path.with_name(bdf_path.stem + "_flutter.csv")
+        write_flutter_csv(flutter_path, flutter_results)
+        print(f"Written: {flutter_path}")
 
     # SOL 144: also export the trimmed flight loads as FORCE/MOMENT cards for
     # downstream stress analysis (one card block per subcase, SID = subcase id).

@@ -190,6 +190,10 @@ Effective mass output is optional in phase 1.
 
 Output sections written to `results.f06`:
 
+- **Mass case** — when the subcase selects one (`MASSCASE` or `MASSSET`), the head of its block names the case, its mass and C.G.: the modes are of that mass (#157)
+
+- **Bulk data read and not used** — first in the file, only when the deck holds a card this run does not use (#153; see `02_card_reference.md`, "Cards a run does not use")
+
 0. **Grid Point Weight Generator** — only with `PARAM,GRDPNT` (#90; see `02_card_reference.md`, PARAM)
 1. **Real Eigenvalue Table** — MSC's columns (AAUG 2023.1 PDF p.437; #90): MODE NO., EXTRACTION
    ORDER (equal to the mode number: the modes are extracted in ascending order), EIGENVALUE
@@ -208,6 +212,9 @@ No effective-mass table is written.
 
 `MODEXP(OP4,UF) = n` in a SOL 103 subcase writes the modal model sgear (C-1 flexible
 airframe) and Flaps read; files and layouts in `10_export_schemas.md` §7.
+With an `MKAERO1` table the OP4 also holds the generalized aerodynamic forces `QHHL`,
+and with `RFAFIT` their rational-function fit for a time-domain model (§8 of that guide;
+`20_theory/06_rational_function_fit.md`).
 
 - **MHH = ΦᵀMΦ, KHH = ΦᵀKΦ** on the a-set, formed explicitly (never assumed to be I and
   diag(ω²)). The modes must be mass-normalised: EIGRL NORM = MAX is refused.

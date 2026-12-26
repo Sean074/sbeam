@@ -26,7 +26,7 @@ Why ``NOISE_FLOOR = 1e-10``
       decades above that, because another library can do worse.
     * What it costs.  A real value below the floor is written as zero too.  The
       transient flagship deck has some: spanwise displacements at 1e-10 of the
-      largest displacement.  The listings carry 7 significant digits (``13.6E``),
+      largest displacement.  The listings carry 7 significant digits (``1PE13.6``),
       a resolution of 5e-7 of a value, so such a value is more than three decades
       under the resolution of the values it is written beside, and no sum formed
       from the written values can resolve it.
@@ -155,7 +155,10 @@ UNTREATED: dict[type, dict[str, str]] = {
                "symmetry (#94)", "frequencies_hz", "eigenvalues", "generalized_masses"),
         **_why("solver operand; the modal export writes it at 16 digits",
                "phi_free", "free_dofs", "K_free", "M_free"),
-        "gaf": "matrix for another program; the OP4 writes it at 16 digits (#12)"},
+        "gaf": "matrix for another program; the OP4 writes it at 16 digits (#12)",
+        "rfa": "fit coefficients for another program; the OP4 writes them at 16 digits "
+               "(#147)",
+        "massset_sid": "identifier"},
     Sol144TrimResult: {
         **_why("identifier or flag", "subcase_id", "trim_sid", "load_sid", "trim_mode",
                "yaw_rate_iters", "massset_sid", "massset_label", "box_ids",

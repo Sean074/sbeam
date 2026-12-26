@@ -64,8 +64,9 @@ class TestRefusedCommands:
             _parse(line)
 
     def test_msc_gust_is_not_read_as_gustlf(self):
-        with pytest.raises(ValueError, match="GUST is the SOL 146"):
-            _parse("GUST = 4")
+        """GUST is MSC's SOL 146 selector (#16); GUSTLF is sbeam's static gust case."""
+        sc = _parse("GUST = 4").subcases[0]
+        assert sc.gust_sid == 4 and sc.gustlf_sid is None
 
     def test_output_request_with_describers_is_refused(self):
         with pytest.raises(ValueError, match="describers"):

@@ -31,6 +31,8 @@ All files are written next to the input by `sbeam/main.py`, as `<stem>.<name>`.
 
 | `<stem>.op4`, `<stem>_dofmap.csv`, `<stem>.uf` | `modal_export.export_modal_model` | a SOL 103 subcase has `MODEXP` (§7). With MODEXP in several subcases the stem gains `_sc<id>` |
 | `<stem>_qhh.csv`, and `QHHL` inside `<stem>.op4` | `modal_export.write_qhh_csv`, `write_op4` | the deck of that subcase has `MKAERO1` (§7) |
+| `<stem>_rfa.csv`, and the fit's matrices inside `<stem>.op4` | `modal_export.write_rfa_csv`, `rfa_matrices` | the deck of that subcase has `RFAFIT` (§8) |
+| `<stem>_flutter.csv` | `f06_sol145.write_flutter_csv` | the deck is SOL 145 (§9) |
 
 The viewer's download buttons call the `build_*_text` twin of each maneuver writer, so a
 downloaded file is byte-identical to the CLI's. SOL 101/103 write the f06 only, unless a
@@ -262,6 +264,82 @@ real-mode dataset 55; flaps_env's `flaps:2.3.4-local` image reads it (flaps_env#
 The dataset-55 normal-mode records are *unverified* against a UF specification (none in
 the library). They follow the Flaps-written `fma.nodal.uf` (complex modes, analysis type 3);
 the manual Flaps `import` is the check.
+
+## 8. Rational-function fit (RFAFIT, #147)
+
+With `RFAFIT` the OP4 of §7 gains the coefficients of Roger's fit
+(`20_theory/06_rational_function_fit.md`), after `QHHL`, real double precision, FORM 2:
+
+`Q(p) = A0 + A1·p + A2·p² + Σ_n E_n·p/(p + β_n)`, `p = s·b/V`, `b = REFC/2`.
+
+| Matrix | Rows × columns per Mach | Content |
+|---|---|---|
+| `AHH0`, `AHH1`, `AHH2` | n × n | Modes. `AHH0` is the k = 0 block of `QHHL`, real part, to the last digit |
+| `EHH` | n × n·N | The lag matrices `E_1 … E_N` side by side, root order |
+| `AHG0`, `AHG1` | n × n_zone | Gust: one column per zone (a `CAERO1`), about its `x_ref`. There is no `AHG2` |
+| `EHG` | n × n_zone·NG | Its lag matrices on the NG gust roots |
+| `ALH0`, `ALH1`, `ALH2`, `ELH` | n_ch × n, n_ch × n·N | Aerodynamic part of each monitor load on the modes; written when the deck has monitor points or section cuts |
+| `ALG0`, `ALG1`, `ELG` | n_ch × n_zone, n_ch × n_zone·NG | The same on the gust inputs |
+| `ALM` | n_ch × n | Inertia operator of the monitor loads; one matrix, no Mach |
+
+With several Machs on `MKAERO1` each matrix but `ALM` holds its Mach blocks side by side,
+in `QHHL`'s Mach order: block m of an A matrix is its m-th set of columns, block m of an E
+matrix its m-th set of lag blocks. n is the number of modes, N the number of roots of
+the modes and NG that of the gust columns.
+The names `AHC*` and `EHC` are kept for control-surface columns (#150) and are not written.
+
+**`<stem>_rfa.csv`**: three `#` header lines, then `record,mach,index,id,value,detail`:
+
+| `record` | Rows | `value` |
+|---|---|---|
+| `b` | one | REFC/2, the deck's length unit |
+| `slope_constraint` | one | `YES` or `NO` |
+| `gust_direction` | three (`id` x, y, z) | the unit gust direction, basic: +z |
+| `k` | per Mach, per table entry | reduced frequency, k = 0 first |
+| `root` | per Mach, per root of the modes | β_n, units of k |
+| `gust_root` | per Mach, per root of the gust columns | βg_n, units of k |
+| `zone` | per Mach, per gust column (`id` = `CAERO1`) | `x_ref`, basic |
+| `fit_error` | per Mach, per matrix (`id` HH, HG, LH, LG) | largest distance of the fit from the table over the largest tabulated element |
+| `slope_error` | per Mach, `id` HH and LH | error of the fit's slope at k = 0 against `Im Q(0.001)/0.001`, over its largest element |
+| `channel` | per monitor-load row (`id` its name and component, `value` the station of a section cut, `detail` the monitor type as the reports print it: `MONPNT1` over aerodynamic boxes, `MONPNT3` for a `MONPNT1` over grids, `MONSECT`) | the row order of `AL*` and `ALM` |
+
+**The state space is the reader's to assemble** at a flight speed V and dynamic pressure q
+(`sbeam.solver.rfa.state_space` does it in Python; equations and sources in the theory
+page). With `τ = b/V`, generalized mass, stiffness and damping M, K, B:
+
+```
+x_n'  = ξ' − (β_n/τ)·x_n                       n = 1 … N     (n modes each)
+xg_n' = w' − (βg_n/τ)·xg_n                     n = 1 … NG    (n_zone each)
+(M − q·τ²·AHH2)·ξ'' + (B − q·τ·AHH1)·ξ' + (K − q·AHH0)·ξ
+      = q·Σ EHH_n·x_n + q·[AHG0·w + τ·AHG1·w' + Σ EHG_n·xg_n] + f
+L = q·[ALH0·ξ + τ·ALH1·ξ' + τ²·ALH2·ξ'' + Σ ELH_n·x_n]
+  + q·[ALG0·w + τ·ALG1·w' + Σ ELG_n·xg_n] − ALM·(ξ'' + M⁻¹·B·ξ')
+```
+
+`w` is the gust angle (gust velocity over V) at each zone's `x_ref`: a gust that is
+`w0(t)` at a point x0 is `w0(t − (x_ref − x0)/V)` there. Signs as `QHHL`: `q·Q` adds to
+the right-hand side.
+
+## 9. Flutter curves (SOL 145, #149)
+
+`<stem>_flutter.csv` holds every root the PK solution found, one row each, in the order of
+the report: subcase, then (density ratio, Mach) in the looping order, then speed, then the
+root's place in the summary. Header constant: `f06_sol145.CSV_COLUMNS`. Numbers are
+written with `repr`, to the last digit.
+
+| Column | Content |
+|---|---|
+| `subcase` | Subcase ID |
+| `density_ratio`, `mach` | The `FLFACT` values of the curve |
+| `point` | Place of the root in the summary at this speed, from 1: real roots first, then by frequency |
+| `branch` | The curve this root continues over speed (continuity of the eigenvalue), from 0 within its (density ratio, Mach). Plot damping and frequency against velocity by branch, not by point |
+| `kfreq` | k = ω·REFC/(2V); 0 for a real root |
+| `velocity` | In the deck's units, not divided by `PARAM,VREF` |
+| `damping` | g = 2·Re p/Im p; for a real root p·REFC/(ln 2·V) |
+| `frequency_hz` | Im p/2π; 0 for a real root |
+| `eig_real`, `eig_imag` | The eigenvalue p in rad/s |
+
+Roots counted as rigid-body roots at zero (`05e_sol145_flutter.md` §3) have no row.
 
 ## 6. Changing a schema
 

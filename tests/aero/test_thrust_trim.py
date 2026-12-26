@@ -107,7 +107,7 @@ def test_applied_load_resultant_is_thrust_and_its_nose_up_moment(model, trims):
     """FORCE 701 at the engine grid: Fx = -T, My = +T·d about the reference (nose-up,
     a low thrust line pitches up); carried verbatim on the result."""
     cc, bulk, aero, gi = model
-    f = assemble_load_vector(bulk, 710)
+    f = assemble_load_vector(bulk, 710, None)
     res = load_resultant(f, bulk, gi, _ref(bulk))
     np.testing.assert_allclose(res, [-THRUST, 0, 0, 0, THRUST * ARM, 0], atol=1e-12)
     r = trims[2]

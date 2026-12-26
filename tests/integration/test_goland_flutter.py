@@ -1,7 +1,7 @@
 """The Goland wing against Flaps 2.3.4: the v0.5.0 handoff gate (#145).
 
-sbeam does not solve flutter (SOL 145 is out of scope; Flaps does).  The p-k solve here
-is the test's own, on two modes, with Q evaluated at the iterated reduced frequency.
+The flutter point is found with sbeam's own PK solver (SOL 145, #149) on two modes, with Q
+evaluated at the iterated reduced frequency.
 
 Flaps' own doublet lattice differs from sbeam's in two modelling choices, read from its
 source (``src/bin/fem/dlm.cpp``, a port of G. Kennedy's 2015 code):
@@ -34,6 +34,7 @@ from sbeam.assembly.load_vector import build_grid_index
 from sbeam.parser.bdf_reader import parse_bdf
 from sbeam.solver.gaf import gaf_table
 from sbeam.solver.sol103 import run_sol103
+from sbeam.solver.sol145 import pk_roots
 
 DECK = Path(__file__).parents[2] / "sample" / "goland_wing" / "goland_wing_gaf.bdf"
 
@@ -71,28 +72,24 @@ def goland():
     return bulk, gi, aero, sym, np.array(freqs)
 
 
-def _flutter(q_of_rf, freqs_hz):
+def _flutter(q_of_rf, freqs_hz, refc):
     """Speed and frequency where the flap-torsion root crosses to positive damping.
 
-    p-k: [K - q Re Q(k)] and q Im Q(k)/ω at ω = Im p, iterated to Im p = ω; M = I.
+    The shipped PK solver (``sbeam.solver.sol145.pk_roots``, #149) on two modes with
+    M = I; ``q_of_rf`` gives Q at the reduced frequency Flaps uses, rf = ω/V.
     """
     stiff = np.diag((2.0 * np.pi * freqs_hz) ** 2)
     n = len(freqs_hz)
 
-    def root(speed, omega):
-        q = 0.5 * RHO * speed ** 2
-        best = None
-        for _ in range(100):
-            a = q_of_rf(omega / speed)
-            z = np.block([[np.zeros((n, n)), np.eye(n)],
-                          [-(stiff - q * a.real), q * a.imag / omega]])
-            ev = np.linalg.eigvals(z)
-            ev = ev[ev.imag > 0.0]
-            best = ev[np.argmax(ev.real)]          # the less damped of the two
-            if abs(best.imag - omega) < 1e-10 * omega:
-                break
-            omega = best.imag
-        return best
+    def q_form(k):
+        kk = max(k, 1.0e-3)                    # Qᴵ/k at k = 0, as the solver takes it
+        a = q_of_rf(2.0 * kk / refc)
+        return a.real + 1j * a.imag / kk
+
+    def root(speed, _omega):
+        roots, _ = pk_roots(np.eye(n), np.zeros((n, n)), stiff, q_form, refc, RHO, speed,
+                            eps=1.0e-10)
+        return max((r.eigenvalue for r in roots), key=lambda p: p.real)
 
     lo, hi = 100.0, 220.0
     p_lo, p_hi = root(lo, 2 * np.pi * 10.0), root(hi, 2 * np.pi * 10.0)
@@ -137,7 +134,7 @@ def test_kernel_with_flaps_choices_gives_flaps_flutter_point(goland):
         d = kernel_matrix(aero.boxes, 0.5, rf)                 # whole kernel, steady part too
         return sym.T @ (load @ np.linalg.solve(d, aero.djk @ (slope - 1j * rf * plunge)))
 
-    speed, hz = _flutter(q_of_rf, freqs)
+    speed, hz = _flutter(q_of_rf, freqs, bulk.aero.refc)
     assert speed == pytest.approx(FLAPS_4X12[0], rel=0.01)
     assert hz == pytest.approx(FLAPS_4X12[1], rel=0.01)
 
@@ -152,7 +149,7 @@ def test_sbeam_on_the_coarse_mesh_gives_flaps_converged_speed(goland):
     def q_of_rf(rf):
         return sym.T @ build_qgg_unsteady(aero, rf * refc / 2.0, refc) @ sym
 
-    speed, hz = _flutter(q_of_rf, freqs)
+    speed, hz = _flutter(q_of_rf, freqs, refc)
     assert FLAPS_CONVERGED_SPEED == pytest.approx(149.375, abs=1e-3)
     assert speed == pytest.approx(FLAPS_CONVERGED_SPEED, rel=0.01)
     assert hz == pytest.approx(FLAPS_16X48[1], rel=0.02)

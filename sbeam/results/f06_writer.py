@@ -11,7 +11,7 @@ from sbeam.results.results import (
     BarForce, BarStress, ManeuverResult, MonitorEnvelope, MonitorLoad,
     RodForce, RodStress,
     SectionCutEnvelope, SectionCutResult,
-    GafSet, Sol101Result, Sol103Result, Sol144TrimResult, Sol144DivergResult,
+    GafSet, RfaSet, Sol101Result, Sol103Result, Sol144TrimResult, Sol144DivergResult,
     peak_grid_force,
 )
 from sbeam.results.section_cuts import component_legend, component_names, labelled
@@ -25,11 +25,13 @@ from sbeam.results.noise import quiet, quiet6
 
 # Width of one numeric column in the f06 listing.  Column headers must be laid
 # out on this same width or they drift off their data (DEF-M7).
-_FIELD_W = 13
+#: One numeric cell: 13 characters of ``1PE13.6`` behind a blank, so that a negative
+#: value never abuts the cell before it and a row splits on blanks (#148).
+_FIELD_W = 14
 
 
 def _fmt(val: float) -> str:
-    """Format a float in NASTRAN 13.6E style."""
+    """Format a float as ``1PE13.6`` in a cell of ``_FIELD_W``: a blank always leads."""
     return f"{val:{_FIELD_W}.6E}"
 
 
@@ -540,6 +542,24 @@ def _headings(case_control: CaseControl, subcase_id: int, default: str) -> tuple
     return title, [t for t in (subtitle, label) if t]
 
 
+def mass_case_heading(case_control: CaseControl, bulk: BulkData, subcase_id: int) -> list[str]:
+    """The mass case of a subcase, for the head of its f06 block: [] at the base mass.
+
+    The mass and C.G. are those of the case (``gpwg.compute_gpwg``), so a reader sees
+    which mass the modes, the gravity load or the response are of (#157)."""
+    sc = next((c for c in getattr(case_control, "subcases", []) if c.subcase_id == subcase_id),
+              None)
+    sid = getattr(sc, "massset_sid", None)
+    if sid is None:
+        return []
+    from sbeam.gpwg import compute_gpwg
+    from sbeam.model.mass_overlay import resolve_mass_case
+    g = compute_gpwg(bulk, sid)
+    return [f"{getattr(sc, 'mass_card', 'MASSCASE')} = {sid}     LABEL = "
+            f"{resolve_mass_case(bulk, sid).label}     MASS = {_fmt(g.total_mass).strip()}",
+            f"CG = ({_fmt(g.cg_x).strip()}, {_fmt(g.cg_y).strip()}, {_fmt(g.cg_z).strip()})"]
+
+
 def _trim_units(label: str) -> str:
     """The units column of MSC's trim table (AAUG 2023.1 PDF p.235).
 
@@ -576,6 +596,8 @@ def _build_f06_sol101_text(
     lines.append("                                          SOL 101 STATIC ANALYSIS")
     lines.append(f"                                          {title}")
     lines += [f"                                          {h}" for h in heading_lines]
+    lines += [f"                                          {h}"
+              for h in mass_case_heading(case_control, bulk, subcase_id)]
     lines.append(f"                                          DATE: {now}")
     lines.append("")
 
@@ -688,6 +710,52 @@ def _gaf_block_lines(gaf: GafSet) -> list[str]:
     return lines
 
 
+def _rfa_lines(rfa: RfaSet) -> list[str]:
+    """The Roger fit written with MODEXP: roots, gust zones and fit errors (#147)."""
+    lines = ["                 R A T I O N A L   F U N C T I O N   F I T   ( R F A F I T )",
+             "",
+             "      Q(P) = A0 + A1*P + A2*P**2 + SUM EN*P/(P + BETAN)     P = S*B/V     "
+             f"B = {_fmt(rfa.b).strip()}",
+             "      A0 = Q(0) EXACTLY.  DAMPING SLOPE AT K = 0 "
+             + ("MATCHED" if rfa.slope else "NOT MATCHED (SLOPE = NO)"),
+             ""]
+    for fit in rfa.fits:
+        lines.append(f"      MACH {_fmt(fit.mach).strip()}     {len(fit.ks) - 1} REDUCED "
+                     f"FREQUENCIES TO K = {_fmt(max(fit.ks)).strip()}")
+        lines.append(_hdr("      ROOT", "BETA"))
+        for j, beta in enumerate(fit.roots, start=1):
+            lines.append(f"{j:>10}{_fmt(float(beta))}")
+        lines.append(_hdr(" GUST ROOT", "BETA"))
+        for j, beta in enumerate(fit.gust_roots, start=1):
+            lines.append(f"{j:>10}{_fmt(float(beta))}")
+        lines.append(_hdr("      ZONE", "CAERO1", "X-REF"))
+        for j, (eid, x) in enumerate(zip(fit.zone_ids, fit.zone_x_ref), start=1):
+            lines.append(f"{j:>10}{eid:>{_FIELD_W}}{_fmt(x)}")
+        lines.append(_hdr("    MATRIX", "FIT ERROR", "SLOPE ERROR"))
+        for name, term in (("Q_HH", fit.hh), ("Q_HG", fit.hg), ("Q_LH", fit.lh),
+                           ("Q_LG", fit.lg)):
+            if term is not None:
+                slope = _fmt(term.slope_error) if name in ("Q_HH", "Q_LH") else ""
+                lines.append(f"{name:>10}{_fmt(term.fit_error)}{slope}")
+        if rfa.channels and fit.lh is not None and fit.lh.row_error is not None:
+            # the error of each load against its own largest value (#151)
+            lg_rows = (fit.lg.row_error if fit.lg is not None
+                       and fit.lg.row_error is not None else None)
+            lines.append(f"{'      LOAD':<34}{'FIT ERROR Q_LH':>16}{'FIT ERROR Q_LG':>16}")
+            for j, ch in enumerate(rfa.channels):
+                e_h = float(fit.lh.row_error[j])
+                e_g = float(lg_rows[j]) if lg_rows is not None else 0.0
+                if e_h == 0.0 and e_g == 0.0:
+                    continue                  # a component the air does not load
+                flag = "   ABOVE 2 %: RAISE NLAG OR NGUST" if max(e_h, e_g) > 0.02 else ""
+                lines.append(f"      {ch.tag:<28}{_fmt(e_h):>16}{_fmt(e_g):>16}{flag}")
+        lines.append("")
+    if rfa.channels:
+        lines.append(f"      MONITOR-LOAD ROWS: {len(rfa.channels)} (ORDER IN THE RFA CSV FILE)")
+        lines.append("")
+    return lines
+
+
 def _build_f06_sol103_text(
     case_control: CaseControl,
     bulk: BulkData,
@@ -709,6 +777,8 @@ def _build_f06_sol103_text(
     lines.append("                                          SOL 103 NORMAL MODES")
     lines.append(f"                                          {title}")
     lines += [f"                                          {h}" for h in heading_lines]
+    lines += [f"                                          {h}"
+              for h in mass_case_heading(case_control, bulk, subcase_id)]
     lines.append(f"                                          DATE: {now}")
     lines.append("")
     lines.append(f"                           SUBCASE {subcase_id}")
@@ -757,6 +827,8 @@ def _build_f06_sol103_text(
 
     if result.gaf is not None:
         lines += _gaf_block_lines(result.gaf)
+    if result.rfa is not None:
+        lines += _rfa_lines(result.rfa)
 
     lines.append("                                       * * * END OF JOB * * *")
     lines.append("")
@@ -884,7 +956,7 @@ def _build_f06_sol144_text(
     lines.append("")
     lines.append(f"      TRIM SOLUTION: {result.trim_mode.upper()}")
     lines.append("")
-    lines.append(f"{'ID':>10}   {'LABEL':<12}{'TYPE':<18}{'TRIM STATUS':<14}{'VALUE OF UX':>13}")
+    lines.append(f"{'ID':>10}   {'LABEL':<12}{'TYPE':<18}{'TRIM STATUS':<14}{'VALUE OF UX':>{_FIELD_W}}")
     lines.append(f"{'':>10}   {'INTERCEPT':<12}{'RIGID BODY':<18}{'FIXED':<14}{_fmt(1.0)}")
     card_ids = {a.label: (a.id, "RIGID BODY") for a in bulk.aestats.values()}
     card_ids.update({a.label: (a.id, "CONTROL SURFACE") for a in bulk.aesurfs.values()})
@@ -965,9 +1037,10 @@ def _build_f06_sol144_text(
     # variable's normalwash); sbeam has no RIGID SPLINED column.  URDD columns have no
     # unrestrained entry (they are the mean-axis accelerations): N/A.  CX/CY/CZ and CMY
     # are /(Q·SREF) and /(Q·SREF·CREF); CMX and CMZ /(Q·SREF·BREF).
-    lines.append(f"      {'TRIM VARIABLE':<16}{'COEFFICIENT':<13}{'RIGID':>13}"
-                 f"{'ELASTIC':>13}{'ELASTIC':>13}")
-    lines.append(f"      {'':<29}{'':>13}{'RESTRAINED':>13}{'UNRESTRAINED':>13}")
+    lines.append(f"      {'TRIM VARIABLE':<16}{'COEFFICIENT':<13}{'RIGID':>{_FIELD_W}}"
+                 f"{'ELASTIC':>{_FIELD_W}}{'ELASTIC':>{_FIELD_W}}")
+    lines.append(f"      {'':<29}{'':>{_FIELD_W}}{'RESTRAINED':>{_FIELD_W}}"
+                 f"{'UNRESTRAINED':>{_FIELD_W}}")
     for label in sorted(result.trim_vars.keys()):
         rg = result.rigid_derivs.get(label, {})
         el = result.restrained_derivs.get(label, {})
@@ -1344,6 +1417,10 @@ def _build_f06_sol144_maneuver_text(
 # Public aliases (R22): callers that need the assembled f06 *text* (main.py CLI,
 # viewer) should import these, not the underscore-prefixed names — a rename of the
 # private builders would otherwise silently break those cross-module imports.
+# shared with the SOL 146 block (results/f06_sol146.py)
+fmt = _fmt
+hdr = _hdr
+headings = _headings
 build_f06_sol101_text = _build_f06_sol101_text
 build_f06_sol103_text = _build_f06_sol103_text
 build_f06_sol144_text = _build_f06_sol144_text

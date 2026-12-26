@@ -24,10 +24,10 @@ give the printed page; the conversion of the existing ones is #141.
 |---|---|---|
 | `MSC-QRG-2024-1` | *QRG*; *MSC QRG* | The layout, defaults and remarks of every MSC card and case-control command: the parser, the card reference, the deviation register |
 | `MSC-AAUG-2023-1` | *AAUG*; *AAUG 2023.1* | SOL 144 formulation, trim and monitor-point output; the deviation register |
-| `MSC-AAUG-2021-3` | *AAUG 2021.3* | The HA144 example decks and their printed results |
+| `MSC-AAUG-2021-3` | *AAUG 2021.3* | The HA144 example decks and their printed results; the PK flutter method and MSC's interpolation of Q (`07_flutter_pk.md`) |
 | `RODDEN-AAUG` | *Rodden & Johnson* | Notation of the aeroelastic theory page; mode-displacement and mode-acceleration recovery |
 | `ZAERO-UM-9-2` | *ZUM*; *ZUM 9.2* | The layout of every ZAERO card sbeam reads; the deviation register |
-| `ZAERO-TM-9-2` | *ZTM*; *ZAERO Theoretical Manual* | ZONA6 AIC and correction methods; the modal form of the static aeroelastic trim (Ch. 12) |
+| `ZAERO-TM-9-2` | *ZTM*; *ZAERO Theoretical Manual* | ZONA6 AIC and correction methods; the modal form of the static aeroelastic trim (Ch. 12); the rational-function fit and state space (Ch. 8, 10: `06_rational_function_fit.md`) |
 | `DTIC-ADA370433` | *ADA370433* | The HA144 cases as printed in the ASTROS\*/ZAERO applications manual |
 | `FLAPS-UM-2-3-4` | *Flaps manual*; *Flaps Users' Manual 2.3.4* | The flutter equation and the import and `pz` commands that fix the sign, layout and reduced frequency of the GAF export (`25_notes/matrix_gaf_export.md`) |
 | `NASTRAN-93` | *COSMIC* | Card rules MSC does not print (continuation fields, CRBE3 remarks) |
@@ -43,7 +43,8 @@ give the printed page; the conversion of the existing ones is #141.
 | `KATZ-2001` | *Katz & Plotkin* | Vortex-lattice method |
 | `WL-TR-92-3028` | *Blair* | The doublet-lattice kernel, Laschka's integral fit, the parabolic line integral and the printed 3 × 3 benchmark (`03_unsteady_aerodynamics.md`, `aero/dlm.py`) |
 | `RODDEN-DLM` | *Rodden, Taylor & McIntosh* | MSC's parabolic default and quartic option of the doublet-lattice method. Design note `25_notes/dlm_rfa_flutter_gust.md` names it `RODDEN-1998`; the paper prints no year |
-| `NACA-R-496` | *Theodorsen* | The lift of an oscillating section: the two-dimensional gate of the doublet-lattice matrix |
+| `NACA-R-496` | *Theodorsen* | The lift of an oscillating section: the two-dimensional gate of the doublet-lattice matrix; Theodorsen's function as a gate of the rational-function fit |
+| `NASA-CR-172232` | *Chao & Lan* | Sears' lift of a section in a sinusoidal gust (Table I): the gate of the gust column; the Padé approximant of the gust transfer function (design note `25_notes/dynamic_gust_sol146.md`) |
 | `RISO-2018` | *Riso et al.* | Linear restrained trim (Sec. II.A), read beside the derivatives tutorial |
 | `ZEILER-1997` | *Zeiler* | Mean-axis and inertia-relief derivation, read beside the derivatives tutorial |
 

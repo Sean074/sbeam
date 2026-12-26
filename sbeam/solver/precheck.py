@@ -44,6 +44,14 @@ def check_case_control(cc: CaseControl, bulk: BulkData) -> tuple[list[str], list
         # MKAERO1 (#12): the OP4 describer and the k > 0 refusal, before any eigensolve
         from sbeam.solver.gaf import gaf_request_faults
         errors.extend(gaf_request_faults(cc, bulk))
+    from sbeam.solver.rfa import rfa_request_faults
+    errors.extend(rfa_request_faults(cc, bulk))
+    if cc.sol == 146:
+        from sbeam.solver.sol146 import case_faults
+        errors.extend(case_faults(cc, bulk))
+    if cc.sol == 145:
+        from sbeam.solver.sol145 import case_faults as flutter_faults
+        errors.extend(flutter_faults(cc, bulk))
     if cc.sol != 144:
         return errors, warns
 

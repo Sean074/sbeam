@@ -394,3 +394,32 @@ Figure: `figures/sign_conventions_internal_loads.svg`; cut geometry:
 
 These four figures are the required sign-convention appendix of the future TeX/PDF
 critical-case loads report (backlog item "Loads envelope & critical-case report").
+
+## 12. Dynamic gust response (SOL 146)
+
+Owner: `sbeam/solver/sol146.py`, with the gust column in `aero/unsteady.py`
+(`gust_incidence`). Equations: `20_theory/05_dynamic_gust.md`.
+
+- **Gust angle.** Gust velocity over flight speed, in radians. Every transfer function
+  (`Sol146Result.h_load`, `h_modal`) is per unit gust angle at the gust reference point;
+  time histories and random results carry the deck's scale (`GUST WG` times the load's
+  function).
+- **Direction and sign.** The gust velocity is along +z of the aerodynamic coordinate
+  system (`AERO ACSID`; basic +z, up, when it is 0). A box takes the incidence
+  `n·ĝ`, with `n` its normal: a positive vertical gust is an up-gust and loads a wing as
+  a positive `ANGLEA` does. For a lateral gust (z of `ACSID` along basic +y) the air
+  moves to starboard, and a fin is loaded as by a positive `SIDES`: at zero frequency
+  the gust force is that column of the trim solution, sign included.
+- **Reference point.** `GUST X0` is a streamwise station in `ACSID`; in basic it is the
+  origin's x plus `X0`. The gust at a box is the gust at the reference point delayed by
+  `(x_j − x_0)/V`, with `x_j` the ¾-chord control point.
+- **Time convention.** `e^{+iωt}`, as for the doublet lattice. A discrete gust starts at
+  t = 0 at the reference point, and every response is zero at t = 0.
+- **Frequencies and spectra.** Frequencies are in cycles per unit time (Hz with seconds);
+  a power spectral density is one-sided, per unit of that frequency, so its integral
+  over f ≥ 0 is the mean square. N₀ is in the same frequency unit.
+- **Damping.** `TABDMP1` values are converted to the structural damping coefficient g
+  (g = 2·C/C₀ = 1/Q) and applied as viscous modal damping `b = g·ω_n·m`.
+- **Loads.** Monitor points and section cuts keep the frames, reference points and signs
+  of §9; a load is the sum of the forces outboard of it, and is the increment due to
+  the gust: the steady 1 g load is not in it.

@@ -66,6 +66,49 @@ def corrected_inverse(aero: AeroModel, k: float, refc: float) -> ComplexArray:
     return aero.ajj_inv_corr @ np.linalg.inv(np.eye(n) + delta @ a0_inv)
 
 
+def pressure_operator(aero: AeroModel, k: float, refc: float) -> ComplexArray:
+    """Incidence at the control points → ΔCp, at reduced frequency ``k`` ≥ 0.
+
+    ``A*(M, k)⁻¹·D_jk``: at k = 0 it is the steady chain of ``coupling.build_qaa``.
+    """
+    if k < 0.0:
+        raise ValueError(f"pressure_operator: k = {k} must be >= 0")
+    if k == 0.0:
+        return np.asarray(aero.ajj_inv_corr @ aero.djk, dtype=np.complex128)
+    return corrected_inverse(aero, k, refc) @ aero.djk
+
+
+def motion_incidence(aero: AeroModel, k: float, refc: float) -> ComplexArray:
+    """Structural motion (g-set) → incidence at the control points, (n_box, n_g).
+
+    ``G_slope − i(2k/REFC)·H`` (the module docstring): the slope of the surface less the
+    plunge velocity of the control point over the flight speed.
+    """
+    return aero.require_g_slope() - 1j * (2.0 * k / refc) * control_point_displacement(aero)
+
+
+def gust_incidence(aero: AeroModel, omega_over_v: float, direction: FloatArray,
+                   x0: float) -> ComplexArray:
+    """Incidence at each control point of a unit gust angle, (n_box,).
+
+    [MSC-AAUG-2021-3] Eq. 2-184 p. 83: ``w_j = cos γ_j · e^{−iω(x_j − x_0)/V}``, a gust
+    that varies along the stream only.  ``cos γ_j`` is the component of the gust direction
+    along the box normal: air moving along the normal loads the box as an incidence
+    does.  ``x_j`` is the ¾-chord control point, where the kernel takes its downwash.
+    ``direction`` is a unit vector in basic axes; ``x0`` is the basic x of the gust
+    reference point; the gust angle is the gust velocity over the flight speed.
+    """
+    d = np.asarray(direction, dtype=float)
+    if d.shape != (3,) or abs(float(np.linalg.norm(d)) - 1.0) > 1.0e-9:
+        raise ValueError(f"gust_incidence: direction {direction} is not a unit 3-vector")
+    if abs(float(d[0])) > 1.0e-9:
+        raise ValueError("gust_incidence: the gust direction has a component along the "
+                         "stream (basic x); a one-dimensional gust is normal to it")
+    normals = np.array([b.normal for b in aero.boxes])
+    x = np.array([b.colloc[0] for b in aero.boxes])
+    return (normals @ d) * np.exp(-1j * omega_over_v * (x - x0))
+
+
 def build_qgg_unsteady(aero: AeroModel, k: float, refc: float) -> ComplexArray:
     """Q_gg(M, k) on the g-set for k > 0; q·Q_gg·u is the aerodynamic load of motion u.
 
@@ -77,6 +120,5 @@ def build_qgg_unsteady(aero: AeroModel, k: float, refc: float) -> ComplexArray:
         raise ValueError(f"build_qgg_unsteady: k = {k} must be > 0; k = 0 is build_qaa")
     if not refc > 0.0:
         raise ValueError(f"build_qgg_unsteady: REFC = {refc} must be > 0")
-    incidence = aero.require_g_slope() - 1j * (2.0 * k / refc) * control_point_displacement(aero)
-    cp = corrected_inverse(aero, k, refc) @ (aero.djk @ incidence)
+    cp = pressure_operator(aero, k, refc) @ motion_incidence(aero, k, refc)
     return aero.require_g_load().T @ (aero.skj @ cp)

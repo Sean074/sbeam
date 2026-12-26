@@ -35,7 +35,7 @@ from sbeam.assembly.rigid_body import build_rigid_vectors_g
 from sbeam.gpwg import reduce_rigid_body_mass, rigid_body_mass_matrix
 from sbeam.model.bulk_data import BulkData
 from sbeam.parser.case_control import CaseControl, SubcaseControl
-from sbeam.results.results import GafSet, Sol103Result
+from sbeam.results.results import GafSet, RfaSet, Sol103Result
 from sbeam.types import ComplexArray, FloatArray
 
 _COMPONENTS = ("T1", "T2", "T3", "R1", "R2", "R3")
@@ -119,7 +119,7 @@ def build_modal_model(cc: CaseControl, bulk: BulkData, subcase: SubcaseControl,
     rigid = np.flatnonzero(lam < _RIGID_TOL * max(float(np.max(lam)), 1.0e-300))
     replaced = False
     if subcase.spc_sid is None and len(rigid) == 6:
-        cg = _centre_of_gravity(bulk)
+        cg = _centre_of_gravity(bulk, subcase.massset_sid)
         r_g = build_rigid_vectors_g(bulk, grid_index, [1, 2, 3, 4, 5, 6], cg)
         # The a-set rows are a row selection of the g-set (rigid vectors are displacements);
         # expanding them back must regenerate every dependent DOF, as build_rigid_modes
@@ -151,9 +151,10 @@ def build_modal_model(cc: CaseControl, bulk: BulkData, subcase: SubcaseControl,
                       x_rows=x_rows, phi_g=phi_g, rigid_replaced=replaced)
 
 
-def _centre_of_gravity(bulk: BulkData) -> FloatArray:
-    """C.G. in basic axes from MO about the basic origin (the GPWG reduction, #90)."""
-    t = reduce_rigid_body_mass(rigid_body_mass_matrix(bulk, 0), 0)
+def _centre_of_gravity(bulk: BulkData, massset_sid: Optional[int]) -> FloatArray:
+    """C.G. of the subcase's mass case in basic axes, from MO about the basic origin
+    (the GPWG reduction, #90)."""
+    t = reduce_rigid_body_mass(rigid_body_mass_matrix(bulk, 0, massset_sid), 0)
     return np.array([t.cg[2][0], t.cg[2][1], t.cg[0][2]])
 
 
@@ -216,6 +217,63 @@ def write_qhh_csv(path: str, gaf: GafSet) -> None:
         w.writerow(["block", "mach", "k", "rf", "b"])
         for j, blk in enumerate(gaf.blocks, start=1):
             w.writerow([j, repr(blk.mach), repr(blk.k), repr(blk.k / gaf.b), repr(gaf.b)])
+
+
+#: OP4 names of the fit, in file order: modes, gust columns, monitor rows (#147)
+RFA_MATRICES = ("AHH0", "AHH1", "AHH2", "EHH", "AHG0", "AHG1", "EHG",
+                "ALH0", "ALH1", "ALH2", "ELH", "ALG0", "ALG1", "ELG")
+
+
+def rfa_matrices(rfa: RfaSet) -> list[tuple[str, FloatArray, int]]:
+    """The fit's OP4 matrices (name, array, FORM 2), then ``ALM``, the inertia operator
+    of the monitor rows.  A gust column has no A2 (``AHG2``, ``ALG2`` do not exist)."""
+    out: list[tuple[str, FloatArray, int]] = []
+    for name in RFA_MATRICES:
+        mat = rfa.stacked(name)
+        if mat is not None:
+            out.append((name, mat, 2))
+    if rfa.a_mass is not None:
+        out.append(("ALM", rfa.a_mass, 2))
+    return out
+
+
+def write_rfa_csv(path: str, rfa: RfaSet) -> None:
+    """Roots, gust reference points, monitor rows and fit errors of every Mach (#147)."""
+    with open(path, "w", newline="") as fh:
+        fh.write("# sbeam rational-function fit (#147). Q(p) = A0 + A1*p + A2*p^2 + "
+                 "sum_n En*p/(p + beta_n), p = s*b/V, b = REFC/2.\n"
+                 "# OP4: AHH0 AHH1 AHH2 EHH (modes), AHG0 AHG1 EHG (one gust column per "
+                 "zone, about x_ref), ALH* ALG* (monitor rows), ALM (inertia).\n"
+                 "# A Mach block of an A matrix is its columns; of an E matrix, its lag "
+                 "blocks in root order (gust_root for EHG, ELG). Errors are fractions of the largest element.\n")
+        w = csv.writer(fh)
+        w.writerow(["record", "mach", "index", "id", "value", "detail"])
+        w.writerow(["b", "", "", "", repr(rfa.b), "REFC/2"])
+        w.writerow(["slope_constraint", "", "", "", "YES" if rfa.slope else "NO", ""])
+        for c, name in enumerate(("x", "y", "z")):
+            w.writerow(["gust_direction", "", c + 1, name, repr(float(rfa.direction[c])),
+                        "basic"])
+        for fit in rfa.fits:
+            m = repr(fit.mach)
+            for j, k in enumerate(fit.ks, start=1):
+                w.writerow(["k", m, j, "", repr(k), ""])
+            for j, beta in enumerate(fit.roots, start=1):
+                w.writerow(["root", m, j, "", repr(float(beta)), "beta, units of k"])
+            for j, beta in enumerate(fit.gust_roots, start=1):
+                w.writerow(["gust_root", m, j, "", repr(float(beta)),
+                            "beta of EHG and ELG, units of k"])
+            for j, (eid, x) in enumerate(zip(fit.zone_ids, fit.zone_x_ref), start=1):
+                w.writerow(["zone", m, j, eid, repr(x), "CAERO1; x_ref, basic"])
+            for name, term in (("HH", fit.hh), ("HG", fit.hg), ("LH", fit.lh),
+                               ("LG", fit.lg)):
+                if term is None:
+                    continue
+                w.writerow(["fit_error", m, "", name, repr(term.fit_error), ""])
+                if name in ("HH", "LH"):
+                    w.writerow(["slope_error", m, "", name, repr(term.slope_error), ""])
+        for j, ch in enumerate(rfa.channels, start=1):
+            w.writerow(["channel", "", j, ch.tag, "" if ch.station is None
+                        else repr(ch.station), ch.source])
 
 
 def write_dofmap(path: str, model: ModalModel) -> None:
@@ -294,12 +352,15 @@ def export_modal_model(stem: str, cc: CaseControl, bulk: BulkData,
                        subcase: SubcaseControl, result: Sol103Result,
                        formats: Optional[Sequence[str]] = None,
                        model: Optional[ModalModel] = None,
-                       gaf: Optional[GafSet] = None) -> list[str]:
+                       gaf: Optional[GafSet] = None,
+                       rfa: Optional[RfaSet] = None) -> list[str]:
     """Write the files one MODEXP request asks for; returns their paths.
 
     ``model`` is the subcase's modal model when the caller has already built it.  ``gaf``
     is the Q_hh(M, k) set on that model's modes (``solver.gaf.build_gaf_set`` with
     ``model.phi_g``): it adds ``QHHL`` to the OP4 and writes ``<stem>_qhh.csv`` (#12).
+    ``rfa`` is its Roger fit (``solver.rfa.build_rfa_set``): it adds the matrices of
+    ``RFA_MATRICES`` and writes ``<stem>_rfa.csv`` (#147).
     """
     if model is None:
         model = build_modal_model(cc, bulk, subcase, result)
@@ -318,12 +379,17 @@ def export_modal_model(stem: str, cc: CaseControl, bulk: BulkData,
         if gaf is not None:
             # complex even at k = 0: Flaps crashes on a real matrix named Q… (formats.md)
             matrices.append(("QHHL", gaf.qhhl(), 1 if len(gaf.blocks) == 1 else 2))
+        if rfa is not None:
+            matrices.extend(rfa_matrices(rfa))
         write_op4(f"{stem}.op4", matrices)
         write_dofmap(f"{stem}_dofmap.csv", model)
         written += [f"{stem}.op4", f"{stem}_dofmap.csv"]
         if gaf is not None:
             write_qhh_csv(f"{stem}_qhh.csv", gaf)
             written.append(f"{stem}_qhh.csv")
+        if rfa is not None:
+            write_rfa_csv(f"{stem}_rfa.csv", rfa)
+            written.append(f"{stem}_rfa.csv")
     if "UF" in formats:
         write_universal(f"{stem}.uf", bulk, model, title=cc.title or "sbeam")
         written.append(f"{stem}.uf")

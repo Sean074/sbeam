@@ -301,7 +301,7 @@ def _render_modal_mass_chart(
     """Bar chart of modal mass fractions for translational DOFs."""
     try:
         from sbeam.assembly.mass_matrix import assemble_global_mass
-        M = assemble_global_mass(bulk)
+        M = assemble_global_mass(bulk, result.massset_sid)
         n_modes = result.mode_shapes.shape[1]
         fracs = []
         for i in range(n_modes):

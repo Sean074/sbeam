@@ -52,20 +52,15 @@ def _apply_grav_to_vector(
     bulk: BulkData,
     f_vec: FloatArray,
     grid_index: dict[int, int],
+    M: SparseMatrix,
     scale: float = 1.0,
-    M: Optional[SparseMatrix] = None,
 ) -> None:
     """Add gravity body-force contribution to f_vec in-place.
 
     f_grav = scale * M_global @ a_field, where a_field has G*[N1,N2,N3] at every
-    translational DOF triplet and zero at rotational DOFs.
-
-    M is the pre-assembled global mass matrix; if None it is assembled here (single-GRAV
-    fast-path, avoids the import in the common case where the caller pre-assembles it).
+    translational DOF triplet and zero at rotational DOFs.  ``M`` is the mass matrix
+    of the subcase's mass case.
     """
-    if M is None:
-        from sbeam.assembly.mass_matrix import assemble_global_mass
-        M = assemble_global_mass(bulk)
 
     a_global = to_global(
         np.array([grav.n1, grav.n2, grav.n3]), grav.cid, bulk.cord2rs
@@ -81,8 +76,12 @@ def _apply_grav_to_vector(
     f_vec += scale * (M @ a_field)
 
 
-def assemble_load_vector(bulk: BulkData, load_sid: int) -> FloatArray:
+def assemble_load_vector(bulk: BulkData, load_sid: int,
+                         massset_sid: Optional[int]) -> FloatArray:
     """Assemble global load vector for the given load SID.
+
+    ``massset_sid`` is the mass case of the subcase (``None``: the base mass): a GRAV
+    load is the weight of that mass (#157).
 
     Handles:
       - Direct FORCE / MOMENT SIDs
@@ -118,7 +117,7 @@ def assemble_load_vector(bulk: BulkData, load_sid: int) -> FloatArray:
     M = None
     if grav_sids_needed:
         from sbeam.assembly.mass_matrix import assemble_global_mass
-        M = assemble_global_mass(bulk)
+        M = assemble_global_mass(bulk, massset_sid)
 
     if load_sid in bulk.loads:
         # LOAD card: f = s * sum(scale_i * load_sid_i)
@@ -131,7 +130,9 @@ def assemble_load_vector(bulk: BulkData, load_sid: int) -> FloatArray:
             if sid_i in bulk.moments:
                 _apply_moments_to_vector(f_vec, bulk.moments[sid_i], grid_index, cord2rs, scale=combined_scale)
             if sid_i in bulk.gravs:
-                _apply_grav_to_vector(bulk.gravs[sid_i], bulk, f_vec, grid_index, scale=combined_scale, M=M)
+                assert M is not None
+                _apply_grav_to_vector(bulk.gravs[sid_i], bulk, f_vec, grid_index, M,
+                                      scale=combined_scale)
     else:
         # Direct FORCE, MOMENT, or GRAV SID
         if load_sid in bulk.forces:
@@ -139,6 +140,7 @@ def assemble_load_vector(bulk: BulkData, load_sid: int) -> FloatArray:
         if load_sid in bulk.moments:
             _apply_moments_to_vector(f_vec, bulk.moments[load_sid], grid_index, cord2rs)
         if load_sid in bulk.gravs:
-            _apply_grav_to_vector(bulk.gravs[load_sid], bulk, f_vec, grid_index, M=M)
+            assert M is not None
+            _apply_grav_to_vector(bulk.gravs[load_sid], bulk, f_vec, grid_index, M)
 
     return f_vec

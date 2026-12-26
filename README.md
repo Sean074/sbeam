@@ -1,6 +1,6 @@
 # sbeam — Simple Beam FEA
 
-A Python finite element analysis tool for beam structures. It reads a documented subset of the NASTRAN BDF input format (MSC NASTRAN and ZAERO card layouts) and refuses the rest; the known differences are listed in [`docs/10_standard/12_deviation_register.md`](docs/10_standard/12_deviation_register.md). Supports static analysis (SOL 101) and normal modes (SOL 103) via Euler-Bernoulli beam theory, plus static aeroelastics (SOL 144): steady vortex-lattice aerodynamics, flexible trim, stability derivatives, divergence, monitor-point section loads, quasi-static gust cases, and DLM-free quasi-steady transient maneuver loads (sbeam's `MANVR` card set). A SOL 103 run can also write a reduced modal model (OP4 and Universal file) for use in other programs.
+A Python finite element analysis tool for beam structures. It reads a documented subset of the NASTRAN BDF input format (MSC NASTRAN and ZAERO card layouts) and refuses the rest; the known differences are listed in [`docs/10_standard/12_deviation_register.md`](docs/10_standard/12_deviation_register.md). Supports static analysis (SOL 101) and normal modes (SOL 103) via Euler-Bernoulli beam theory, plus static aeroelastics (SOL 144): steady vortex-lattice aerodynamics, flexible trim, stability derivatives, divergence, monitor-point section loads, quasi-static gust cases, and DLM-free quasi-steady transient maneuver loads (sbeam's `MANVR` card set). A SOL 103 run can also write a reduced modal model (OP4 and Universal file) for use in other programs, with doublet-lattice generalized aerodynamic forces and a rational-function fit. SOL 146 gives the dynamic response to a gust, and SOL 145 a flutter check by the PK method.
 
 **License:** MIT (see [LICENSE](LICENSE)) — free to use, modify, and redistribute, including commercially.
 
@@ -142,6 +142,9 @@ Full field-by-field definitions, case control keywords and `PARAM` rules: [`docs
 - **SOL 103** — Normal modes: natural frequencies (Hz and rad/s), normalised mode shapes, modal mass fractions; reduced modal model export (`MODEXP`: OP4 and Universal file)
 - **SOL 144** — Static aeroelastic trim (steady VLM): determined and over-determined trim, rigid, elastic-restrained and elastic-unrestrained stability derivatives, hinge-moment derivatives, divergence dynamic pressure (`DIVERG`), balanced maneuver loads with inertia relief, applied structural loads in the trim (thrust, engine torque via `LOAD`), mass cases (`MASSCASE`), FAR/CS 23.341 quasi-static gust cases (`GUSTLF`), monitor-point integrated section loads, trimmed flight-load export
 - **SOL 144 + `MANVR`** — DLM-free quasi-steady transient maneuver loads (Phase G0, Level 1): open-loop commanded control histories integrated by Newmark-β from a trimmed initial condition, with time-history output and critical-sample load export
+- **SOL 145** — Flutter by the PK method: MSC's `FLUTTER` and `FLFACT` cards, doublet-lattice aerodynamics computed at each iterated reduced frequency, MSC's flutter summary in the `.f06`, a table of the flutter and divergence speeds, a CSV of the curves, and V-g and V-f plots in the viewer. It is a check; flutter clearance is solved in [Flaps](https://github.com/Sean074/flaps_env) on the matrices sbeam exports
+- **SOL 146** — Dynamic response to a gust in the frequency domain (doublet lattice): discrete gust by the Fourier method, harmonic gust, continuous turbulence; time histories, RMS and N₀ of monitor-point and section loads
+- **SOL 103 + `MKAERO1`, `RFAFIT`** — Generalized aerodynamic forces Q(k, M) on the exported modes, and a rational-function fit with the state-space matrices for time-domain use
 
 ## Known Limitations
 
@@ -161,10 +164,11 @@ Full field-by-field definitions, case control keywords and `PARAM` rules: [`docs
 - **`PLOAD1` not supported** — distributed beam loads are not implemented. A deck carrying `PLOAD1` (or any other known-but-unsupported NASTRAN card) is refused at parse with a counted list; replace it with equivalent `FORCE`/`MOMENT` cards. Table of refused cards and alternatives: `docs/10_standard/02_card_reference.md`, "Unsupported cards".
 
 ### Solvers
-- **SOL 101, SOL 103, and SOL 144 only** — frequency response (SOL 108 / SOL 111), transient response (SOL 109 / SOL 112), and buckling (SOL 105) are not yet implemented.
+- **SOL 101, 103, 144, 145 and 146 only** — frequency response (SOL 108 / SOL 111), transient response (SOL 109 / SOL 112), and buckling (SOL 105) are not implemented.
+- **Flutter: the PK method only** — no K, KE or sweep methods, no flutter eigenvectors, no control systems; details in [`docs/10_standard/05e_sol145_flutter.md`](docs/10_standard/05e_sol145_flutter.md).
 
 ### Aeroelastics
-- **Steady, subsonic VLM only** — Mach ≥ 1 is rejected; no doublet-lattice (DLM) unsteady aerodynamics or flutter solution yet. Transient maneuver loads are quasi-steady (valid for reduced frequency k ≲ 0.1).
+- **Subsonic lattice methods only** — steady vortex lattice in SOL 144, doublet lattice in SOL 145, 146 and the GAF export; Mach ≥ 1 is rejected. Transient maneuver loads (`MANVR`) are quasi-steady (valid for reduced frequency k ≲ 0.1).
 - **Full-span models only** — `AEROS` SYMXZ/SYMXY half-span symmetry is rejected; mirror the model to full span.
 
 ### General

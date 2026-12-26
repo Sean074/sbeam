@@ -381,7 +381,7 @@ class TestValPylonStrutEngine:
         result = results[subcase_id]
         sc = next(s for s in cc.subcases if s.subcase_id == subcase_id)
         gi = build_grid_index(bulk)
-        f = assemble_load_vector(bulk, sc.load_sid)
+        f = assemble_load_vector(bulk, sc.load_sid, None)
         applied = f[6 * gi[self.ENGINE]: 6 * gi[self.ENGINE] + 3]
         total = applied.copy()
         # A rod in tension pulls its end-B node toward end A: force on node = -N e_x.

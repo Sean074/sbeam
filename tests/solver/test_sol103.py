@@ -108,7 +108,7 @@ class TestCantileverFrequency:
         grid_index = build_grid_index(bulk)
         n_dofs = 6 * len(grid_index)
         K = assemble_global_stiffness(bulk)
-        M = assemble_global_mass(bulk)
+        M = assemble_global_mass(bulk, None)
         spc_dofs = get_spc_dofs(bulk, 10, grid_index)
         K_free, _, free_dofs = apply_spcs(K, np.zeros(n_dofs), spc_dofs)
         M_free = M[free_dofs, :][:, free_dofs]
@@ -321,7 +321,7 @@ class TestSparseEigshPath:
         grid_index = build_grid_index(bulk)
         n_dofs = 6 * len(grid_index)
         K = assemble_global_stiffness(bulk)
-        M = assemble_global_mass(bulk)
+        M = assemble_global_mass(bulk, None)
         spc_dofs = get_spc_dofs(bulk, 10, grid_index)
         K_free, _, free_dofs = apply_spcs(K, np.zeros(n_dofs), spc_dofs)
         M_free = M[free_dofs, :][:, free_dofs]
@@ -365,7 +365,7 @@ class TestSparseEigshPath:
         grid_index = build_grid_index(bulk)
         n_dofs = 6 * len(grid_index)
         K = assemble_global_stiffness(bulk)
-        M = assemble_global_mass(bulk)
+        M = assemble_global_mass(bulk, None)
         spc_dofs = get_spc_dofs(bulk, 10, grid_index)
         K_free, _, free_dofs = apply_spcs(K, np.zeros(n_dofs), spc_dofs)
         M_free = M[free_dofs, :][:, free_dofs]

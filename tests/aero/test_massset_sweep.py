@@ -79,7 +79,7 @@ def test_massset_case_equals_hand_edited_deck(sweep, massset_sid):
     hand = _hand_edited(bulk, massset_sid)
 
     M_case = assemble_global_mass(bulk, massset_sid).toarray()
-    M_hand = assemble_global_mass(hand).toarray()
+    M_hand = assemble_global_mass(hand, None).toarray()
     assert np.array_equal(M_case, M_hand), "M_gg differs from the hand-edited deck"
 
     g_case = compute_gpwg(bulk, massset_sid)
@@ -114,7 +114,7 @@ class TestBaselineUnchanged:
         _cc, bulk = parse_bdf(str(FULLSPAN_BDF))
         assert bulk.masssets == {} and bulk.overlay_conm2_eids == set()
         assert resolve_mass_case(bulk, None).conm2s == bulk.conm2s
-        assert np.array_equal(assemble_global_mass(bulk).toarray(),
+        assert np.array_equal(assemble_global_mass(bulk, None).toarray(),
                               assemble_global_mass(bulk, None).toarray())
 
     def test_empty_case_reproduces_the_unmodified_deck(self, sweep):

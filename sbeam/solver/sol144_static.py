@@ -237,7 +237,7 @@ def run_aeroelastic_static(
     load_sid = subcase.load_sid
 
     # Combine structural load and baseline aero load on the g-set
-    f_struct = assemble_load_vector(bulk, load_sid) if load_sid is not None else np.zeros(n_dofs)
+    f_struct = assemble_load_vector(bulk, load_sid, subcase.massset_sid) if load_sid is not None else np.zeros(n_dofs)
     f_aero_g = q * build_fg(aero, aero.require_g_load())    # (n_g,) from coupling.py
     f_g_full = f_struct + f_aero_g
 

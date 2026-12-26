@@ -575,7 +575,10 @@ a TRIMINEQ forces its bound active, and the result is start-point independent.
 
 ## Running SOL 144 & Output (AE10 + Step 56)
 
-A SOL 144 deck runs end-to-end from the CLI:
+A SOL 144 deck runs end-to-end from the CLI. The `.f06` opens with the bulk data the run
+read and did not use, when there is any: an unselected `TRIM`, `DIVERG`, `MANVR` or mass
+case, or a load set no subcase selects (#153; `02_card_reference.md`, "Cards a run does
+not use").
 
 ```
 sbeam ha144a.bdf

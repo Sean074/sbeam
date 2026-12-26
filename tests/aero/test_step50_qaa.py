@@ -215,7 +215,7 @@ class TestModeAccelerationConvergence:
         grid_index = build_grid_index(bulk)
         n_g = 6 * len(grid_index)
         load_sid = subcase.load_sid
-        f_struct = assemble_load_vector(bulk, load_sid) if load_sid else np.zeros(n_g)
+        f_struct = assemble_load_vector(bulk, load_sid, None) if load_sid else np.zeros(n_g)
         f_aero_g = q * build_fg(aero, aero.g_disp)
         f_g_full = f_struct + f_aero_g
 

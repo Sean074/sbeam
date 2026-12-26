@@ -19,7 +19,6 @@ _GRID = ["GRID, 1, , 0., 0., 0."]
     ("PARAM, G, 0.02", "uniform structural damping"),      # p.884
     ("PARAM, W3, 62.8", "structural damping to viscous"),  # p.956
     ("PARAM, W4, 62.8", "structural damping to viscous"),
-    ("PARAM, LMODES, 20", "number of lowest modes"),       # p.895
 ])
 def test_answer_changing_param_is_refused(param, why):
     """Each was skipped with the unknown-card warning and the run continued."""

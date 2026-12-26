@@ -27,7 +27,7 @@ _CORD = ["CORD2R, 5, 0, 0., 0., 0., 0.3, 0.2, 1.0", "+, 1.0, 0.4, -0.1"]
 def _mass(conm2s):
     bulk = parse_bulk_data(["GRID, 1, , 0., 0., 0."] + _CORD)
     bulk.conm2s = {c.eid: c for c in conm2s}
-    return assemble_global_mass(bulk).toarray()
+    return assemble_global_mass(bulk, None).toarray()
 
 
 def _body():

@@ -290,11 +290,12 @@ CARDS: dict[str, tuple] = {
               ["AERO", "0", "50.", "1.", "1.2", "0", "0", "", ""]],
              ["MKAERO1,.1", "+,.3"], [
         (R, "REFC (the reference length of k; it must equal the AEROS REFC); VELOCITY and "
-            "RHOREF (checked and stored, used by no result: they belong to the flutter "
-            "or response solution, which sbeam does not run)",
+            "RHOREF (the flight speed and density of SOL 146; RHOREF is the reference "
+            "density of SOL 145; stored and used by no result in the GAF export)",
          [e(1, 3, "2.", (0, 3, "2.")), e(1, 2, "60."), e(1, 4, "1.3")]),
-        (X, "ACSID non-zero (the flow is along basic +x); SYMXZ, SYMXY non-zero (full-span "
-            "only); fields 8–9; a second AERO",
+        (X, "ACSID non-zero outside SOL 146 (the flow is along basic +x; in SOL 146 a "
+            "CORD2R whose x axis is basic +x gives the gust direction); SYMXZ, SYMXY "
+            "non-zero (full-span only); fields 8–9; a second AERO",
          [e(1, 1, "7"), e(1, 5, "1"), e(1, 6, "-1"), e(1, 7, "1")]),
     ]),
     "MKAERO1": ("MSC QRG 2024.1 printed p. 2257", [],
@@ -409,6 +410,120 @@ CARDS: dict[str, tuple] = {
             "accepted)",
          [e(0, 2, "LINEAR"), e(0, 3, "LINEAR"), e(1, 5, "")]),
     ]),
+    # --- SOL 146 (#16): printed pages of the MSC Nastran 2024.1 Quick Reference Guide ---
+    "GUST": ("[MSC-QRG-2024-1] p. 1917", [], [["GUST", "133", "61", "1.", "0.", "100."]], [], [
+        (R, "SID, DLOAD, WG, X0, V",
+         [e(0, 1, "134"), e(0, 2, "62"), e(0, 3, "2."), e(0, 4, "1."), e(0, 5, "200.")]),
+        (X, "WG = 0; V not > 0; fields 7–9", [e(0, 3, "0."), e(0, 5, "0."), e(0, 6, "1")]),
+    ]),
+    "TLOAD1": ("[MSC-QRG-2024-1] p. 2942–2944", [], [["TLOAD1", "5", "7", "", "", "13"]], [], [
+        (R, "SID, EXCITEID, TID", [e(0, 1, "6"), e(0, 2, "8"), e(0, 5, "14")]),
+        (X, "DELAY non-zero (the gust delay is GUST X0); TYPE other than an applied load "
+            "(enforced motion); a real F in the TID field (a constant has no Fourier "
+            "transform); US0, VS0 non-zero; field 9; a second TLOAD1 or RLOAD1 of the SID",
+         [e(0, 3, "0.1"), e(0, 3, "3"), e(0, 4, "DISP"), e(0, 5, "2.5"), e(0, 6, "1."),
+          e(0, 7, "1."), e(0, 8, "1")]),
+        (I, "TYPE = 0, L, LO, LOA or LOAD (the default); DELAY, US0, VS0 = 0",
+         [e(0, 4, "LOAD"), e(0, 3, "0.0"), e(0, 6, "0."), e(0, 7, "0.")]),
+    ]),
+    "RLOAD1": ("[MSC-QRG-2024-1] p. 2698–2699", [], [["RLOAD1", "5", "7", "", "", "10", "2.5"]],
+               [], [
+        (R, "SID, EXCITEID, TC or RC, TD or RD (an integer is a TABLED1, a real a constant)",
+         [e(0, 1, "6"), e(0, 2, "8"), e(0, 5, "11"), e(0, 5, "1.5"), e(0, 6, "12"),
+          e(0, 6, "3.5")]),
+        (X, "DELAY, DPHASE non-zero; TYPE other than an applied load; both parts blank or "
+            "zero (a gust of zero amplitude: remark 2); field 9; a second TLOAD1 or RLOAD1 of the SID",
+         [e(0, 3, "0.1"), e(0, 4, "30."), e(0, 7, "DISP"), e(0, 5, "", (0, 6, "")),
+          e(0, 8, "1")]),
+        (I, "TYPE = 0, L, LO, LOA or LOAD (the default)", [e(0, 7, "LOAD")]),
+    ]),
+    "DAREA": ("[MSC-QRG-2024-1] p. 1554", [], [["DAREA", "3", "1", "2", "0.", "2", "1", "0."]],
+              [], [
+        (R, "SID, Pi, Ci (the points are stored and must be grids of the model; they "
+            "carry no load)",
+         [e(0, 1, "4"), e(0, 2, "3"), e(0, 3, "3"), e(0, 5, "4"), e(0, 6, "2")]),
+        (X, "Ai other than 0 (with a gust MSC selects a load \"with zero load\": case "
+            "control DLOAD, remark 3, p. 285; sbeam applies no dynamic load but the gust); "
+            "Ci outside 1–6 (no scalar or extra points); field 9",
+         [e(0, 4, "8.2"), e(0, 7, "1."), e(0, 3, "0"), e(0, 8, "1")]),
+    ]),
+    "FREQ1": ("[MSC-QRG-2024-1] p. 1843", [], [["FREQ1", "6", "2.9", "0.5", "13"]], [], [
+        (R, "SID, F1, DF, NDF",
+         [e(0, 1, "7"), e(0, 2, "3.0"), e(0, 3, "0.4"), e(0, 4, "12")]),
+        (X, "F1 < 0; DF not > 0; NDF < 1; fields 6–9; a second FREQ1 of the SID (MSC merges "
+            "them, remark 4)",
+         [e(0, 2, "-1."), e(0, 3, "0."), e(0, 4, "0"), e(0, 5, "1")]),
+    ]),
+    "TSTEP": ("[MSC-QRG-2024-1] p. 2965", [],
+              [["TSTEP", "2", "10", ".001", "5"], ["+", "", "9", "0.01", "1"]], [], [
+        (R, "SID, Ni, DTi, NOi (on every line)",
+         [e(0, 1, "3"), e(0, 2, "15"), e(0, 3, ".002"), e(0, 4, "2"), e(1, 2, "8"),
+          e(1, 3, "0.02"), e(1, 4, "3")]),
+        (X, "Ni < 1; DTi not > 0; fields 6–9 of a line", [e(0, 2, "0"), e(1, 3, "0."),
+                                                         e(0, 5, "1"), e(1, 5, "1")]),
+    ]),
+    "TABDMP1": ("[MSC-QRG-2024-1] p. 2855–2857", [],
+                [["TABDMP1", "2", "G"], ["+", "2.5", ".01057", "2.6", ".01362", "ENDT"]], [], [
+        (R, "TID, TYPE (`G`, `CRIT` or `Q`), fi, gi up to ENDT; a pair with `SKIP` is "
+            "dropped (remark 5)",
+         [e(0, 1, "3"), e(0, 2, "CRIT"), e(1, 1, "2.4"), e(1, 2, ".02")]),
+        (X, "TYPE of another name; fields 4–9 of the first line; a table with no ENDT; a "
+            "repeated frequency (the discontinuity of remark 3); a second TABDMP1 of the "
+            "TID",
+         [e(0, 2, "X"), e(0, 3, "1"), e(1, 5, ""), e(1, 3, "2.5")]),
+    ]),
+    "TABRND1": ("[MSC-QRG-2024-1] p. 2891–2893", [],
+                [["TABRND1", "3", "", ""], ["+", "2.5", ".01057", "2.6", ".01362", "ENDT"]], [], [
+        (R, "TID, XAXIS, YAXIS (`LINEAR` or `LOG`), fi, gi up to ENDT; a pair with `SKIP` "
+            "is dropped (remark 4)",
+         [e(0, 1, "4"), e(0, 2, "LOG"), e(0, 3, "LOG"), e(1, 1, "2.4"), e(1, 2, ".02")]),
+        (X, "An axis of another name; fields 5–9 of the first line; a table with no ENDT; "
+            "fewer than two entries; a repeated frequency (the discontinuity of remark 2); "
+            "a value not > 0 on a LOG axis; a TID a TABRNDG already has",
+         [e(0, 2, "CUBIC"), e(0, 4, "1"), e(1, 5, ""), e(1, 3, "ENDT"), e(1, 3, "2.5"),
+          e(0, 3, "LOG", (1, 2, "0."))]),
+    ]),
+    "TABRNDG": ("[MSC-QRG-2024-1] p. 2894", [], [["TABRNDG", "1020", "1", "1.3", ".1"]], [], [
+        (R, "TID, TYPE (1 von Kármán, 2 Dryden), L/U, WG",
+         [e(0, 1, "1021"), e(0, 2, "2"), e(0, 3, "1.4"), e(0, 4, ".2")]),
+        (X, "TYPE other than 1 or 2; L/U or WG not > 0; fields 6–9",
+         [e(0, 2, "3"), e(0, 3, "0."), e(0, 4, "0."), e(0, 5, "1")]),
+    ]),
+    "RANDPS": ("[MSC-QRG-2024-1] p. 2655–2656", [],
+               [["RANDPS", "5", "1", "1", "2.0", "0.0", "4"]], [], [
+        (R, "SID, J = K (the subcase), X, TID (a TABRNDG or TABRND1; blank is G(F) = 1)",
+         [e(0, 1, "6"), e(0, 2, "2", (0, 3, "2")), e(0, 4, "3."), e(0, 6, "7"), e(0, 6, "")]),
+        (X, "K other than J (a cross spectrum between two subcases); X not > 0 or Y "
+            "non-zero (remark 2); fields 8–9; a second entry for the subcase (remark 8)",
+         [e(0, 3, "2"), e(0, 4, "0."), e(0, 5, "0.5"), e(0, 7, "1")]),
+    ]),
+    # --- SOL 145 (#149) ---
+    "FLUTTER": ("[MSC-QRG-2024-1] p. 1832–1833", [],
+                [["FLUTTER", "19", "PK", "119", "219", "319", "L", "5", "1.-4"]], [], [
+        (R, "SID, METHOD (`PK`), DENS, MACH, RFREQ/VEL (velocities), IMETH (blank or `L`), "
+            "NVALUE, EPS",
+         [e(0, 1, "20"), e(0, 3, "120"), e(0, 4, "220"), e(0, 5, "320"), e(0, 7, "6"),
+          e(0, 8, "1.-5")]),
+        (X, "METHOD `K`, `KE`, `PKNL`, `PKS`, `PKNLS` or any other name; IMETH `S` or "
+            "`TCUB`; OMAX (a real number in field 8: it belongs to the sweep methods); "
+            "NVALUE < 1; EPS not > 0; a blank DENS, MACH or VEL; a second FLUTTER of the "
+            "SID",
+         [e(0, 2, "K"), e(0, 2, "PKNL"), e(0, 2, "XX"), e(0, 6, "S"), e(0, 6, "TCUB"),
+          e(0, 7, "25."), e(0, 7, "0"), e(0, 8, "0."), e(0, 3, ""), e(0, 4, ""),
+          e(0, 5, "")]),
+    ]),
+    "FLFACT": ("[MSC-QRG-2024-1] p. 1817–1818", [],
+               [["FLFACT", "97", ".3", ".7", "3.5"]], [], [
+        (R, "SID, Fi; in the alternate format F1, THRU, FNF, NF, FMID",
+         [e(0, 1, "98"), e(0, 2, ".4"), e(0, 4, "3.6"), e(0, 3, "THRU", (0, 5, "4")),
+          e(0, 3, "THRU", (0, 5, "4"), (0, 6, "1."))]),
+        (X, "A blank field inside the list; `THRU` anywhere but the third field; a "
+            "continuation of the `THRU` form; NF < 1; FMID outside F1 to FNF (MSC replaces "
+            "it by the mean, remark 4) or equal to one of them; a second FLFACT of the SID",
+         [e(0, 3, ""), e(0, 4, "THRU"), e(0, 3, "THRU", (0, 5, "0")),
+          e(0, 3, "THRU", (0, 5, "4"), (0, 6, "9.")),
+          e(0, 3, "THRU", (0, 5, "4"), (0, 6, ".3"))]),
+    ]),
 }
 
 #: Vendor-named cards whose section already carries a per-field table of its own.
@@ -417,7 +532,7 @@ OWN_TABLE = {"DMIJ", "DMIK", "TRIMVAR"}
 REFUSED_WHOLE = {"SPLINE1", "MONPNT3"}
 #: sbeam-only cards and case-control words in the "at a glance" list: no vendor layout.
 SBEAM_ONLY = {"MASSCASE", "W2GJ", "WKK", "AECORR", "CPINJ", "PSTRIP", "STRIPK", "LOADINJ",
-              "BODYATT", "TRIMINEQ", "TRIMWGT", "MONSECT", "GUSTLF", "MANVR", "MANTRIM",
+              "BODYATT", "TRIMINEQ", "TRIMWGT", "MONSECT", "GUSTLF", "RFAFIT", "MANVR", "MANTRIM",
               "MANCMD", "MANTIME", "MANPRNT"}
 
 
@@ -425,7 +540,14 @@ _SOL_101 = ["SOL 101", "SUBCASE 1", "SPC = 1"]
 #: Cards that are read only under their own case control: MKAERO1 and AERO are acted on
 #: by a SOL 103 subcase with MODEXP (#12), and refused anywhere else.
 _GAF_CASE = ["SOL 103", "SUBCASE 1", "SPC = 1", "SET 1 = 1 THRU 5", "MODEXP(OP4) = 1"]
-CASE_CONTROL = {"AERO": _GAF_CASE, "MKAERO1": _GAF_CASE}
+#: The SOL 146 cards are refused in any other solution (bdf_reader._check_sol146_only).
+_GUST_CASE = ["SOL 146", "SUBCASE 1", "SPC = 1"]
+CASE_CONTROL = {"AERO": _GAF_CASE, "MKAERO1": _GAF_CASE,
+                **{card: _GUST_CASE for card in (
+                    "GUST", "TLOAD1", "RLOAD1", "DAREA", "FREQ1", "TSTEP", "TABDMP1",
+                    "TABRND1", "TABRNDG", "RANDPS")},
+                # and the SOL 145 cards in any other (bdf_reader._check_sol145_only)
+                **{card: ["SOL 145", "SUBCASE 1", "SPC = 1"] for card in ("FLUTTER", "FLFACT")}}
 
 
 # ---------------------------------------------------------------------------

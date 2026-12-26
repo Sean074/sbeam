@@ -89,7 +89,11 @@ class TestSetHygiene:
     def test_supported_cards_list_is_not_refused(self):
         text = (REPO / "docs/10_standard/02_card_reference.md").read_text()
         block = text[text.index("## Supported cards at a glance"):text.index("## File Structure")]
+        # The case control line is left out: the DLOAD command is read (it selects a
+        # TLOAD1 or RLOAD1 in SOL 146, #16) while the DLOAD bulk card is refused.
+        block = block[:block.index("- **Case control:**")]
         supported = set(re.findall(r"\b[A-Z][A-Z0-9]{2,}\b", block))
+        assert supported, "no card names found: the gate would pass vacuously"
         assert not supported & set(_UNSUPPORTED_CARDS)
 
     def test_every_refused_card_is_documented(self):

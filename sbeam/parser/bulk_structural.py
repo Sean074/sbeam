@@ -786,6 +786,39 @@ def _handle_eigrl(fields: list[str], bulk: BulkData) -> None:
 
 
 def _handle_param(fields: list[str], bulk: BulkData) -> None:
+    name = fields[1].strip().upper() if len(fields) > 1 else ""
+    if name in ("Q", "MACH"):
+        # the flight condition of SOL 146 ([MSC-AAUG-2021-3] Eq. 2-183 p. 82; #16)
+        value = to_float_or_none(fields[2]) if len(fields) > 2 else None
+        attr = "param_q" if name == "Q" else "param_mach"
+        if value is None or (name == "Q" and not value > 0.0) or not 0.0 <= value:
+            raise ValueError(f"PARAM,{name}: a value {'> 0' if name == 'Q' else '>= 0'} "
+                             "is needed")
+        if getattr(bulk, attr) is not None and getattr(bulk, attr) != value:
+            raise ValueError(f"PARAM,{name} is given twice with different values")
+        setattr(bulk, attr, value)
+        return
+    if name in ("LMODES", "VREF"):
+        # SOL 145 (#149): LMODES is the number of lowest modes kept ([MSC-QRG-2024-1]
+        # Parameters, LMODES); VREF divides the printed velocity (Parameters, VREF)
+        value_s = fields[2].strip() if len(fields) > 2 else ""
+        if name == "LMODES":
+            lmodes = to_int(value_s) if value_s else 0
+            if lmodes < 0:
+                raise ValueError(f"PARAM,LMODES,{value_s}: the value must be >= 0")
+            if bulk.param_lmodes_given and (bulk.param_lmodes or 0) != lmodes:
+                raise ValueError("PARAM,LMODES is given twice with different values")
+            # 0 is MSC's default (every computed mode): it asks for nothing
+            bulk.param_lmodes_given = True
+            bulk.param_lmodes = lmodes or None
+        else:
+            vref = to_float_or_none(value_s)
+            if vref is None or not vref > 0.0:
+                raise ValueError("PARAM,VREF: a value > 0 is needed")
+            if bulk.param_vref not in (None, vref):
+                raise ValueError("PARAM,VREF is given twice with different values")
+            bulk.param_vref = vref
+        return
     grdpnt = check_param(fields)
     if grdpnt is not None:
         bulk.grdpnt = grdpnt
@@ -832,6 +865,22 @@ def check_param(fields: list[str]) -> Optional[int]:
             )
         return
     value_s = fields[2].strip() if len(fields) > 2 else ""
+    if name in ("Q", "MACH", "VREF"):
+        raise ValueError(f"PARAM,{name} in case control is not read; give it in the bulk "
+                         "data")
+    if name == "GUSTAERO":
+        # -1 asks MSC to form the gust aerodynamics (QRG, Parameters, GUSTAERO); sbeam
+        # forms them whenever a subcase selects a GUST, so either value changes nothing
+        if value_s and value_s not in ("1", "-1"):
+            raise ValueError(f"PARAM,GUSTAERO,{value_s}: the value must be 1 or -1")
+        return
+    if name == "KDAMP":
+        # 1 (default): modal damping as a viscous B matrix; -1: as (1 + ig)K
+        # (QRG p. 2856, TABDMP1 remark 9).  sbeam has the default only
+        if value_s and value_s != "1":
+            raise ValueError(f"PARAM,KDAMP,{value_s} is not supported: sbeam applies "
+                             "modal damping as viscous damping (KDAMP = 1) only")
+        return
     if name in _REFUSED_PARAMS:
         default, what = _REFUSED_PARAMS[name]
         try:
@@ -866,7 +915,8 @@ _REFUSED_PARAMS: dict[str, tuple[float, str]] = {
     "W4": (0.0, "W4 converts element structural damping to viscous damping in transient "
                 "analysis (QRG p.956), and sbeam has no structural damping"),
     "LMODES": (0.0, "LMODES is the number of lowest modes kept in a modal formulation "
-                    "(QRG p.895); sbeam takes the mode count from EIGRL ND"),
+                    "([MSC-QRG-2024-1] p. 861); sbeam reads it in the bulk data of a SOL 145 deck "
+                    "only, and otherwise takes the mode count from EIGRL ND"),
 }
 
 # PARAMs that change no result sbeam computes: accepted with a warning that names why.

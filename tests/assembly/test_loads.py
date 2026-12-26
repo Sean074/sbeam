@@ -65,7 +65,7 @@ class TestAssembleLoadVector:
         bulk.grids[2] = Grid(gid=2, x=1.0, y=0.0, z=0.0)
         bulk.forces[10] = [Force(sid=10, gid=2, cid=0, f=1000.0, n1=0.0, n2=1.0, n3=0.0)]
 
-        f_vec = assemble_load_vector(bulk, load_sid=10)
+        f_vec = assemble_load_vector(bulk, load_sid=10, massset_sid=None)
         assert f_vec.shape == (12,)
         # grid_index: 1->0, 2->1; Ty of grid 2 is dof 6*1+1 = 7
         assert f_vec[7] == pytest.approx(1000.0)
@@ -82,7 +82,7 @@ class TestAssembleLoadVector:
         bulk.forces[10] = [Force(sid=10, gid=2, cid=0, f=500.0, n1=1.0, n2=0.0, n3=0.0)]
         bulk.loads[20] = Load(sid=20, s=1.0, components=[(2.0, 10)])
 
-        f_vec = assemble_load_vector(bulk, load_sid=20)
+        f_vec = assemble_load_vector(bulk, load_sid=20, massset_sid=None)
         # Tx at grid 2 (dof index 6): 1*2*500*1 = 1000
         assert f_vec[6] == pytest.approx(1000.0)
 
@@ -93,7 +93,7 @@ class TestAssembleLoadVector:
         bulk.grids[2] = Grid(gid=2, x=1.0, y=0.0, z=0.0)
         bulk.moments[5] = [Moment(sid=5, gid=2, cid=0, m=200.0, n1=0.0, n2=0.0, n3=1.0)]
 
-        f_vec = assemble_load_vector(bulk, load_sid=5)
+        f_vec = assemble_load_vector(bulk, load_sid=5, massset_sid=None)
         # Rz at grid 2: dof 6*1+5 = 11
         assert f_vec[11] == pytest.approx(200.0)
 
@@ -104,7 +104,7 @@ class TestAssembleLoadVector:
         bulk.forces[10] = [Force(sid=10, gid=1, cid=0, f=1000.0, n1=1.0, n2=0.0, n3=0.0)]
 
         with pytest.raises(ValueError, match="Load SID 99 not found"):
-            assemble_load_vector(bulk, load_sid=99)
+            assemble_load_vector(bulk, load_sid=99, massset_sid=None)
 
 
 # ---------------------------------------------------------------------------

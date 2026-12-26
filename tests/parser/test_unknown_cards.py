@@ -5,7 +5,7 @@ with a ``UserWarning``. ``DMI,W2GJ`` therefore dropped HA144A's 0.1° wing incid
 typo such as ``FROCE`` dropped a load, and ``PARAM,AUNITS`` (URDD* in g) left a 1 g trim
 at 1 model-unit/s². Now:
 
-- the DMI family and TABDMP1 are listed as unsupported;
+- the DMI family is listed as unsupported (TABDMP1 was too, until SOL 146 read it, #16);
 - every other unknown keyword is refused, with the nearest supported keyword suggested;
 - only ``_HARMLESS_CARDS`` (listing control) are ignored with a warning;
 - PARAM stays warn-by-default, but AUNITS ≠ 1 and COUPMASS ≤ 0 (lumped mass; sbeam is
@@ -33,8 +33,7 @@ _HA144A_DMI = ["DMI, W2GJ, 0, 2, 1, , 40, 1", "DMI, W2GJ, 1, 9, .0017453, THRU, 
                   r"DMIJ W2GJ / DMIK WKK"),
     (["DMIG, K2GG, 0, 6, 1, 0"], r"DMIG x1"),
     (["DMIJI, W2GJ, 0, 2, 1"], r"DMIJI x1 \(aero direct matrix input on interference"),
-    (["TABDMP1, 1, CRIT", "+, 0.0, 0.02, 100.0, 0.02, ENDT"], r"TABDMP1 x1 \(modal damping"),
-], ids=["DMI-W2GJ", "DMIG", "DMIJI", "TABDMP1"])
+], ids=["DMI-W2GJ", "DMIG", "DMIJI"])
 def test_matrix_and_damping_cards_are_refused(cards, match):
     with pytest.raises(ValueError, match=r"Unsupported bulk data card\(s\): .*" + match):
         parse_bulk_data(_GRIDS + cards)

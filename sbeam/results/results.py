@@ -287,6 +287,62 @@ class GafSet:
 
 
 @dataclass
+class RfaTerm:
+    """Roger coefficients of one matrix: Q(p) = A0 + A1·p + A2·p² + Σ En·p/(p + βn)."""
+    a0: FloatArray
+    a1: FloatArray
+    a2: FloatArray                 # zero for a gust column
+    e: FloatArray                  # (n_lag, rows, columns)
+    fit_error: float               # largest |fit − table| over the largest |table|
+    slope_error: float = 0.0       # |A1 + ΣEn/βn − Im Q(k1)/k1| over its largest; modes only
+    worst_element: tuple[int, ...] = ()   # (row, column) from 1 where fit_error is
+    #: a load matrix only: per row (one monitor load), the largest |fit − table| over
+    #: the largest |table| of that row; 0 for a row the air does not load
+    row_error: Optional[FloatArray] = None
+
+
+@dataclass
+class RfaFit:
+    """The fit at one Mach (``solver/rfa.py``, #147)."""
+    mach: float
+    ks: list[float]                # the table, k = 0 first
+    roots: FloatArray              # βn > 0, in units of k: the lag roots of the modes
+    gust_roots: FloatArray         # the lag roots of the gust columns
+    hh: RfaTerm                    # (n_h, n_h)
+    hg: RfaTerm                    # (n_h, n_zone): one gust column per CAERO1, on gust_roots
+    lh: Optional[RfaTerm]          # (n_channel, n_h): monitor loads, aerodynamic part
+    lg: Optional[RfaTerm]          # (n_channel, n_zone), on gust_roots
+    zone_ids: list[int]            # CAERO1 ID of each gust column
+    zone_x_ref: list[float]        # basic x its column is fitted about
+
+
+@dataclass
+class RfaSet:
+    """Every Mach of the MKAERO1 table fitted on one mode set, in ``QHHL`` Mach order."""
+    refc: float
+    slope: bool                    # the damping-slope constraint was applied
+    direction: FloatArray          # gust direction, unit, basic (AERO ACSID)
+    fits: list[RfaFit]
+    channels: list[Any]            # the monitor-load rows (``sol146.LoadChannel``)
+    a_mass: Optional[FloatArray]   # (n_channel, n_h): inertia operator of those rows
+
+    @property
+    def b(self) -> float:
+        return 0.5 * self.refc
+
+    def stacked(self, name: str) -> Optional[FloatArray]:
+        """One OP4 matrix: ``AHH0`` … ``ELG``, the Machs side by side; for an E matrix
+        the lag blocks of a Mach side by side, root order."""
+        attr = {"HH": "hh", "HG": "hg", "LH": "lh", "LG": "lg"}[name[1:3]]
+        terms = [getattr(f, attr) for f in self.fits]
+        if terms[0] is None:
+            return None
+        if name[0] == "E":
+            return np.hstack([np.hstack(list(t.e)) for t in terms])
+        return np.hstack([getattr(t, "a" + name[3]) for t in terms])
+
+
+@dataclass
 class Sol103Result:
     frequencies_hz: FloatArray      # shape (n_modes,) — natural frequencies in Hz
     mode_shapes: FloatArray         # shape (n_dofs, n_modes) — full global DOF mode shapes
@@ -300,6 +356,8 @@ class Sol103Result:
     K_free: Optional[Union[FloatArray, SparseMatrix]] = None   # (n_a, n_a) a-set stiffness
     M_free: Optional[Union[FloatArray, SparseMatrix]] = None   # (n_a, n_a) a-set mass
     gaf: Optional[GafSet] = None    # Q_hh(M, k) written with this subcase's MODEXP (#12)
+    rfa: Optional[RfaSet] = None    # its Roger fit, when the deck has RFAFIT (#147)
+    massset_sid: Optional[int] = None   # the mass case the modes are of (None: base mass)
 
 
 @dataclass

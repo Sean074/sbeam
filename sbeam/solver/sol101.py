@@ -301,7 +301,7 @@ def run_sol101(bulk: BulkData, subcase: SubcaseControl) -> Sol101Result:
     if load_sid is None:
         f = np.zeros(n_dofs)
     else:
-        f = assemble_load_vector(bulk, load_sid)
+        f = assemble_load_vector(bulk, load_sid, subcase.massset_sid)
     f_full = f.copy()
 
     # RBE3/RBAR reduction + SPC partitioning, through the Step-59 shared

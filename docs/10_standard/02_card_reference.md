@@ -11,11 +11,15 @@ Every card and case-control keyword sbeam reads; the sections below give each ca
 - **Mass:** CONM2, MASSCASE, MASSSET (MSC)
 - **Constraints/loads:** SPC, SPC1, FORCE, MOMENT, LOAD, GRAV
 - **Eigenvalue:** EIGRL
-- **Aero (Phase A/C):** AEROS, AERO, MKAERO1, CAERO1, PAERO1, AEFACT, W2GJ, WKK, DMIJ (W2GJ), DMIK (WKK), AECORR, CPINJ,
+- **Aero (Phase A/C):** AEROS, AERO, MKAERO1, RFAFIT, CAERO1, PAERO1, AEFACT, W2GJ, WKK, DMIJ (W2GJ), DMIK (WKK), AECORR, CPINJ,
   PSTRIP, STRIPK, SPLINE2, LOADINJ, BODYATT, SET1, AELIST, AESTAT, AESURF, TRIM, TRIMVAR,
   TRIMINEQ, TRIMWGT, SUPORT, DIVERG, MONPNT1, MONSECT, AECOMP, GUSTLF
 - **Transient maneuver (G0):** MANVR, MANTRIM, MANCMD, MANTIME, MANPRNT, TABLED1
+- **Dynamic gust response (SOL 146):** GUST, TLOAD1, RLOAD1, DAREA, FREQ1, TSTEP, TABDMP1,
+  RANDPS, TABRNDG, TABRND1
+- **Flutter (SOL 145):** FLUTTER, FLFACT (and TABDMP1)
 - **Case control:** SOL, SUBCASE, LOAD, SPC, METHOD, TRIM, MANVR, MASSCASE, GUSTLF,
+  GUST, DLOAD, FREQUENCY, TSTEP, SDAMPING, RANDOM, FMETHOD,
   DISPLACEMENT, SPCFORCE, OLOAD, FORCE, STRESS, BEGIN BULK, ENDDATA
 
 ---
@@ -198,6 +202,7 @@ cards (parked: `docs/30_future/02_parked.md`).
 | `MONSECT` | Section-cut running loads | MSC `MONPNT1` gives one point, not a cut | — |
 | `PSTRIP`, `STRIPK` | Decoupled strip body panels and their slopes | MSC `PAERO2` slender bodies | — |
 | `AECORR` | Force/pressure AIC correction to a target | MSC `WKK`/`FA2J` matrices via DMI | — |
+| `RFAFIT` | Roger rational-function fit of the `MKAERO1` table, written with the modal model | MSC has no fit. ZAERO's ASE module fits and builds the state space itself ([ZAERO-TM-9-2] §8); its input cards were not read for this card | — |
 | `MODEXP` (case control) | Reduced modal model export (OP4 + Universal file) for sgear and Flaps | MSC writes such matrices by DMAP `OUTPUT4` / `PARAM,EXTOUT`, not by one command | — |
 | `W2GJ`, `WKK` | Baseline downwash and diagonal AIC weights as cards | MSC enters the same data as matrices named W2GJ and WKK: `DMIJ`/`DMIK` (read, #104 — [DMIJ / DMIK](#dmij--dmik--msc-aero-correction-matrices-w2gj-wkk)) or `DMI` (refused) | — |
 
@@ -225,7 +230,7 @@ Every line above `BEGIN BULK` must be a command in the tables below; any other l
 
 | Keyword | Type | Description |
 |---------|------|-------------|
-| `SOL` | int or name | Solution type. `101` = static, `103` = normal modes, `144` = static aeroelastic trim. MSC's names `SESTATIC`, `SEMODES` and `AESTAT` are read as 101, 103 and 144 (QRG p.186–187); any other solution is refused |
+| `SOL` | int or name | Solution type. `101` = static, `103` = normal modes, `144` = static aeroelastic trim, `145` = flutter by the PK method, `146` = dynamic aeroelastic response to a gust. MSC's names `SESTATIC`, `SEMODES`, `AESTAT`, `SEFLUTTR` and `SEAERO` are read as 101, 103, 144, 145 and 146 (QRG p.186–187); any other solution is refused |
 | `TITLE` | str | First page-heading line of the `.f06` (QRG p.679) |
 | `SUBTITLE` | str | Second heading line (QRG p.658) |
 | `LABEL` | str | Third heading line (QRG p.471) |
@@ -238,10 +243,17 @@ Every line above `BEGIN BULK` must be a command in the tables below; any other l
 | `DIVERG` | int | Divergence condition SID (references `DIVERG` bulk card; SOL 144 only) |
 | `MANVR` | int | Transient maneuver-loads SID (references `MANVR` bulk card; runs the Step 63 free-flight modal solver `solver/maneuver_modal.py` when the card's NMODES/METHOD/ZETA select it, else the prescribed-rigid direct solver `solver/maneuver_qs.py`; SOL 144, Phase G0) |
 | `GUSTLF` | int | Gust load-factor case SID (references `GUSTLF` bulk card; FAR/CS 23.341 gust case run as a SOL 144 trim; sbeam extension) |
+| `GUST` | int | SOL 146: the `GUST` bulk card of the subcase ([MSC-QRG-2024-1] p. 420). Not an abbreviation of `GUSTLF` |
+| `DLOAD` | int | SOL 146: the `TLOAD1` or `RLOAD1` that gives the gust its time or frequency function (p. 285). It must be the one the `GUST` card names. A `TLOAD1` gives a time history by the Fourier method, an `RLOAD1` a frequency response (remark 3) |
+| `FREQUENCY` | int | SOL 146: the `FREQ1` list of analysis frequencies (p. 384); `FREQ` is the usual abbreviation |
+| `TSTEP` | int | SOL 146: the `TSTEP` card of output times; needed with a `TLOAD1` and refused with an `RLOAD1` (p. 655, remark 3) |
+| `SDAMPING` | int | SOL 145 and 146: the `TABDMP1` table of modal damping (p. 576). Without it the structure has no damping of its own. The describers `STRUCTURE`, `FLUID`, `COUPLED` are refused, as all describers are |
+| `RANDOM` | int | SOL 146: the `RANDPS` set of a random response (p. 558); the form `RANDOM = n` naming a `SET` of several is not read |
+| `FMETHOD` | int | SOL 145: the `FLUTTER` bulk card of the subcase ([MSC-QRG-2024-1] p. 380). Required in SOL 145; refused in any other solution |
 | `SET` | list | `SET n = i1, i2, i3 THRU i4 EXCEPT i5 …` or `SET n = ALL` (QRG p.625; #100). Integer lists only, used by `MODEXP`; a SET under a `SUBCASE` is that subcase's. EXCEPT drops numbers inside the preceding THRU range; numbers outside it are members (remark 3). Real, `101/T1` and literal forms are refused. A SET may be redefined |
 | `MODEXP` | int | **sbeam-only command** (#100): `MODEXP(OP4,UF) = n` writes the reduced modal model of a SOL 103 subcase at the grids of SET n — `<deck>.op4` (MHH, KHH, PHIA, PHIX), `<deck>_dofmap.csv`, `<deck>.uf`; schema in `10_export_schemas.md` §7. Describers `OP4`, `UF` choose the files (both when none). Refused outside SOL 103, with EIGRL NORM = MAX, or naming no SET. In a deck with `MKAERO1` the OP4 also holds `QHHL` and `<deck>_qhh.csv` is written (#12; the `OP4` describer is then required) |
-| `MASSCASE` | int | Payload / mass case SID (references `MASSCASE` bulk card, Step 60); the subcase runs at the resolved mass configuration — baseline when absent |
-| `MASSSET` | int | MSC mass combination ID (references an MSC `MASSSET` bulk entry; QRG p.482; #102). One of `MASSCASE`/`MASSSET` per subcase; each must select its own kind of card. `MASS` is not a usable abbreviation |
+| `MASSCASE` | int | Payload / mass case SID (references `MASSCASE` bulk card, Step 60); the subcase runs at the resolved mass configuration — baseline when absent. Acted on in every solution (#157): the modes and the exported modal model of SOL 103, a `GRAV` load of SOL 101 and 144, the trim, flutter and gust response. The f06 block of the subcase names the case, its mass and C.G. |
+| `MASSSET` | int | MSC mass combination ID (references an MSC `MASSSET` bulk entry; QRG p.482; #102). Acted on in every solution, as MSC states ("SOLs 101, 103, 107-112, 144-146, 200 and 400", same page). One of `MASSCASE`/`MASSSET` per subcase; each must select its own kind of card. `MASS` is not a usable abbreviation |
 | `DISPLACEMENT` | — | Accepted; displacements are **always printed** whatever its value (`= NONE` included). sbeam reads the request but no output depends on it (#91) |
 | `SPCFORCES` | — | Accepted; SPC reactions are **always printed** (#91). MSC's full name, QRG p.634; `SPCFORCE` and `SPCF` are abbreviations |
 | `OLOAD` | — | Request applied load echo output (SOL 101; printed only when requested; `= NONE` cancels) |
@@ -250,7 +262,7 @@ Every line above `BEGIN BULK` must be a command in the tables below; any other l
 | `AEROF` | — | Request per-box aerodynamic force output (SOL 144; printed only when requested; emits the AERODYNAMIC BOX PRESSURES AND FORCES block) |
 | `APRESSURE` | — | Request per-box aerodynamic pressure (ΔCp) output (SOL 144; same output block as `AEROF`). Usually written `APRES` (QRG p.263) |
 | `INCLUDE` | str | Inserts a file where it stands (see File Structure). Above `BEGIN BULK` it may bring in case control; a bulk data file is INCLUDEd below `BEGIN BULK` (#81) |
-| `PARAM` | — | `PARAM,name,value` (QRG p.570). Follows the bulk `PARAM` rules: the same refusals (`WTMASS`, `AUNITS`, `COUPMASS`, `INREL`, `G`, `W3`, `W4`, `LMODES`) and the same warnings for a PARAM sbeam does not read |
+| `PARAM` | — | `PARAM,name,value` (QRG p.570). Follows the bulk `PARAM` rules: the same refusals (`WTMASS`, `AUNITS`, `COUPMASS`, `INREL`, `G`, `W3`, `W4`, `LMODES`, `KDAMP`) and the same warnings for a PARAM sbeam does not read. `PARAM,Q`, `PARAM,MACH` and `PARAM,VREF` are read in the bulk data only and refused here |
 
 **Accepted and ignored** (no message; none changes a result):
 
@@ -272,7 +284,6 @@ Every line above `BEGIN BULK` must be a command in the tables below; any other l
 | `SUBCOM`, `SYMCOM`, `SYM`, `REPCASE` | Subcase delimiters other than `SUBCASE` (QRG p.210). Dropped, their lines would land in the previous `SUBCASE` |
 | `SUBSEQ`, `SYMSEQ` | Subcase combination coefficients (QRG p.654, p.667) |
 | `COMPILE`, `ALTER`, `MALTER`, `ENDALTER` | DMAP |
-| `GUST` | MSC's SOL 146 gust selector (QRG p.452); refused so that it is not read as an abbreviation of sbeam's `GUSTLF` |
 | `MLOADS`, `TRIMOBJ` | sbeam's selectors until v0.4.1, renamed with their cards to `MANVR` and `TRIMWGT` (#87); the message names the new command |
 
 Any other command, including every MSC command not listed here (`MPC`, `STRAIN`, …), is refused as unknown.
@@ -1268,8 +1279,11 @@ compat job sets) and the case-control `MASSSET`; it stores the bulk `MASSSET` un
 ### MASSCASE — Payload / Mass Case (sbeam extension; Step 60)
 
 Defines a named mass configuration built from the baseline model mass. Selected per
-subcase with the case-control request `MASSCASE = sid` (SOL 144 static trim, balanced
-maneuvers, and the Phase G0 transient maneuver solver).
+subcase with the case-control request `MASSCASE = sid`, in every solution (#157): the
+modes, the exported modal model, its aerodynamics and fit (SOL 103); a `GRAV` load
+(SOL 101, 144); static trim, balanced and transient maneuvers (SOL 144); flutter (SOL 145);
+gust response and its inertia loads (SOL 146). One deck with a subcase for each mass case
+gives the modal model of each. A subcase's f06 block names its case, mass and C.G.
 
 > **Named `MASSSET` until #78.** MSC has a `MASSSET` bulk entry of its own, the Mass
 > Combination Definition `MASSSET ID S0 S1 ID1 S2 ID2 …` (QRG 2024.1 PDF p.2018), selected
@@ -1742,9 +1756,11 @@ AEROS, 0, 0, 2.0, 10.0, 20.0, 0, 0
 
 ### AERO — Reference Data of Unsteady Aerodynamics
 
-MSC's `AERO` ([MSC-QRG-2024-1] p. 1118). sbeam reads it for one value: `REFC`, the
-reference length of the reduced frequency k = ω·REFC/(2V) of the generalized aerodynamic
-forces that an `MKAERO1` table asks for (#12; design note `25_notes/matrix_gaf_export.md`).
+MSC's `AERO` ([MSC-QRG-2024-1] p. 1118). `REFC` is the reference length of the reduced
+frequency k = ω·REFC/(2V), for the generalized aerodynamic forces that an `MKAERO1` table
+asks for (#12; design note `25_notes/matrix_gaf_export.md`), for the gust response of
+SOL 146 (#16), which also reads `VELOCITY`, `RHOREF` and `ACSID`, and for the flutter
+solution of SOL 145 (#149), which also reads `RHOREF`.
 
 **Format:**
 ```
@@ -1753,14 +1769,14 @@ AERO  ACSID  VELOCITY  REFC  RHOREF  SYMXZ  SYMXY
 
 | Field | Variable | Type | Description | Default |
 |-------|----------|------|-------------|---------|
-| ACSID | `acsid` | int | Must be blank or `0`: the flow is along basic +x | `0` |
-| VELOCITY | `velocity` | float | > 0.0 or blank. Checked and stored; used by no result (MSC uses it only in response analysis, remark 5) | blank |
+| ACSID | `acsid` | int | Blank or `0` outside SOL 146: the flow is along basic +x. In SOL 146 it may name a `CORD2R` whose x axis is basic +x: its z axis is the gust direction (a lateral gust has z along basic y) and `GUST X0` is measured from its origin | `0` |
+| VELOCITY | `velocity` | float | > 0.0 or blank. The flight speed of SOL 146, where it is required and `GUST V` must equal it; used by no result elsewhere (MSC uses it only in response analysis, remark 5): the speeds of SOL 145 are its `FLFACT` list | blank |
 | REFC | `refc` | float | Reference length for k; > 0.0. Flaps' reduced frequency is rf = k/b with b = REFC/2 | required |
-| RHOREF | `rhoref` | float | > 0.0. Checked and stored; used by no result (the density belongs to the flutter solution, which is Flaps') | required |
+| RHOREF | `rhoref` | float | > 0.0. The reference density of SOL 145: the air density of a flutter point is the `FLFACT` density ratio × RHOREF (`FLUTTER` remark 2). SOL 146 takes the dynamic pressure from `PARAM,Q`, as MSC does, and warns when it differs from ½·RHOREF·VELOCITY² by more than 0.5 %; used by no result elsewhere | required |
 | SYMXZ, SYMXY | `symxz`, `symxy` | int | Must be blank or `0`: sbeam is full-span only | `0` |
 
-One `AERO` per deck. It is read only together with `MKAERO1`: an `AERO` in a deck with no
-`MKAERO1` is refused, because nothing would act on it. A deck may carry both `AERO` and
+One `AERO` per deck. It is read together with `MKAERO1`, a `GUST` card or a `FLUTTER` card: an `AERO` in
+a deck with none of them is refused, because nothing would act on it. A deck may carry both `AERO` and
 `AEROS`; their `REFC` must agree.
 
 **Example:**
@@ -1773,12 +1789,74 @@ AERO, 0, 50.0, 1.83, 1.225
 
 | Disposition | Fields |
 |---|---|
-| Read | REFC (the reference length of k; it must equal the AEROS REFC); VELOCITY and RHOREF (checked and stored, used by no result: they belong to the flutter or response solution, which sbeam does not run) |
-| Refused | ACSID non-zero (the flow is along basic +x); SYMXZ, SYMXY non-zero (full-span only); fields 8–9; a second AERO |
+| Read | REFC (the reference length of k; it must equal the AEROS REFC); VELOCITY and RHOREF (the flight speed and density of SOL 146; RHOREF is the reference density of SOL 145; stored and used by no result in the GAF export) |
+| Refused | ACSID non-zero outside SOL 146 (the flow is along basic +x; in SOL 146 a CORD2R whose x axis is basic +x gives the gust direction); SYMXZ, SYMXY non-zero (full-span only); fields 8–9; a second AERO |
 | Ignored | — |
 <!-- /vendor-fields -->
 
 ---
+
+### RFAFIT — Rational-function fit of the generalized aerodynamic forces (sbeam extension)
+
+Fits the `MKAERO1` table with Roger's rational functions and writes the coefficients into
+the OP4 of the modal export, for a time-domain aeroelastic model (#147). Theory:
+`20_theory/06_rational_function_fit.md`. Files: `10_export_schemas.md` §8. No vendor
+defines the name (SB-2); the method is ZAERO's ([ZAERO-TM-9-2] §8 p. 8-2 to 8-8).
+
+**Format:**
+```
+RFAFIT  NLAG  SLOPE  NGUST  B1  B2  B3  B4  B5
+```
+
+| Field | Variable | Type | Description | Default |
+|-------|----------|------|-------------|---------|
+| NLAG | `nlag` | int | Number of lag roots, 1 to 12, placed by ZAERO's rule `β_n = 1.7·k_max·(n/(NLAG+1))²` ([ZAERO-TM-9-2] Eq. 8.6 p. 8-3) with `k_max` the largest `k` of the table at that Mach | 4, or the count of B fields |
+| SLOPE | `slope` | `YES`/`NO` | Match the damping slope `Im Q/k` at k → 0 to the doublet lattice at k = 0.001 ([ZAERO-TM-9-2] Eq. 8.14 p. 8-6) | `YES` |
+| NGUST | `ngust` | int | Number of lag roots of the gust columns, 1 to 12, placed by the same rule. They are states of their own: one per gust input per root | 8 |
+| B1–B5 | `roots` | float | The lag roots `β_n > 0` of the modes, in units of reduced frequency, in place of the rule | blank |
+
+- **Form.** `Q(p) = A0 + A1·p + A2·p² + Σ En·p/(p + β_n)` with `p = s·REFC/(2V)`. `A0` is
+  the k = 0 block of the table exactly, always: a fitted `A0` puts an aerodynamic spring
+  on a free rigid-body mode and gives a drifting, unstable low-frequency response.
+- **What is fitted,** at every Mach of the table and on the same roots: `Q_hh` on the
+  exported modes; one gust column per `CAERO1`, about the mean x of that panel's control
+  points, with no `p²` term and on its own NGUST roots (a gust column winds round the
+  origin as k grows and needs more lag terms than the modes); and, when the deck defines `MONPNT1` or `MONSECT`, the
+  aerodynamic part of each of their loads. The gust is along basic +z (SOL 103 reads
+  no `AERO ACSID` other than basic).
+- **What reads it.** SOL 103 with `MODEXP(OP4)` and an `MKAERO1` table. In any other
+  solution the card is refused, as it is when a Mach has too few reduced frequencies for
+  the unknowns (2 per k against NLAG + 1, or NLAG + 2 with `SLOPE = NO`, and NGUST + 1).
+- **Surfaces in tandem.** The downwash of a wing reaches a tail after a transport lag
+  that is part of Q itself, so the tail's loads need more roots than the defaults:
+  `RFAFIT, 8, YES, 12` on a wing with a tail 5.5 m behind it brings them within 1 % of
+  SOL 146, where the defaults leave them 5 to 6 % out. sbeam does not choose the root
+  counts: it warns, naming the loads (next item but one).
+- **Refused:** a second `RFAFIT`; a continuation line; NLAG or NGUST outside 1 to 12; NLAG different
+  from the count of roots given; a root ≤ 0; two equal roots; a blank field inside the
+  root list; SLOPE other than `YES` or `NO`; roots that the table cannot tell apart
+  (far above its largest k or far below its smallest: the least squares is then
+  ill-conditioned and its lag matrices are not usable).
+- **Warned:** a matrix whose fit is more than 5 % of its largest element away from the
+  table, with the worst element named; a monitor load whose own row is more than 2 % of
+  that load's largest value away from the table, with the loads named and the count to
+  raise (`NLAG` for the modes' matrix, `NGUST` for the gust's): the matrix-wide measure
+  does not see a load that is small in the matrix, such as a tail's; a damping slope more than 1 % from the doublet
+  lattice with `SLOPE = YES` (a root below k = 0.001 does this). The report and
+  `<stem>_rfa.csv` print the errors of each matrix; the report also prints the error of
+  each monitor load. `state_space` warns when the state
+  matrix at a flight point has a real positive root.
+- `SLOPE = NO` is for data whose slope is not finite at k = 0 (two-dimensional strip
+  aerodynamics); the doublet lattice on a finite wing has a finite slope.
+
+**Example** (`sample/goland_wing/goland_wing_rfa.bdf`):
+```
+MKAERO1, 0.0, 0.5
++, 0.02, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5
+MKAERO1, 0.0, 0.5
++, 0.65, 0.8, 1.0
+RFAFIT, 4, YES
+```
 
 ### MKAERO1 — Mach Number and Reduced Frequency Table
 
@@ -1805,7 +1883,7 @@ MKAERO1  m1  m2  m3  m4  m5  m6  m7  m8
   p. 4-262).
 - **What reads it.** A SOL 103 subcase with `MODEXP(OP4) = n`: the table's matrices are
   written as `QHHL` in that subcase's OP4, on the modes it exports, with `<stem>_qhh.csv`
-  (`10_export_schemas.md` §7). `MKAERO1` in any other deck is refused. `AERO` is required
+  (`10_export_schemas.md` §7). `RFAFIT` fits the same table. `MKAERO1` in any other deck is refused. `AERO` is required
   with it, and so is at least one `CAERO1`.
 - **k > 0 is the doublet-lattice matrix** (#14; `20_theory/03_unsteady_aerodynamics.md`),
   by MSC's default method: parabolic along the doublet line. Panels may lie in different
@@ -3469,6 +3547,448 @@ are the exception: they refer to **element local axes** (1 = axial, 4 = torsion,
 
 ---
 
+## Flutter (SOL 145)
+
+The cards of MSC's flutter solution, in MSC's layouts (#149; design note
+`25_notes/flutter_sol145_pk.md`; what the solver does with them:
+`05e_sol145_flutter.md`). Page numbers are printed pages of [MSC-QRG-2024-1]. `FLUTTER`
+and `FLFACT` are acted on in SOL 145 only and refused in a deck of any other solution.
+
+**A subcase** selects `METHOD` and `FMETHOD`; `SPC` and `SDAMPING` (a `TABDMP1`, described
+under SOL 146) are optional. `AERO` gives REFC and RHOREF. `MKAERO1` may be present, as MSC
+needs it, and is not used.
+
+| PARAM | Meaning | sbeam |
+|---|---|---|
+| `LMODES` | Number of lowest modes kept (p. 861) | Read, >= 0, bulk data only: the lowest LMODES modes of the `EIGRL` are used; 0 (MSC's default) keeps them all; more than the `EIGRL` gives is refused |
+| `VREF` | "In modal flutter analysis, the velocities are divided by VREF to convert units or to compute flutter indices" (p. 921) | Read, > 0, bulk data only: divides the velocity printed in the report. The CSV holds the velocity undivided |
+| `KDAMP` | 1: modal damping as viscous damping; −1: as (1 + ig)K (p. 2856, `TABDMP1` remark 9) | 1 or blank only; −1 is refused |
+
+### FLUTTER — Aerodynamic Flutter Data
+
+The flutter method and the three lists it loops over (p. 1832). sbeam solves the PK
+method: every combination of density ratio, Mach number and velocity (remark 7), density
+ratio outermost.
+
+```
+FLUTTER  SID  METHOD  DENS  MACH  VEL  IMETH  NVALUE  EPS
+```
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| SID | int > 0 | — | Selected by the case control `FMETHOD` |
+| METHOD | `PK` | — | The flutter method. `K`, `KE`, `PKNL`, `PKS` and `PKNLS` are refused by name |
+| DENS | int > 0 | — | `FLFACT` of density ratios, each > 0; the air density is the ratio × `AERO RHOREF` (remark 2) |
+| MACH | int > 0 | — | `FLFACT` of Mach numbers, each >= 0 and < 1. One aerodynamic model is built per Mach |
+| VEL | int > 0 | — | `FLFACT` of velocities, each > 0. A negative velocity asks MSC for the flutter eigenvector (`FLFACT` remark 5) and is refused |
+| IMETH | blank or `L` | `L` | MSC's interpolation of the aerodynamic matrices over the `MKAERO1` table. sbeam computes them at each iterated reduced frequency and interpolates nothing, so `S` and `TCUB` are refused |
+| NVALUE | int > 0 | all | Number of roots printed, from the first of the summary's order |
+| EPS | real > 0 | 1.0E-3 | Convergence on the reduced frequency: a root is accepted when `|k − k_est| < EPS`, or `< EPS·k_est` at k_est >= 1 (remark 4) |
+
+<!-- vendor-fields:FLUTTER -->
+**Vendor fields** ([MSC-QRG-2024-1] p. 1832–1833; gate `tests/docs/test_field_dispositions.py`):
+
+| Disposition | Fields |
+|---|---|
+| Read | SID, METHOD (`PK`), DENS, MACH, RFREQ/VEL (velocities), IMETH (blank or `L`), NVALUE, EPS |
+| Refused | METHOD `K`, `KE`, `PKNL`, `PKS`, `PKNLS` or any other name; IMETH `S` or `TCUB`; OMAX (a real number in field 8: it belongs to the sweep methods); NVALUE < 1; EPS not > 0; a blank DENS, MACH or VEL; a second FLUTTER of the SID |
+| Ignored | — |
+<!-- /vendor-fields -->
+
+### FLFACT — Aerodynamic Physical Data
+
+A list of density ratios, Mach numbers or velocities (p. 1817), used in the order given
+(remark 3). What a list means is decided by the `FLUTTER` field that names it.
+
+```
+FLFACT  SID  F1  F2  F3  ...
+FLFACT  SID  F1  THRU  FNF  NF  FMID
+```
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| SID | int > 0 | — | Named by `FLUTTER` DENS, MACH or VEL; unique |
+| Fi | real | — | The factors; the list may continue on further lines, with no blank field inside it (remark 2) |
+| F1, FNF | real | — | First and last factor of the `THRU` form |
+| NF | int > 0 | — | Number of factors of the `THRU` form |
+| FMID | real | (F1 + FNF)/2 | Middle factor of the `THRU` form, between F1 and FNF: `F_i = [F1(FNF − FMID)(NF − i) + FNF(FMID − F1)(i − 1)] / [(FNF − FMID)(NF − i) + (FMID − F1)(i − 1)]` (remark 4). The default gives equal steps; `2·F1·FNF/(F1 + FNF)` gives equal steps of 1/F |
+
+A value given twice in one list is refused when the list is used: each combination is
+solved once.
+
+<!-- vendor-fields:FLFACT -->
+**Vendor fields** ([MSC-QRG-2024-1] p. 1817–1818; gate `tests/docs/test_field_dispositions.py`):
+
+| Disposition | Fields |
+|---|---|
+| Read | SID, Fi; in the alternate format F1, THRU, FNF, NF, FMID |
+| Refused | A blank field inside the list; `THRU` anywhere but the third field; a continuation of the `THRU` form; NF < 1; FMID outside F1 to FNF (MSC replaces it by the mean, remark 4) or equal to one of them; a second FLFACT of the SID |
+| Ignored | — |
+<!-- /vendor-fields -->
+
+**Example** (`sample/goland_wing/goland_wing_flutter.bdf`):
+```
+FLUTTER, 10, PK, 11, 12, 13
+FLFACT, 11, 1.0
+FLFACT, 12, 0.5
+FLFACT, 13, 100.0, THRU, 200.0, 11
+```
+
+---
+
+## Dynamic gust response (SOL 146)
+
+The cards of MSC's dynamic aeroelastic response, in MSC's layouts (#16; design note
+`25_notes/dynamic_gust_sol146.md`; what the solver does with them:
+`05d_sol146_gust.md`). Page numbers are printed pages of [MSC-QRG-2024-1]. Each card is
+acted on in SOL 146 only and refused in a deck of any other solution.
+
+**A subcase** selects `METHOD`, `GUST`, `DLOAD` and `FREQUENCY`, and `TSTEP` when the load is
+a `TLOAD1`; `SDAMPING` and `RANDOM` are optional. The flight condition is `PARAM,Q`,
+`PARAM,MACH` and `AERO VELOCITY`, all three required.
+
+| PARAM | Meaning | sbeam |
+|---|---|---|
+| `Q` | Dynamic pressure (p. 896: it "must be specified in aeroelastic response analysis") | Required, > 0; bulk data only |
+| `MACH` | Mach number (p. 862) | Required, >= 0; bulk data only. MSC takes the nearest Mach of the `MKAERO1` table; sbeam computes at this Mach |
+| `GUSTAERO` | −1 asks MSC to form the gust aerodynamics (p. 852) | Accepted as 1 or −1 with no effect: sbeam forms them whenever a subcase selects a `GUST` |
+| `KDAMP` | 1: modal damping as viscous damping; −1: as (1 + ig)K (p. 2856, `TABDMP1` remark 9) | 1 or blank only; −1 is refused |
+| `LMODES` | Number of lowest modes kept (p. 861) | Refused in SOL 146: the mode count is `EIGRL ND`. Read in SOL 145 |
+
+### GUST — Aerodynamic Gust Load Description
+
+A gust that varies along the stream only (p. 1917). The gust angle (gust velocity over
+flight speed) at a point x is `WG·T(t − (x − X0)/V)`, with `T` the function of the
+`TLOAD1` or `RLOAD1` named in `DLOAD`; it is "in the +z direction of the aerodynamic
+coordinate system" (remark 2), which is `AERO ACSID`.
+
+```
+GUST  SID  DLOAD  WG  X0  V
+```
+
+| Field | Type | Description |
+|---|---|---|
+| SID | int > 0 | Selected by the case control `GUST` |
+| DLOAD | int > 0 | SID of a `TLOAD1` or `RLOAD1`; it must be the one the case control `DLOAD` selects |
+| WG | real, not 0 | Scale factor: gust velocity over flight speed. For a random response MSC suggests `WG = 1/V`, a unit gust velocity (remark 3) |
+| X0 | real | Streamwise station of the gust reference point, in the aerodynamic coordinate system. With a `TLOAD1` it must be upstream of every aerodynamic control point |
+| V | real > 0 | Flight speed; it must equal `AERO VELOCITY` (remark 5) |
+
+<!-- vendor-fields:GUST -->
+**Vendor fields** ([MSC-QRG-2024-1] p. 1917; gate `tests/docs/test_field_dispositions.py`):
+
+| Disposition | Fields |
+|---|---|
+| Read | SID, DLOAD, WG, X0, V |
+| Refused | WG = 0; V not > 0; fields 7–9 |
+| Ignored | — |
+<!-- /vendor-fields -->
+
+### TLOAD1 — Time Function of a Discrete Gust
+
+The time function `F(t)` of a discrete gust, a `TABLED1` (p. 2942). The response is found
+by the Fourier method (remark 7): `F` is taken on 0 ≤ t ≤ 1/DF and repeated with that
+period. It must be zero at t = 1/DF.
+
+```
+TLOAD1  SID  EXCITEID  DELAY  TYPE  TID  US0  VS0
+```
+
+| Field | Type | Description |
+|---|---|---|
+| SID | int > 0 | Selected by the case control `DLOAD` and named by `GUST DLOAD`. One `TLOAD1` or `RLOAD1` per SID |
+| EXCITEID | int > 0 | A `DAREA` set, which must exist; its scale factors are zero |
+| TID | int > 0 | A `TABLED1`: time against the gust function (1.0 is a gust angle of `WG`) |
+
+<!-- vendor-fields:TLOAD1 -->
+**Vendor fields** ([MSC-QRG-2024-1] p. 2942–2944; gate `tests/docs/test_field_dispositions.py`):
+
+| Disposition | Fields |
+|---|---|
+| Read | SID, EXCITEID, TID |
+| Refused | DELAY non-zero (the gust delay is GUST X0); TYPE other than an applied load (enforced motion); a real F in the TID field (a constant has no Fourier transform); US0, VS0 non-zero; field 9; a second TLOAD1 or RLOAD1 of the SID |
+| Ignored | TYPE = 0, L, LO, LOA or LOAD (the default); DELAY, US0, VS0 = 0 |
+<!-- /vendor-fields -->
+
+### RLOAD1 — Frequency Function of a Harmonic Gust
+
+The frequency function `C(f) + i·D(f)` of a harmonic gust (p. 2698): the response is a
+frequency response, and with `RANDOM` a random response.
+
+```
+RLOAD1  SID  EXCITEID  DELAY  DPHASE  TC/RC  TD/RD  TYPE
+```
+
+| Field | Type | Description |
+|---|---|---|
+| SID | int > 0 | As `TLOAD1` |
+| EXCITEID | int > 0 | A `DAREA` set, which must exist |
+| TC/RC | int or real | `C(f)`: a `TABLED1` ID (integer) or a constant (real). Blank is zero |
+| TD/RD | int or real | `D(f)`, the same way. With both parts blank or zero the gust is zero (remark 2), and sbeam refuses the card |
+
+<!-- vendor-fields:RLOAD1 -->
+**Vendor fields** ([MSC-QRG-2024-1] p. 2698–2699; gate `tests/docs/test_field_dispositions.py`):
+
+| Disposition | Fields |
+|---|---|
+| Read | SID, EXCITEID, TC or RC, TD or RD (an integer is a TABLED1, a real a constant) |
+| Refused | DELAY, DPHASE non-zero; TYPE other than an applied load; both parts blank or zero (a gust of zero amplitude: remark 2); field 9; a second TLOAD1 or RLOAD1 of the SID |
+| Ignored | TYPE = 0, L, LO, LOA or LOAD (the default) |
+<!-- /vendor-fields -->
+
+### DAREA — Load Scale Factor
+
+The load set `TLOAD1` and `RLOAD1` must name (p. 1554). With a gust the selected dynamic
+load is one "with zero load" (case control `DLOAD`, remark 3, p. 285), so every scale
+factor is zero: MSC's examples carry the card as a required dummy.
+
+```
+DAREA  SID  P1  C1  A1  P2  C2  A2
+```
+
+| Field | Type | Description |
+|---|---|---|
+| SID | int > 0 | Named by `EXCITEID`. Several cards may share it |
+| Pi | int > 0 | A grid of the model |
+| Ci | 1–6 | Component |
+| Ai | 0.0 | Must be zero or blank |
+
+<!-- vendor-fields:DAREA -->
+**Vendor fields** ([MSC-QRG-2024-1] p. 1554; gate `tests/docs/test_field_dispositions.py`):
+
+| Disposition | Fields |
+|---|---|
+| Read | SID, Pi, Ci (the points are stored and must be grids of the model; they carry no load) |
+| Refused | Ai other than 0 (with a gust MSC selects a load "with zero load": case control DLOAD, remark 3, p. 285; sbeam applies no dynamic load but the gust); Ci outside 1–6 (no scalar or extra points); field 9 |
+| Ignored | — |
+<!-- /vendor-fields -->
+
+### FREQ1 — Frequency List
+
+`f_i = F1 + DF·(i − 1)`, i = 1 … NDF + 1, in cycles per unit time (p. 1843, remark 3).
+
+```
+FREQ1  SID  F1  DF  NDF
+```
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| SID | int > 0 | — | Selected by the case control `FREQUENCY` |
+| F1 | real >= 0 | — | First frequency. With a `TLOAD1` it must be 0 or DF: the frequencies are the harmonics of the period 1/DF, and f = 0 is not solved. With an `RLOAD1` f = 0 is refused when the model has a rigid-body mode |
+| DF | real > 0 | — | Step. With a `TLOAD1` the response repeats every 1/DF |
+| NDF | int > 0 | 1 | Number of steps |
+
+<!-- vendor-fields:FREQ1 -->
+**Vendor fields** ([MSC-QRG-2024-1] p. 1843; gate `tests/docs/test_field_dispositions.py`):
+
+| Disposition | Fields |
+|---|---|
+| Read | SID, F1, DF, NDF |
+| Refused | F1 < 0; DF not > 0; NDF < 1; fields 6–9; a second FREQ1 of the SID (MSC merges them, remark 4) |
+| Ignored | — |
+<!-- /vendor-fields -->
+
+### TSTEP — Output Times
+
+The times at which a `TLOAD1` response is written (p. 2965, remark 4), from t = 0.
+
+```
+TSTEP  SID  N1  DT1  NO1
+            N2  DT2  NO2
+```
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| SID | int > 0 | — | Selected by the case control `TSTEP` |
+| Ni | int >= 1 | — | Number of steps of DTi |
+| DTi | real > 0 | — | Time step |
+| NOi | int > 0 | 1 | Every NOi-th step is written |
+
+The last time must not exceed 1/DF: beyond it the Fourier series gives the next gust of
+a periodic train.
+
+<!-- vendor-fields:TSTEP -->
+**Vendor fields** ([MSC-QRG-2024-1] p. 2965; gate `tests/docs/test_field_dispositions.py`):
+
+| Disposition | Fields |
+|---|---|
+| Read | SID, Ni, DTi, NOi (on every line) |
+| Refused | Ni < 1; DTi not > 0; fields 6–9 of a line |
+| Ignored | — |
+<!-- /vendor-fields -->
+
+### TABDMP1 — Modal Damping Table
+
+Modal damping against natural frequency (p. 2855). Each mode takes `g = g_T(f_n)`, linear
+between the points and along the end segment outside them (remark 7); a mode outside the
+table is reported, and a negative value is refused (remark 11). A rigid-body mode takes
+none. The damping is viscous, `b = g·ω_n·m` for each mode (remark 10; `PARAM,KDAMP` = 1).
+SOL 145 reads the card too, in the same way.
+
+```
+TABDMP1  TID  TYPE
+         f1  g1  f2  g2  ...  ENDT
+```
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| TID | int > 0 | — | Selected by the case control `SDAMPING` |
+| TYPE | `G`, `CRIT`, `Q` | `G` | Unit of gi: structural damping g, fraction of critical C/C₀ = g/2, or amplification Q = 1/g |
+| fi, gi | real | — | Frequency (>= 0, ascending or descending) and damping; `SKIP` in either field drops the pair; `ENDT` ends the table and is required |
+
+<!-- vendor-fields:TABDMP1 -->
+**Vendor fields** ([MSC-QRG-2024-1] p. 2855–2857; gate `tests/docs/test_field_dispositions.py`):
+
+| Disposition | Fields |
+|---|---|
+| Read | TID, TYPE (`G`, `CRIT` or `Q`), fi, gi up to ENDT; a pair with `SKIP` is dropped (remark 5) |
+| Refused | TYPE of another name; fields 4–9 of the first line; a table with no ENDT; a repeated frequency (the discontinuity of remark 3); a second TABDMP1 of the TID |
+| Ignored | — |
+<!-- /vendor-fields -->
+
+### RANDPS — Power Spectral Density Specification
+
+The spectrum of the gust of a subcase, `S(F) = X·G(F)` (p. 2655). The frequency response
+of the subcase's `RLOAD1` is turned into the PSD, RMS and mean zero-crossing frequency of
+each load, and the correlation coefficient of each pair of monitor loads.
+
+```
+RANDPS  SID  J  K  X  Y  TID
+```
+
+| Field | Type | Description |
+|---|---|---|
+| SID | int > 0 | Selected by the case control `RANDOM` |
+| J, K | int > 0 | The subcase; K = J (an auto spectrum). One entry per subcase |
+| X | real > 0 | Factor on the spectrum; Y must be 0 or blank |
+| TID | int or blank | A `TABRNDG` or `TABRND1`; blank is G(F) = 1 (remark 3) |
+
+<!-- vendor-fields:RANDPS -->
+**Vendor fields** ([MSC-QRG-2024-1] p. 2655–2656; gate `tests/docs/test_field_dispositions.py`):
+
+| Disposition | Fields |
+|---|---|
+| Read | SID, J = K (the subcase), X, TID (a TABRNDG or TABRND1; blank is G(F) = 1) |
+| Refused | K other than J (a cross spectrum between two subcases); X not > 0 or Y non-zero (remark 2); fields 8–9; a second entry for the subcase (remark 8) |
+| Ignored | — |
+<!-- /vendor-fields -->
+
+### TABRNDG — Gust Power Spectral Density
+
+Von Kármán's or Dryden's gust spectrum (p. 2894, remark 2), in velocity squared per unit
+frequency f, with ω = 2πf and τ = L/U:
+
+```
+S(ω) = 2·WG²·τ·[1 + 2(p + 1)·k²τ²ω²] / [1 + k²τ²ω²]^(p + 3/2)
+```
+
+with p = 1/3, k = 1.339 (TYPE 1, von Kármán) or p = 1/2, k = 1 (TYPE 2, Dryden).
+
+```
+TABRNDG  TID  TYPE  L/U  WG
+```
+
+| Field | Type | Description |
+|---|---|---|
+| TID | int > 0 | Named by `RANDPS TID`; `TABRNDG` and `TABRND1` share one ID space |
+| TYPE | 1 or 2 | Von Kármán or Dryden |
+| L/U | real > 0 | Scale of turbulence over flight speed, in time |
+| WG | real > 0 | RMS gust velocity |
+
+<!-- vendor-fields:TABRNDG -->
+**Vendor fields** ([MSC-QRG-2024-1] p. 2894; gate `tests/docs/test_field_dispositions.py`):
+
+| Disposition | Fields |
+|---|---|
+| Read | TID, TYPE (1 von Kármán, 2 Dryden), L/U, WG |
+| Refused | TYPE other than 1 or 2; L/U or WG not > 0; fields 6–9 |
+| Ignored | — |
+<!-- /vendor-fields -->
+
+### TABRND1 — Power Spectral Density Table
+
+A spectrum as a table of frequency (p. 2891), linear or logarithmic on either axis
+(remark 9), carried on along its end segment outside the table (remark 6). A negative
+value is refused when it is evaluated (remark 7).
+
+```
+TABRND1  TID  XAXIS  YAXIS
+         f1  g1  f2  g2  ...  ENDT
+```
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| TID | int > 0 | — | Named by `RANDPS TID` |
+| XAXIS, YAXIS | `LINEAR`, `LOG` | `LINEAR` | Interpolation on each axis |
+| fi, gi | real | — | Frequency and spectral density; at least two pairs; `SKIP` drops a pair; `ENDT` is required |
+
+<!-- vendor-fields:TABRND1 -->
+**Vendor fields** ([MSC-QRG-2024-1] p. 2891–2893; gate `tests/docs/test_field_dispositions.py`):
+
+| Disposition | Fields |
+|---|---|
+| Read | TID, XAXIS, YAXIS (`LINEAR` or `LOG`), fi, gi up to ENDT; a pair with `SKIP` is dropped (remark 4) |
+| Refused | An axis of another name; fields 5–9 of the first line; a table with no ENDT; fewer than two entries; a repeated frequency (the discontinuity of remark 2); a value not > 0 on a LOG axis; a TID a TABRNDG already has |
+| Ignored | — |
+<!-- /vendor-fields -->
+
+---
+
+## Cards a run does not use
+
+**A supported card that nothing selects is not used, and the run says so** (#153). A card
+has an effect only when a case control command selects its set, when a card that is
+itself used names it, or when the solution builds the model it belongs to. Bulk data
+shared between runs may carry sets a run does not select, so such a card is not an error
+and the job does not stop. It is listed:
+
+- at the top of the `.f06`, under `BULK DATA READ AND NOT USED BY THIS RUN`, with the card
+  name, the number of cards, their IDs and the reason;
+- in one warning on the terminal, and in the viewer's f06 export.
+
+```
+      CARD       COUNT   ID                                          REASON
+      FORCE          2   77, 78                                      IN NO SELECTED LOAD SET
+      TABDMP1        1   7                                           SELECTED BY NO SDAMPING COMMAND: THE RUN HAS NO MODAL DAMPING FROM IT
+```
+
+A deck in which every card is used prints nothing. What is listed:
+
+| Cards | Listed when |
+|---|---|
+| `SPC`, `SPC1`, `LOAD`, `EIGRL`, `TRIM`, `TRIMWGT`, `DIVERG`, `GUSTLF`, `MANVR`, `MASSCASE`, `MASSSET`, `GUST`, `FREQ1`, `TSTEP`, `TABDMP1`, `RANDPS`, `FLUTTER` | No subcase selects the set with the card's case control command. A `TRIM` named by a selected `GUSTLF` or `MANTRIM` is used. In SOL 144 an `EIGRL` is never listed (a modal trim may take it without `METHOD`), nor is a single `TRIMWGT` |
+| `FORCE`, `MOMENT`, `GRAV` | The set is neither selected by `LOAD =` nor a component of a selected `LOAD` card |
+| `TLOAD1`, `RLOAD1`, `DAREA`, `TABRNDG`, `TABRND1`, `FLFACT`, `MANTRIM`, `MANTIME`, `MANCMD`, `MANPRNT`, `TABLED1` | No selected card names it |
+| `PBAR`, `PROD`, `PBUSH`, `MAT1`, `CORD2R`, `PAERO1`, `PSTRIP`, `AEFACT`, `SET1`, `AELIST`, `AECOMP` | No card names it |
+| `AEROS`, `CAERO1`, splines, `AESTAT`, `AESURF`, `TRIMVAR`, the correction cards, `DMIJ`, `DMIK` | The solution builds no aerodynamic model: SOL 101, and SOL 103 without `MODEXP` and `MKAERO1` |
+| `MKAERO1` | SOL 145 and 146, which compute the aerodynamics at their own frequencies |
+| `MONPNT1`, `MONPNT3`, `MONSECT` | SOL 145, which prints no monitor loads |
+
+Grids, elements, `CONM2`, `PARAM`, `SUPORT`, `PLOTEL`, `AERO`, `RFAFIT` and `TRIMINEQ` are
+never listed: they are part of the model, or are refused where they cannot be used. A
+card is listed only where it is certain the run does not use it. The rules have one owner,
+`sbeam/solver/unused.py`, and a test fails when a card the parser reads declares none.
+
+This is not the refusal of SB-1: input sbeam *cannot* act on (an unsupported card, a
+field with no effect) is refused at parse, as the next section says.
+
+**Case control a solution does not act on** is listed the same way (#157), under
+`CASE CONTROL READ AND NOT ACTED ON`, with the subcase, the command and the set, and in
+the same warning. The job runs.
+
+| Solution | Acts on | Listed when given |
+|---|---|---|
+| SOL 101 | `LOAD`, `SPC`, `MASSCASE`/`MASSSET` | `METHOD`, `TRIM`, `TRIMWGT`, `DIVERG`, `MANVR`, `GUSTLF` |
+| SOL 103 | `SPC`, `METHOD`, `MASSCASE`/`MASSSET`, `MODEXP` | `LOAD`, `TRIM`, `TRIMWGT`, `DIVERG`, `MANVR`, `GUSTLF` |
+| SOL 144 | all of the above but `MODEXP` | — |
+
+The commands of SOL 145 and 146 (`FMETHOD`, `GUST`, `DLOAD`, `FREQUENCY`, `TSTEP`,
+`SDAMPING`, `RANDOM`) are refused in any other solution, and SOL 145 and 146 refuse the
+selectors they do not act on: their subcases are checked before anything is solved.
+Owner: `unused.SELECTORS_USED`.
+
+---
+
 ## Unsupported cards
 
 **A deck carrying a known-but-unsupported NASTRAN card is refused at parse** (#45,
@@ -3491,13 +4011,12 @@ under "Supported cards at a glance" (top of this file) is refused.
 |-------|---------------|-----------------------|
 | Distributed / element loads | `PLOAD`, `PLOAD1`, `PLOAD2`, `PLOAD4` | Equivalent nodal `FORCE`/`MOMENT` at the grids (PLOAD1 support is parked: `docs/30_future/02_parked.md`) |
 | Other static loads | `RFORCE`, `SLOAD`, `ACCEL`, `ACCEL1`, `TEMP`, `TEMPD`, `DEFORM`, `SPCD` | `GRAV` for a uniform body acceleration; `FORCE`/`MOMENT` otherwise |
-| Dynamic loads | `DLOAD`, `DAREA`, `TLOAD1`, `TLOAD2`, `RLOAD1`, `RLOAD2` | Transient maneuvers use the `MANVR` family; no SOL 109/111 |
+| Dynamic loads | `DLOAD`, `TLOAD2`, `RLOAD2`, `DELAY`, `DPHASE`, `FREQ`, `FREQ2`, `RANDT1` | SOL 146 reads `TLOAD1`, `RLOAD1`, `DAREA`, `FREQ1` and `RANDPS` for a gust; select the `TLOAD1` or `RLOAD1` itself with the case control `DLOAD`. Transient maneuvers use the `MANVR` family; no SOL 109/111 |
 | Elements / properties / materials | `CBEAM`, `PBEAM`, `PBEAML`, `PBARL`, `CTUBE`, `PTUBE`, `CELAS1`, `CELAS2`, `PELAS`, `CONM1`, `CQUAD4`, `CTRIA3`, `PSHELL`, `MAT2`, `MAT8` | `CBAR`/`PBAR` (explicit A, I1, I2, J), `CROD`/`PROD`, `CBUSH`/`PBUSH`, `CONM2`, `MAT1` |
 | Coordinate systems | `CORD1R`, `CORD1C`, `CORD1S`, `CORD2C`, `CORD2S` | `CORD2R` |
 | Constraints | `MPC`, `MPCADD`, `SPCADD`, `RBE1` | `RBE2`, `RBAR`, `RBE3`; one `SPC`/`SPC1` set per subcase |
 | Direct matrix input (#55) | `DMI`, `DMIG`, `DMIAX`, `DMIJI`; `DMIJ`/`DMIK` with any name but W2GJ/WKK | For W2GJ/WKK: `DMIJ W2GJ` / `DMIK WKK` on box IDs (#104) or the native `W2GJ` / `WKK` cards. `DMI` rows need a CAERO1 order the manuals do not state |
 | Unsteady aerodynamics | `MKAERO2` | `MKAERO1` (#12) |
-| Damping (#55) | `TABDMP1` | The MANVR transient's `ZETA`; no SDAMP |
 | ZAERO cards sbeam once borrowed (#87) | `MLOADS`, `MLDTRIM`, `MLDTIME`, `MLDCOMD`, `MLDPRNT`, `CHORDCP`, `SPLINE0`, `ATTACH`, `TRIMOBJ`, `TRIMCON` | sbeam's own cards, renamed in v0.4.1 — see [sbeam-only cards](#sbeam-only-cards). ZAERO's meaning of these names is not implemented |
 
 **Unknown keywords are refused too** (#55, 2026-11-15). A keyword that is neither
@@ -3531,7 +4050,7 @@ of the MSC Nastran 2024.1 QRG):
 | `INREL` | value ≠ 0 | −1, −2, −4 request inertia relief in static analysis (p.888); sbeam's SOL 101 has none, so the deck would run constrained or singular (#69) |
 | `G` | value ≠ 0 | uniform structural damping coefficient (p.884); sbeam has no structural damping (#69) |
 | `W3`, `W4` | value ≠ 0 | convert structural damping to viscous damping in transient analysis (p.956) (#69) |
-| `LMODES` | value ≠ 0 | number of lowest modes kept in a modal formulation (p.895); sbeam takes the mode count from EIGRL `ND` (#69) |
+| `LMODES` | value ≠ 0, outside the bulk data of a SOL 145 deck | number of lowest modes kept in a modal formulation (p. 861); sbeam takes the mode count from EIGRL `ND` (#69). SOL 145 reads it (#149) |
 
 These PARAMs change no result sbeam computes and are accepted with the warning
 `BDF card 'PARAM,X' ignored (reason)`:
@@ -3591,7 +4110,7 @@ under "Parser warnings" and in the pre-solve checks.
 | GRAV | CID must be `0` (global frame only) in Phase 1–2 |
 | MAT1 | Thermal fields (A, TREF, GE) parsed but ignored in Phase 1–2 |
 | PAERO1 | Phase A stub only; body interference support deferred |
-| PARAM | No PARAM changes an sbeam result. Answer-changing ones are refused (`WTMASS`, `AUNITS`, `COUPMASS`, `INREL`, `G`, `W3`, `W4`, `LMODES`), listed output ones are ignored with a named reason, and any other is skipped with the unknown-card warning — see "PARAM" under Unsupported cards |
+| PARAM | No PARAM changes an sbeam result but `Q` and `MACH`, the flight condition of SOL 146, and `LMODES` and `VREF` in SOL 145. Answer-changing ones are refused (`WTMASS`, `AUNITS`, `COUPMASS`, `INREL`, `G`, `W3`, `W4`, `LMODES`, `KDAMP`), listed output ones are ignored with a named reason, and any other is skipped with the unknown-card warning — see "PARAM" under Unsupported cards |
 | SPC | Enforced displacement D must be `0.0` in Phase 1–2 |
 | W2GJ | Data length must equal NSPAN×NCHORD for the referenced CAERO1 |
 | WKK | Data length must equal NSPAN×NCHORD for the referenced CAERO1 |

@@ -42,14 +42,13 @@ rule 10); activating one means opening an issue that names it:
 ## Unsteady aerodynamics beyond the GAF export (parked 2026-12-24; cut from #14)
 
 The 2026-07-05 proposal `25_notes/dlm_rfa_flutter_gust.md` (in git history) planned more
-than the kernel that #14 builds. None of the following has a named consumer (P1 rule 10):
+than the kernel that #14 builds. SOL 146 and the rational-function fit were activated on
+2026-12-25 (#16, #147). What remains has no named consumer (P1 rule 10):
 
-- Rational-function (Roger) fit of `Q_hh(k)` and the aeroelastic state space.
-- SOL 146: GUST and the dynamic-load cards, the gust columns `Q_hj`, discrete and
-  continuous gust response.
 - Quartic doublet-line quadrature and the Desmarais integral fit.
 
-SOL 145 is not parked: it is out of the mission (flutter is solved in Flaps).
+SOL 145 is not parked: the PK method ships as a check (#149); flutter clearance is solved
+in Flaps, and the K, KE and sweep methods have no named consumer.
 
 ## Aero fidelity follow-ons
 

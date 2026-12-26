@@ -92,7 +92,7 @@ def element_mass_global(
 
 def assemble_global_mass(
     bulk: BulkData,
-    massset_sid: Optional[int] = None,
+    massset_sid: Optional[int],
 ) -> SparseMatrix:
     """Assemble the (6N x 6N) global consistent mass matrix.
 
@@ -101,6 +101,9 @@ def assemble_global_mass(
     CONM2 contributes the full 6x6 symmetric block: translational mass,
     offset-induced translation-rotation coupling, parallel-axis rotational
     inertia, and CM inertia tensor (I11-I33).
+
+    ``massset_sid`` has no default: every caller states the mass case of its subcase
+    (``SubcaseControl.massset_sid``), or ``None`` where it means the base mass (#157).
 
     ``massset_sid`` (Step 60) selects a MASSCASE payload / mass case: the
     baseline mass is scaled by the card's SCALE and the effective CONM2 set is
