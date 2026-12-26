@@ -11,7 +11,7 @@ from datetime import datetime
 
 from sbeam.model.bulk_data import BulkData
 from sbeam.parser.case_control import CaseControl
-from sbeam.results.f06_writer import fmt as _fmt, headings as _headings
+from sbeam.results.f06_writer import fmt as _fmt, hdr as _hdr, headings as _headings
 from sbeam.solver.sol145 import FlutterCurve, FlutterRoot, Sol145Result
 from sbeam.types import StrPath
 
@@ -58,8 +58,8 @@ def _crossings(curve: FlutterCurve, r: Sol145Result) -> list[str]:
              f"      MACH = {curve.mach:.4f}   DENSITY RATIO = {curve.density_ratio:.4E}",
              ""]
     if curve.crossings:
-        lines.append("      KIND          SENSE        VELOCITY      FREQUENCY"
-                     "       BETWEEN            AND")
+        lines.append(_hdr(f"      {'KIND':<14}{'SENSE':<6}", "VELOCITY", "FREQUENCY",
+                          "BETWEEN", "AND"))
         for c in curve.crossings:
             lines.append(f"      {c.kind:<14}{c.direction:<6}{_fmt(c.velocity / r.vref)}"
                          f"{_fmt(c.frequency)}{_fmt(c.v_below / r.vref)}"
@@ -116,7 +116,7 @@ def build_f06_sol145_text(case_control: CaseControl, bulk: BulkData, result: Sol
     lines.append("")
     lines.append("      M O D E S")
     lines.append("")
-    lines.append("            MODE       FREQUENCY (HZ)     DAMPING g")
+    lines.append(_hdr(f"      {'MODE':>10}", "FREQ (HZ)", "DAMPING g"))
     for i, (fn, g) in enumerate(zip(r.mode_freqs, r.damping_g), start=1):
         rigid = "     RIGID BODY" if i <= r.n_rigid else ""
         lines.append(f"      {i:>10}{_fmt(float(fn))}{_fmt(float(g))}{rigid}")

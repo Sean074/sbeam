@@ -14,7 +14,10 @@ is exactly how the defect reached production unnoticed.
 """
 
 import re
+import shutil
+import sys
 import warnings
+from pathlib import Path
 
 import pytest
 
@@ -113,3 +116,45 @@ def test_headers_never_abut(f06_text):
         for (la, ea), (lb, eb) in zip(cols, cols[1:]):
             gap = (eb - len(lb)) - ea
             assert gap >= 1, f"labels {la!r} and {lb!r} abut in header: {line!r}"
+
+
+# ---------------------------------------------------------------------------
+# #148: a negative number never abuts the cell before it, in any solution's f06
+# ---------------------------------------------------------------------------
+
+_ROOT = Path(__file__).parents[2]
+#: one deck of each solution the command line runs
+_DECKS = (
+    "tests/integration/bdf/v1_v2_cantilever.bdf",        # SOL 101
+    "sample/goland_wing/goland_wing_modes.bdf",          # SOL 103
+    "sample/ha144a/ha144a_body_trim.bdf",                # SOL 144
+    "sample/ha144a/ha144a_fullspan_mloads.bdf",          # SOL 144, maneuver
+    "sample/goland_wing/goland_wing_flutter.bdf",        # SOL 145
+    "tests/integration/bdf/v30_goland_gust.bdf",         # SOL 146, discrete gust
+    "tests/integration/bdf/v31_goland_turbulence.bdf",   # SOL 146, random
+    "sample/goland_wing/goland_wing_rfa.bdf",            # SOL 103 with GAF and RFAFIT
+)
+#: a digit, then a number in E format with no blank between
+_JOINED = re.compile(r"\d-?\d\.\d+E[+-]\d\d")
+
+
+@pytest.mark.parametrize("deck", _DECKS)
+def test_numbers_never_run_together(deck, tmp_path):
+    """Every numeric cell is ``_FIELD_W`` = 14 wide and the number 13, so a blank leads
+    each one and a row splits on blanks.  At 13 wide a negative value filled its cell,
+    and 759 lines of the discrete-gust report had two numbers with nothing between."""
+    from sbeam.main import main
+    path = tmp_path / Path(deck).name
+    shutil.copy(_ROOT / deck, path)
+    argv = sys.argv
+    sys.argv = ["sbeam", str(path)]
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            main()
+    finally:
+        sys.argv = argv
+    lines = path.with_suffix(".f06").read_text().splitlines()
+    joined = [ln for ln in lines if _JOINED.search(ln)]
+    assert not joined, f"{len(joined)} lines, the first: {joined[0]!r}"
+    assert sum("E+" in ln or "E-" in ln for ln in lines) > 10      # the gate is not blind

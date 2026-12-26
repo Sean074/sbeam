@@ -127,12 +127,12 @@ class TestF06Sol101:
 
 
 def _data_rows(block: str) -> list[list[float]]:
-    """The 13-wide numeric cells of each data row of a CBAR stress block, in order."""
+    """The 14-wide numeric cells of each data row of a CBAR stress block, in order."""
     rows = []
     for line in block.splitlines()[4:]:
         if not line.strip():
             break
-        cells = [line[16 + 13 * k:16 + 13 * (k + 1)] for k in range(7)]
+        cells = [line[16 + 14 * k:16 + 14 * (k + 1)] for k in range(7)]
         rows.append([float(c) for c in cells if c.strip()])
     return rows
 
@@ -208,7 +208,7 @@ class TestF06BarStressAllRecoveryPoints:
         assert len(lines) == 2
         assert lines[0][:14].strip() == "1"
         assert lines[1][:14].strip() == ""
-        assert lines[1][16 + 13 * 4:16 + 13 * 5].strip() == ""
+        assert lines[1][16 + 14 * 4:16 + 14 * 5].strip() == ""
         rows = _data_rows(self._stress_block())
         assert len(rows[0]) == 7 and len(rows[1]) == 6
 
@@ -243,7 +243,7 @@ def _spcforce_row(content: str, gid: int) -> list[float]:
     line = next((l for l in block.splitlines() if l.startswith(prefix)), None)
     assert line is not None, f"No SPCFORCE row for grid {gid}"
     vals = line[len(prefix):]
-    return [float(vals[13 * i:13 * (i + 1)]) for i in range(6)]
+    return [float(vals[14 * i:14 * (i + 1)]) for i in range(6)]
 
 
 def _write(bulk, cc, result) -> str:

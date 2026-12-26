@@ -254,6 +254,9 @@ quadrature at every frequency.
 | Eq. (5a) | Forces and reactions over the whole structure sum to zero with 8 and with 16 modes, restrained and free in plunge | same |
 | Eq. (11), (12) | $\int S_a\,df = w_g^{2}$; RMS and $N_0$ of a one-mode system | same |
 | Free aircraft in a long gust | The quasi-steady plunge equation, integrated outside the solver | same |
+| The discrete-gust solution as a whole, Eq. (1) to (9) | The modal equations integrated in time with the pressure operator at $k = 0$, at a speed where the run has $k < 2\cdot10^{-4}$: 16 modes, tip deflection and root loads | same |
+| Free in plunge and pitch with elastic modes, at the flight speed | The same time integration: the solver's peaks are smaller by the lag of the lift, and the difference halves when the gust is twice as long | same |
+| Lateral gust on a model with a fin; a section cut over aerodynamic boxes | The same time integration | same |
 | Eq. (13) | $\rho = \pm 1$ and 0 on constructed transfer functions | same |
 
 No printed MSC or ZAERO result gates the response itself: MSC's example HA146C uses

@@ -179,7 +179,7 @@ Full command tables: `02_card_reference.md`, "Case Control Keywords".
 | MONPNT1 names | An aerodynamic and a structural MONPNT1 may not share a NAME: output is keyed by name | May share a name | QRG p.2303–2304 remark 2 (#86) | refused | — |
 | `MONPNT3` | Refused: no grid point forces | Sums grid point forces to a monitor point | QRG p.2307–2308 | refused | #103 |
 | Monitor output | Columns TOTAL, AERO, INERTIA, APPLIED, REACTION; type printed as `MONPNT1` (aerodynamic) or `MONPNT3` (structural) | Columns RIGID AIR, ELASTIC RESTRAINED, INERTIAL, RIGID APPLIED, ELASTIC APPLIED; aerodynamic and structural headings | AAUG p.236, p.238 | defect | #103 |
-| f06 layouts | MSC's layout for the blocks listed in `03`/`04`/`05c`; not a byte-for-byte copy. Comparison with MSC goes through OP2/pyNastran | — | #90 | by design | #93 |
+| f06 layouts | MSC's layout for the blocks listed in `03`/`04`/`05c`; not a byte-for-byte copy: every number is in a cell of 14 with a leading blank (`03`, ".f06 Output"). Comparison with MSC goes through OP2/pyNastran | — | #90 | by design | #93 |
 
 ---
 

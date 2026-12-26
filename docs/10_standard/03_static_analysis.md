@@ -329,6 +329,11 @@ One function, `recover_line_elements`, serves SOL 101, both SOL 144 paths and MA
 
 Output sections written to `results.f06`:
 
+**Numbers.** In every solution's f06 a number is 13 characters (`1PE13.6`) in a cell of
+14, so a blank always leads it: a row splits on blanks, and a negative value never abuts
+the cell before it. One owner, `f06_writer._FIELD_W`; guard
+`tests/results/test_f06_column_alignment.py`.
+
 - **Bulk data read and not used** — first in the file, only when the deck holds a card this run does not use (#153; see `02_card_reference.md`, "Cards a run does not use")
 
 0. **Grid Point Weight Generator** — only with `PARAM,GRDPNT` (#90; see `02_card_reference.md`, PARAM)
@@ -341,9 +346,9 @@ Output sections written to `results.f06`:
    element (DEF-M18 #21; values per "CBAR End Forces and Moments" above):
 
    ```
-          ELEMENT      BEND-MOMENT END-A         BEND-MOMENT END-B             - SHEAR -                 AXIAL
-              ID.        PLANE 1      PLANE 2      PLANE 1      PLANE 2      PLANE 1      PLANE 2        FORCE       TORQUE
-                1   1.000000E+04 2.000000E+04 9.000000E+03 1.800000E+04 1.000000E+03 2.000000E+03 5.000000E+03 0.000000E+00
+          ELEMENT       BEND-MOMENT END-A           BEND-MOMENT END-B               - SHEAR -                   AXIAL
+              ID.         PLANE 1       PLANE 2       PLANE 1       PLANE 2       PLANE 1       PLANE 2         FORCE        TORQUE
+                1    1.000000E+04  2.000000E+04  9.000000E+03  1.800000E+04  1.000000E+03  2.000000E+03  5.000000E+03  0.000000E+00
    ```
 
 6. **CBAR Stresses** — the NASTRAN/MSC `STRESSES IN BAR ELEMENTS (CBAR)` block, **two rows per
@@ -352,10 +357,10 @@ Output sections written to `results.f06`:
    (0, 0) prints `0.000000E+00`. The `M.S.-T`/`M.S.-C` columns are reserved and blank.
 
    ```
-          ELEMENT            SA1          SA2          SA3          SA4        AXIAL       SA-MAX       SA-MIN    M.S.-T
-              ID.            SB1          SB2          SB3          SB4       STRESS       SB-MAX       SB-MIN    M.S.-C
-                1  -5.692188E+06-1.897396E+06 5.692188E+06 1.897396E+06 5.000000E+04 5.742188E+06-5.642188E+06
-                   -5.122969E+06-1.707656E+06 5.122969E+06 1.707656E+06              5.172969E+06-5.072969E+06
+          ELEMENT             SA1           SA2           SA3           SA4         AXIAL        SA-MAX        SA-MIN        M.S.-T
+              ID.             SB1           SB2           SB3           SB4        STRESS        SB-MAX        SB-MIN        M.S.-C
+                1   -5.692188E+06 -1.897396E+06  5.692188E+06  1.897396E+06  5.000000E+04  5.742188E+06 -5.642188E+06
+                    -5.122969E+06 -1.707656E+06  5.122969E+06  1.707656E+06                5.172969E+06 -5.072969E+06
    ```
 
    Both blocks are shared verbatim by SOL 144 (trim) and the MANVR critical-sample f06.
@@ -365,9 +370,9 @@ Output sections written to `results.f06`:
    Forces and Stresses" above (tension / right-hand torque positive).
 
    ```
-          ELEMENT          AXIAL
-              ID.          FORCE       TORQUE
-                1   1.000000E+03 1.000000E+01
+          ELEMENT           AXIAL
+              ID.           FORCE        TORQUE
+                1    1.000000E+03  1.000000E+01
    ```
 
 8. **Rod Stresses** — `STRESSES IN ROD ELEMENTS`, same split by card type. `AXIAL STRESS =

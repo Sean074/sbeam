@@ -25,11 +25,13 @@ from sbeam.results.noise import quiet, quiet6
 
 # Width of one numeric column in the f06 listing.  Column headers must be laid
 # out on this same width or they drift off their data (DEF-M7).
-_FIELD_W = 13
+#: One numeric cell: 13 characters of ``1PE13.6`` behind a blank, so that a negative
+#: value never abuts the cell before it and a row splits on blanks (#148).
+_FIELD_W = 14
 
 
 def _fmt(val: float) -> str:
-    """Format a float in NASTRAN 13.6E style."""
+    """Format a float as ``1PE13.6`` in a cell of ``_FIELD_W``: a blank always leads."""
     return f"{val:{_FIELD_W}.6E}"
 
 
@@ -708,7 +710,7 @@ def _rfa_lines(rfa: RfaSet) -> list[str]:
             lines.append(f"{j:>10}{_fmt(float(beta))}")
         lines.append(_hdr("      ZONE", "CAERO1", "X-REF"))
         for j, (eid, x) in enumerate(zip(fit.zone_ids, fit.zone_x_ref), start=1):
-            lines.append(f"{j:>10}{eid:>13}{_fmt(x)}")
+            lines.append(f"{j:>10}{eid:>{_FIELD_W}}{_fmt(x)}")
         lines.append(_hdr("    MATRIX", "FIT ERROR", "SLOPE ERROR"))
         for name, term in (("Q_HH", fit.hh), ("Q_HG", fit.hg), ("Q_LH", fit.lh),
                            ("Q_LG", fit.lg)):
@@ -932,7 +934,7 @@ def _build_f06_sol144_text(
     lines.append("")
     lines.append(f"      TRIM SOLUTION: {result.trim_mode.upper()}")
     lines.append("")
-    lines.append(f"{'ID':>10}   {'LABEL':<12}{'TYPE':<18}{'TRIM STATUS':<14}{'VALUE OF UX':>13}")
+    lines.append(f"{'ID':>10}   {'LABEL':<12}{'TYPE':<18}{'TRIM STATUS':<14}{'VALUE OF UX':>{_FIELD_W}}")
     lines.append(f"{'':>10}   {'INTERCEPT':<12}{'RIGID BODY':<18}{'FIXED':<14}{_fmt(1.0)}")
     card_ids = {a.label: (a.id, "RIGID BODY") for a in bulk.aestats.values()}
     card_ids.update({a.label: (a.id, "CONTROL SURFACE") for a in bulk.aesurfs.values()})
@@ -1013,9 +1015,10 @@ def _build_f06_sol144_text(
     # variable's normalwash); sbeam has no RIGID SPLINED column.  URDD columns have no
     # unrestrained entry (they are the mean-axis accelerations): N/A.  CX/CY/CZ and CMY
     # are /(Q·SREF) and /(Q·SREF·CREF); CMX and CMZ /(Q·SREF·BREF).
-    lines.append(f"      {'TRIM VARIABLE':<16}{'COEFFICIENT':<13}{'RIGID':>13}"
-                 f"{'ELASTIC':>13}{'ELASTIC':>13}")
-    lines.append(f"      {'':<29}{'':>13}{'RESTRAINED':>13}{'UNRESTRAINED':>13}")
+    lines.append(f"      {'TRIM VARIABLE':<16}{'COEFFICIENT':<13}{'RIGID':>{_FIELD_W}}"
+                 f"{'ELASTIC':>{_FIELD_W}}{'ELASTIC':>{_FIELD_W}}")
+    lines.append(f"      {'':<29}{'':>{_FIELD_W}}{'RESTRAINED':>{_FIELD_W}}"
+                 f"{'UNRESTRAINED':>{_FIELD_W}}")
     for label in sorted(result.trim_vars.keys()):
         rg = result.rigid_derivs.get(label, {})
         el = result.restrained_derivs.get(label, {})
@@ -1394,6 +1397,7 @@ def _build_f06_sol144_maneuver_text(
 # private builders would otherwise silently break those cross-module imports.
 # shared with the SOL 146 block (results/f06_sol146.py)
 fmt = _fmt
+hdr = _hdr
 headings = _headings
 build_f06_sol101_text = _build_f06_sol101_text
 build_f06_sol103_text = _build_f06_sol103_text

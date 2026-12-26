@@ -5,6 +5,7 @@ Fourier method against a closed form, G4 the gust spectra and the RMS / N₀ int
 G5 the refusals, G7 a free aircraft in a long gust, G8 the correlation coefficient.
 """
 import math
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -22,8 +23,10 @@ from sbeam.aero.coupling import build_qaa
 from sbeam.model.dynamic import Tabrndg
 from sbeam.model.maneuver import Tabled1
 from sbeam.parser.bdf_reader import parse_bdf
+from sbeam.solver.sol103 import run_sol103
 from sbeam.solver.sol146 import (
-    fourier_coefficients, fourier_series, random_statistics, rms_and_n0, run_sol146,
+    fourier_coefficients, fourier_series, random_statistics, rigid_modes, rms_and_n0,
+    run_sol146,
 )
 
 DECK = Path(__file__).parent.parent / "integration" / "bdf" / "v30_goland_gust.bdf"
@@ -45,6 +48,97 @@ def _run(tmp_path, edits=(), name="case.bdf", mach=0.0):
 
 def _channel(result, tag):
     return [c.tag for c in result.channels].index(tag)
+
+
+def _one_minus_cosine(length_s: float, peak: float) -> tuple[str, np.ndarray, np.ndarray]:
+    """A TABLED1 15 of a 1 − cos pulse, and its points."""
+    ts = np.linspace(0.0, length_s, 41)
+    ys = 0.5 * peak * (1.0 - np.cos(2.0 * np.pi * ts / length_s))
+    pairs = [f"{t:.6f}, {y:.8f}" for t, y in zip(ts, ys)] + [f"{length_s + 0.5:.6f}, 0.0"]
+    rows = ["+, " + ", ".join(pairs[i:i + 4]) for i in range(0, len(pairs), 4)]
+    rows[-1] += ", ENDT"
+    return "TABLED1, 15\n" + "\n".join(rows), ts, ys
+
+
+TRIANGLE = "TABLED1, 15\n+, 0.0, 0.0, 0.1, 0.5, 0.2, 0.0, 0.3, 0.0, ENDT"
+
+
+class _TimeMarch:
+    """The modal equations of a gust run integrated in time, with quasi-steady
+    aerodynamics: the pressure operator at k = 0 acting on the instantaneous incidence
+    (slope, less the plunge rate over V, plus the gust angle each box sees at its own
+    delay).  Nothing of the Fourier method or of the frequency loop is used:
+
+        m·ü + g·ωn·m·u̇ + m·ωn²·u = q·W·P(0)·(slope·u − plunge·u̇/V + α_g(t − (x − x0)/V))
+
+    The nodal force is the aerodynamic one less M·Φ·(ü + g·ωn·u̇), the summation of
+    forces of the solver.  Exact for the run as V → ∞ at fixed q (k → 0); at a real
+    speed it leaves out the lag of the lift, which is the difference to expect.
+    """
+
+    def __init__(self, cc, bulk, aero, res, *, v, g, alpha, ts, ys, x0=-5.0, q=6125.0,
+                 direction=(0.0, 0.0, 1.0)):
+        gi = build_grid_index(bulk)
+        modes = run_sol103(bulk, cc.subcases[0])
+        phi = np.asarray(modes.mode_shapes, dtype=float)
+        lam = np.asarray(modes.eigenvalues, dtype=float)
+        lam = np.where(rigid_modes(bulk, gi, phi), 0.0, lam)
+        m = np.asarray(modes.generalized_masses, dtype=float)
+        wn = np.sqrt(lam)
+        p0 = pressure_operator(aero, 0.0, 1.83).real
+        g_load = aero.require_g_load()
+        slope = aero.require_g_slope() @ phi
+        plunge = aero.require_g_cp() @ phi
+        w = (g_load @ phi).T @ aero.skj
+        n_z = np.array([b.normal for b in aero.boxes]) @ np.asarray(direction)
+        x = np.array([b.colloc[0] for b in aero.boxes])
+        n = len(m)
+
+        def gust(t):
+            return alpha * n_z * np.interp(t - (x - x0) / v, ts, ys, left=0.0, right=0.0)
+
+        def rhs(t, y):
+            u, du = y[:n], y[n:]
+            force = q * (w @ (p0 @ (slope @ u - plunge @ du / v + gust(t))))
+            return np.concatenate([du, force / m - lam * u - g * wn * du])
+
+        sol = solve_ivp(rhs, (0.0, res.times[-1]), np.zeros(2 * n), t_eval=res.times,
+                        rtol=1e-9, atol=1e-12, max_step=2e-3, method="DOP853")
+        u, du = sol.y[:n], sol.y[n:]
+        ddu = np.array([rhs(t, sol.y[:, i])[n:] for i, t in enumerate(res.times)]).T
+        m_phi = np.asarray(assemble_global_mass(bulk) @ phi)
+        self.grid_index, self.phi, self.u, self.ddu = gi, phi, u, ddu
+        #: (n_t, 6·n_grid) nodal forces: aerodynamic, inertia and modal damping
+        self.force = np.array([
+            q * (g_load.T @ (aero.skj @ (p0 @ (slope @ u[:, i] - plunge @ du[:, i] / v
+                                               + gust(t)))))
+            - m_phi @ (ddu[:, i] + g * wn * du[:, i]) for i, t in enumerate(res.times)])
+        #: (n_t, n_box, 3) aerodynamic force on each box
+        self.box = np.array([
+            q * (aero.skj @ (p0 @ (slope @ u[:, i] - plunge @ du[:, i] / v + gust(t))))
+            for i, t in enumerate(res.times)]).reshape(len(res.times), -1, 3)
+        self.box_y = np.array([b.force_point[1] for b in aero.boxes])
+        self.y = {gid: grid.y for gid, grid in bulk.grids.items()}
+        self.z = {gid: grid.z for gid, grid in bulk.grids.items()}
+
+    def motion(self, gid, component, derivative=0):
+        row = self.phi[6 * self.grid_index[gid] + component - 1]
+        return row @ (self.ddu if derivative == 2 else self.u)
+
+    def fin_root(self):
+        """Side force FY and bending MX = −z·FY + Mx about the root of the forces on
+        grids 202 and 203."""
+        rows = np.array([6 * self.grid_index[gid] + 1 for gid in (202, 203)])
+        z = np.array([self.z[gid] for gid in (202, 203)])
+        fy = self.force[:, rows]
+        return fy.sum(axis=1), -(fy * z).sum(axis=1) + self.force[:, rows + 2].sum(axis=1)
+
+    def starboard_root(self):
+        """Shear FZ and bending MX about the root of the forces on grids 2 to 13."""
+        rows = np.array([6 * self.grid_index[gid] + 2 for gid in range(2, 14)])
+        y = np.array([self.y[gid] for gid in range(2, 14)])
+        fz = self.force[:, rows]
+        return fz.sum(axis=1), (fz * y).sum(axis=1) + self.force[:, rows + 1].sum(axis=1)
 
 
 #: the deck as a harmonic gust of unit angle, from f = 0
@@ -171,6 +265,37 @@ class TestFourierMethod:
 
 # ---------------------------------------------------------------------------
 # G4: gust spectra, RMS and N0
+    def test_g3_discrete_gust_through_the_solver_against_time_integration(self, tmp_path):
+        """G3 through ``run_sol146`` (#148): the clamped wing with 16 modes in a 1 − cos
+        gust of 0.4 s, at V = 10⁶ m/s and the deck's q, so that k < 2·10⁻⁴ and the
+        aerodynamics are steady.  The modal equations are then ordinary differential
+        equations, integrated here in time (``_TimeMarch``).  The frequency list (to
+        17 Hz at 0.125 Hz, a period of 8 s) holds the gust, and g = 0.1 damps the
+        response within the period.  Tolerance of the note, 0.5 % of the peak; measured
+        0.02 % on the tip deflection and 0.08 % on the root shear."""
+        v = 1.0e6
+        table, ts, ys = _one_minus_cosine(0.4, 0.5)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")              # PARAM,Q against the AERO card
+            cc, bulk, aero, res = _run(tmp_path, (
+                ("AERO, 0, 100.0,", f"AERO, 0, {v},"),
+                ("GUST, 10, 11, 0.05, -5.0, 100.0", f"GUST, 10, 11, 0.05, -5.0, {v}"),
+                ("FREQ1, 12, 0.25, 0.25, 67", "FREQ1, 12, 0.125, 0.125, 135"),
+                ("TSTEP, 13, 400, 0.01", "TSTEP, 13, 300, 0.01"),
+                ("+, 0.0, 0.03, 100.0, 0.03, ENDT", "+, 0.0, 0.10, 100.0, 0.10, ENDT"),
+                (TRIANGLE, table)))
+        assert res.decay < 2.0e-3 and len(res.mode_frequencies_hz) == 16
+        ref = _TimeMarch(cc, bulk, aero, res, v=v, g=0.10, alpha=0.05, ts=ts, ys=ys)
+        tip = ref.motion(13, 3)
+        assert np.abs(res.grid_history(13, 3, derivative=0) - tip).max() \
+            < 5.0e-3 * np.abs(tip).max()
+        shear, bending = ref.starboard_root()
+        for tag, expected in (("ROOTS FZ", shear), ("ROOTS MX", bending)):
+            got = res.load_history[:, _channel(res, tag)]
+            assert np.abs(got - expected).max() < 5.0e-3 * np.abs(expected).max(), tag
+        assert np.abs(shear).max() > 5.0e3                # a real load: 8.1 kN
+
+
 # ---------------------------------------------------------------------------
 
 class TestRandom:
@@ -345,15 +470,6 @@ class TestFreeAircraft:
             ("FREQ1, 12, 0.25, 0.25, 67", "FREQ1, 12, 0.125, 0.125, 159"),
             ("TSTEP, 13, 400, 0.01", "TSTEP, 13, 300, 0.01"))
 
-    @staticmethod
-    def _one_minus_cosine(length_s: float, peak: float) -> str:
-        ts = np.linspace(0.0, length_s, 41)
-        ys = 0.5 * peak * (1.0 - np.cos(2.0 * np.pi * ts / length_s))
-        pairs = [f"{t:.6f}, {y:.8f}" for t, y in zip(ts, ys)] + [f"{length_s + 0.5:.6f}, 0.0"]
-        rows = ["+, " + ", ".join(pairs[i:i + 4]) for i in range(0, len(pairs), 4)]
-        rows[-1] += ", ENDT"
-        return "TABLED1, 15\n" + "\n".join(rows)
-
     def test_g7_plunge_acceleration_is_the_quasi_steady_one(self, tmp_path):
         """G7: a rigid aircraft free in plunge (5435 kg on 22.3 m²), gust 50 chords long
         (0.915 s), 2 m/s.
@@ -366,7 +482,7 @@ class TestFreeAircraft:
         the motion of the aircraft matters, and the gate would fail without it.
         """
         t_g, alpha = 0.915, 0.02
-        table = self._one_minus_cosine(t_g, 1.0)
+        table = _one_minus_cosine(t_g, 1.0)[0]
         _, bulk, aero, res = _run(tmp_path, self.FREE + (
             ("TABLED1, 15\n+, 0.0, 0.0, 0.1, 0.5, 0.2, 0.0, 0.3, 0.0, ENDT", table),
             ("GUST, 10, 11, 0.05, -5.0, 100.0", f"GUST, 10, 11, {alpha}, -5.0, 100.0")))
@@ -397,6 +513,46 @@ class TestFreeAircraft:
         assert 0.6 < accel_qs.max() / (a * alpha * v) < 0.85
         assert res.decay < 0.01
 
+    @pytest.mark.parametrize("length_s, lag", [(0.915, 0.028), (1.83, 0.014)])
+    def test_g7_free_in_plunge_and_pitch_with_elastic_modes(self, tmp_path, length_s, lag):
+        """G7 as the note states it (#148): an aircraft free in plunge and pitch (the
+        wings joined at the root, 5000 kg and 8000 kg·m² 0.6 m ahead of the beam, so
+        the centre of gravity is ahead of the aerodynamic centre), two rigid-body and
+        four elastic modes, in a 1 − cos gust of 50 and of 100 chords.
+
+        The reference is the quasi-steady time integration ``_TimeMarch`` at the same
+        V = 100 m/s.  It leaves out the lag of the lift, so the solver's peaks are the
+        smaller, by an amount that halves when the gust is twice as long: measured 2.6
+        to 2.9 % at 50 chords and 1.1 to 1.4 % at 100, on the accelerations of the root
+        and on the root shear and bending of a wing alike.  Gate: the note's 5 %, the
+        sign, and the measured deficit within a third."""
+        table, ts, ys = _one_minus_cosine(length_s, 1.0)
+        cc, bulk, aero, res = _run(tmp_path, (
+            ("SPC1, 1, 123456, 1, 101", "SPC1, 1, 1246, 1\nRBE2, 900, 1, 123456, 101\n"
+             "CONM2, 950, 1, , 5000.0, -0.6, 0.0, 0.0\n+, 1000.0, , 8000.0, , , 1000.0"),
+            ("EIGRL, 1, , , 16", "EIGRL, 1, , , 6"),
+            ("FREQ1, 12, 0.25, 0.25, 67", "FREQ1, 12, 0.0625, 0.0625, 271"),
+            ("TSTEP, 13, 400, 0.01", "TSTEP, 13, 600, 0.01"),
+            (TRIANGLE, table),
+            ("GUST, 10, 11, 0.05, -5.0, 100.0", "GUST, 10, 11, 0.02, -5.0, 100.0")))
+        assert res.n_rigid == 2 and len(res.mode_frequencies_hz) == 6
+        assert res.decay < 1.0e-3
+        ref = _TimeMarch(cc, bulk, aero, res, v=100.0, g=0.03, alpha=0.02, ts=ts, ys=ys)
+        shear, bending = ref.starboard_root()
+        pairs = {
+            "heave acceleration": (res.grid_history(1, 3, derivative=2),
+                                   ref.motion(1, 3, derivative=2)),
+            "pitch acceleration": (res.grid_history(1, 5, derivative=2),
+                                   ref.motion(1, 5, derivative=2)),
+            "root shear": (res.load_history[:, _channel(res, "ROOTS FZ")], shear),
+            "root bending": (res.load_history[:, _channel(res, "ROOTS MX")], bending),
+        }
+        for name, (got, expected) in pairs.items():
+            for peak in (np.max, np.min):
+                deficit = 1.0 - peak(got) / peak(expected)
+                assert 0.0 < deficit < 0.05, (name, deficit)
+                assert deficit == pytest.approx(lag, rel=0.33), (name, deficit)
+
     def test_frequency_zero_is_refused_with_a_free_mode(self, tmp_path):
         with pytest.raises(ValueError, match="rigid-body mode"):
             _run(tmp_path, HARMONIC + self.FREE[:3] + (
@@ -405,7 +561,7 @@ class TestFreeAircraft:
     def test_wing_loads_return_to_zero(self, tmp_path):
         """After the gust the free aircraft flies on unloaded: the root shear ends at
         zero although the aircraft has moved."""
-        table = self._one_minus_cosine(0.915, 1.0)
+        table = _one_minus_cosine(0.915, 1.0)[0]
         _, _, _, res = _run(tmp_path, self.FREE[:-1] + (
             ("TSTEP, 13, 400, 0.01", "TSTEP, 13, 800, 0.01"),
             ("TABLED1, 15\n+, 0.0, 0.0, 0.1, 0.5, 0.2, 0.0, 0.3, 0.0, ENDT", table)))
@@ -447,6 +603,68 @@ class TestGustDirection:
         assert np.allclose(gust_incidence(aero, 0.3, lateral, 0.2),
                            n_y * np.exp(-0.3j * (x - 0.2)))
         assert np.abs(gust_incidence(aero, 0.3, np.array([0.0, 0.0, 1.0]), 0.0)).max() < 1e-12
+
+    #: a fin 3 m aft, clamped at its root, two bays to z = 2, its own panel and monitor
+    FIN = (("SPC1, 1, 123456, 1, 101", "SPC1, 1, 123456, 1, 101, 201\n"
+            "GRID, 201, , 3.0, 0.0, 0.0\nGRID, 202, , 3.0, 0.0, 1.0\n"
+            "GRID, 203, , 3.0, 0.0, 2.0\n"
+            "CBAR, 202, 1, 201, 202, 1.0, 0.0, 0.0\nCBAR, 203, 1, 202, 203, 1.0, 0.0, 0.0\n"
+            "CONM2, 1202, 202, , 10.0\nCONM2, 1203, 203, , 10.0\n"
+            "CAERO1, 4001, 10, 0, 4, 4, 0, 0, 1\n+, 2.6, 0.0, 0.0, 1.0, 2.6, 0.0, 2.0, 1.0\n"
+            "CORD2R, 6, 0, 3.0, 0.0, 0.0, 3.0, -1.0, 0.0\n+, 4.0, 0.0, 0.0\n"
+            "SET1, 12, 201, 202, 203\n"
+            "SPLINE2, 302, 4001, 4001, 4016, 12, 0.0, 1.0, 6\n+, 0.0, 0.0\n"
+            "AECOMP, FIN, SET1, 22\nSET1, 22, 202, 203\n"
+            "MONPNT1 FINR    fin about its root\n+, 123456, FIN, 0, 3.0, 0.0, 0.0"),)
+    #: the gust along +y of the basic system, reference point at x = −5
+    SIDE = (("AERO, 0, 100.0, 1.83, 1.225, 0, 0",
+             "AERO, 5, {v}, 1.83, 1.225, 0, 0\n"
+             "CORD2R, 5, 0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0\n+, 1.0, 0.0, 0.0"),)
+
+    @pytest.mark.parametrize("lateral", [True, False])
+    def test_gust_on_a_model_with_a_fin_end_to_end(self, tmp_path, lateral):
+        """A SOL 146 run with ``AERO ACSID`` on a model that has a fin (#148): a lateral
+        gust loads the fin; a vertical gust loads the wing and, by symmetry, not the fin.
+
+        The loaded surface is scored against the time integration ``_TimeMarch`` at
+        V = 10⁶ m/s (steady aerodynamics, as in G3): 0.5 % of the peak.  Under the
+        lateral gust the wings are not unloaded: the loaded fin induces an upwash on one
+        wing and a downwash on the other, so their loads are equal and opposite, 2 % of
+        the fin's, and the reference has them too."""
+        v = 1.0e6
+        table, ts, ys = _one_minus_cosine(0.4, 0.5)
+        frame = ((self.SIDE[0][0], self.SIDE[0][1].format(v=v)),) if lateral else (
+            ("AERO, 0, 100.0,", f"AERO, 0, {v},"),)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            cc, bulk, aero, res = _run(tmp_path, self.FIN + frame + (
+                ("GUST, 10, 11, 0.05, -5.0, 100.0", f"GUST, 10, 11, 0.05, -5.0, {v}"),
+                ("FREQ1, 12, 0.25, 0.25, 67", "FREQ1, 12, 0.125, 0.125, 135"),
+                ("TSTEP, 13, 400, 0.01", "TSTEP, 13, 300, 0.01"),
+                ("+, 0.0, 0.03, 100.0, 0.03, ENDT", "+, 0.0, 0.10, 100.0, 0.10, ENDT"),
+                (TRIANGLE, table)))
+        direction = (0.0, 1.0, 0.0) if lateral else (0.0, 0.0, 1.0)
+        assert np.allclose(res.gust_direction, direction)
+        ref = _TimeMarch(cc, bulk, aero, res, v=v, g=0.10, alpha=0.05, ts=ts, ys=ys,
+                         direction=direction)
+        fin = dict(zip(("FINR FY", "FINR MX"), ref.fin_root()))
+        wing = dict(zip(("ROOTS FZ", "ROOTS MX"), ref.starboard_root()))
+        loaded, quiet = (fin, wing) if lateral else (wing, fin)
+        size = max(np.abs(res.load_history[:, _channel(res, tag)]).max() for tag in loaded)
+        for tag, expected in loaded.items():
+            got = res.load_history[:, _channel(res, tag)]
+            assert np.abs(expected).max() > 100.0, tag
+            assert np.abs(got - expected).max() < 5.0e-3 * np.abs(expected).max(), tag
+        for tag, expected in quiet.items():
+            got = res.load_history[:, _channel(res, tag)]
+            if not lateral:
+                assert np.abs(got).max() < 1e-9 * size, tag
+                continue
+            port = res.load_history[:, _channel(res, tag.replace("ROOTS", "ROOTP"))]
+            mirror = -1.0 if tag.endswith("FZ") else 1.0     # MX of the port wing: −y·Fz
+            assert np.abs(got - mirror * port).max() < 1e-9 * size, tag
+            assert 0.005 * size < np.abs(got).max() < 0.1 * size, tag
+            assert np.abs(got - expected).max() < 5.0e-3 * np.abs(expected).max(), tag
 
     def test_streamwise_or_skewed_frame_is_refused(self, tmp_path):
         with pytest.raises(ValueError, match="x axis of ACSID 5 is not basic"):
@@ -776,3 +994,64 @@ class TestReviewMessages:
             aero, 0.0, np.array([0.0, 1.0, 0.0]), 0.0)
         assert np.abs(steady).max() > 1.0
         assert np.abs(gust.real - steady).max() < 1.0e-12 * np.abs(steady).max()
+
+
+class TestInputsTheReviewDidNotVerify:
+    """#148 item 7."""
+
+    def test_monsect_over_an_aelist_component(self, tmp_path):
+        """A section cut over a component of aerodynamic boxes carries the aerodynamic
+        force alone: at each station, the sum over the starboard boxes outboard of it.
+        Scored against the box forces of ``_TimeMarch`` at V = 10⁶ m/s (as G3): 0.5 %
+        of the peak.  It is not the cut over the grids, which has the inertia too."""
+        v = 1.0e6
+        table, ts, ys = _one_minus_cosine(0.4, 0.5)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            cc, bulk, aero, res = _run(tmp_path, (
+                ("AERO, 0, 100.0,", f"AERO, 0, {v},"),
+                ("GUST, 10, 11, 0.05, -5.0, 100.0", f"GUST, 10, 11, 0.05, -5.0, {v}"),
+                ("FREQ1, 12, 0.25, 0.25, 67", "FREQ1, 12, 0.125, 0.125, 135"),
+                ("TSTEP, 13, 400, 0.01", "TSTEP, 13, 300, 0.01"),
+                ("+, 0.0, 0.03, 100.0, 0.03, ENDT", "+, 0.0, 0.10, 100.0, 0.10, ENDT"),
+                (TRIANGLE, table),
+                ("MAT1, 1,", "AELIST, 40, 2001, THRU, 2048\nAECOMP, SBOX, AELIST, 40\n"
+                             "MONSECT, AIRS, , SBOX, 0, 2\n+, 0.0, 3.0\n"
+                             "MONSECT, ALLS, , STBD, 0, 2\n+, 0.0, 3.0\nMAT1, 1,")))
+        ref = _TimeMarch(cc, bulk, aero, res, v=v, g=0.10, alpha=0.05, ts=ts, ys=ys)
+        tags = [c.tag for c in res.channels]
+        for station in (0.0, 3.0):
+            expected = ref.box[:, (ref.box_y > station) & (ref.box_y < 6.2), 2].sum(axis=1)
+            got = res.load_history[:, tags.index(f"AIRS @ {station:g} Vz")]
+            assert np.abs(expected).max() > 1.0e3
+            assert np.abs(got - expected).max() < 5.0e-3 * np.abs(expected).max(), station
+            grids = res.load_history[:, tags.index(f"ALLS @ {station:g} Vz")]
+            assert np.abs(grids - got).max() > 0.02 * np.abs(got).max()
+
+    def test_a_tabled1_under_rload1_scales_each_frequency(self, tmp_path):
+        """``RLOAD1`` TC and TD name ``TABLED1`` tables of frequency: the gust angle at
+        each frequency is WG·(C(f) + i·D(f)), the tables read linearly between their
+        points and extrapolated from the end segment; the report prints the response
+        with that scale."""
+        _, _, _, unit = _run(tmp_path, HARMONIC)
+        _, _, _, shaped = _run(tmp_path, HARMONIC[1:] + (
+            ("TLOAD1, 11, 14, , , 15", "RLOAD1, 11, 14, , , 15, 17\n"
+             "TABLED1, 15\n+, 0.0, 1.0, 10.0, 3.0, ENDT\n"
+             "TABLED1, 17\n+, 0.0, 0.5, 4.0, 0.5, 8.0, -0.5, ENDT"),), name="shaped.bdf")
+        f = np.asarray(unit.frequencies_hz)
+        c = 1.0 + 0.2 * f                                    # beyond 10 Hz: extrapolated
+        d = np.where(f <= 4.0, 0.5, 0.5 - 0.25 * (f - 4.0))
+        assert f.max() > 10.0
+        assert np.allclose(unit.input_spectrum, 1.0)         # WG = 1, C = 1, D = 0
+        assert np.allclose(shaped.input_spectrum, c + 1j * d, rtol=1e-12)
+        assert np.array_equal(shaped.h_load, unit.h_load)    # per unit gust angle
+
+    @pytest.mark.parametrize("field, card", [("XAXIS", "TABLED1, 15, LOG"),
+                                             ("YAXIS", "TABLED1, 15, , LOG")])
+    def test_a_log_axis_of_tabled1_is_refused(self, tmp_path, field, card):
+        """MSC's ``TABLED1`` has LINEAR and LOG axes; sbeam reads LINEAR only and
+        refuses LOG by name, under ``RLOAD1`` as under ``TLOAD1``."""
+        with pytest.raises(ValueError, match=f"TABLED1 15.*{field}"):
+            _run(tmp_path, HARMONIC[1:] + (
+                ("TLOAD1, 11, 14, , , 15", "RLOAD1, 11, 14, , , 15\n"
+                 f"{card}\n+, 0.0, 1.0, 10.0, 3.0, ENDT"),))

@@ -66,7 +66,8 @@ def _three_sample_result():
 # --------------------------------------------------------------------------- #
 
 def test_static_monitor_block_is_unchanged():
-    """The defaults reproduce the pre-#2 block exactly (byte-identical gate)."""
+    """The defaults reproduce the pre-#2 block: no source line, no totals; numeric cells
+    of 14 (a blank, then 1PE13.6; #148)."""
     lines = []
     _monitor_block(lines, _sample_monitors())
     text = "\n".join(lines)
@@ -75,7 +76,7 @@ def test_static_monitor_block_is_unchanged():
     assert "( S A M P L E" not in text
     i = next(k for k, ln in enumerate(lines) if "MONITOR MWING" in ln)
     assert lines[i + 2].strip().startswith("FX")
-    assert lines[i + 3].startswith("        " + f"{0.0:13.6E}")
+    assert lines[i + 3].startswith("        " + f"{0.0:14.6E}")
 
 
 def test_transient_monitor_block_prints_the_contribution_split():

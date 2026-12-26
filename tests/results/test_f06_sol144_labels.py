@@ -139,12 +139,12 @@ class TestHingeMoments:
         assert "TOTAL (TRIM)" not in f06
         derivs = f06[f06.index("H I N G E   M O M E N T   D E R I V A T I V E S"):
                      f06.index("C O N T R O L   S U R F A C E   P O S I T I O N")]
-        assert "RIGID   RESTRAINED" in derivs
+        assert "RIGID    RESTRAINED" in derivs
         row = next(l for l in derivs.splitlines() if l.strip().startswith("ANGLEA"))
-        assert [float(row[22:35]), float(row[35:48])] == pytest.approx([2.482515e3, 2.417875e3])
+        assert [float(row[22:36]), float(row[36:50])] == pytest.approx([2.482515e3, 2.417875e3])
         trimmed = f06[f06.index("C O N T R O L   S U R F A C E   P O S I T I O N"):]
         row = next(l for l in trimmed.splitlines() if l.strip().startswith("ELEV"))
-        assert [float(row[22:35]), float(row[35:48])] == pytest.approx([4.917114e-1, 5.083026e3])
+        assert [float(row[22:36]), float(row[36:50])] == pytest.approx([4.917114e-1, 5.083026e3])
 
 
 class TestBoxIds:

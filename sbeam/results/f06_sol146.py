@@ -13,12 +13,16 @@ import numpy as np
 from sbeam.solver.unused import mkaero1_reason
 from sbeam.model.bulk_data import BulkData
 from sbeam.parser.case_control import CaseControl
-from sbeam.results.f06_writer import fmt as _fmt, headings as _headings
+from sbeam.results.f06_writer import fmt as _fmt, hdr as _hdr, headings as _headings
 from sbeam.solver.sol146 import LoadChannel, Sol146Result
 
 _KIND = {"TRANSIENT": "DISCRETE GUST BY THE FOURIER METHOD",
          "FREQUENCY": "HARMONIC GUST: FREQUENCY RESPONSE",
          "RANDOM": "CONTINUOUS TURBULENCE: RANDOM RESPONSE"}
+
+
+#: the heading over ``_channel_label``, cell for cell
+_LEAD = f"      {'TYPE':<8}{'NAME':<10}{'STATION':<12}{'COMP':>6}"
 
 
 def _channel_label(ch: LoadChannel) -> str:
@@ -59,7 +63,7 @@ def build_f06_sol146_text(case_control: CaseControl, bulk: BulkData, result: Sol
     lines.append("")
     lines.append("      M O D E S")
     lines.append("")
-    lines.append("            MODE       FREQUENCY (HZ)     DAMPING g")
+    lines.append(_hdr(f"      {'MODE':>10}", "FREQ (HZ)", "DAMPING g"))
     for i, (fn, g) in enumerate(zip(r.mode_frequencies_hz, r.modal_damping_g), start=1):
         rigid = "     RIGID BODY" if i <= r.n_rigid else ""
         lines.append(f"      {i:>10}{_fmt(fn)}{_fmt(g)}{rigid}")
@@ -87,8 +91,7 @@ def build_f06_sol146_text(case_control: CaseControl, bulk: BulkData, result: Sol
         lines.append("                          L O A D   E N V E L O P E   O V E R   T H E   "
                      "O U T P U T   T I M E S")
         lines.append("")
-        lines.append("      TYPE    NAME           STATION  COMP            MAX          "
-                     "T-MAX            MIN          T-MIN")
+        lines.append(_hdr(_LEAD, "MAX", "T-MAX", "MIN", "T-MIN"))
         # round-off on a channel that carries no load is written as zero (as #126)
         hist = np.where(np.abs(r.load_history) < 1.0e-9 * float(np.max(np.abs(
             r.load_history), initial=0.0)), 0.0, r.load_history)
@@ -102,8 +105,8 @@ def build_f06_sol146_text(case_control: CaseControl, bulk: BulkData, result: Sol
             cols = [n for n, ch in enumerate(r.channels) if ch.name == name]
             kind = r.channels[cols[0]].source
             lines.append(f"      MONITOR {name:<8}  {kind}      T I M E   H I S T O R Y")
-            lines.append("            TIME     GUST ANGLE"
-                         + "".join(f"{r.channels[c].component:>15}" for c in cols))
+            lines.append(_hdr("", "TIME", "GUST ANGLE",
+                              *(r.channels[c].component for c in cols)))
             for m, t in enumerate(r.times):
                 lines.append(_fmt(t) + _fmt(r.gust_history[m])
                              + "".join(_fmt(hist[m, c]) for c in cols))
@@ -112,8 +115,7 @@ def build_f06_sol146_text(case_control: CaseControl, bulk: BulkData, result: Sol
         assert r.input_spectrum is not None
         lines.append("                          P E A K   F R E Q U E N C Y   R E S P O N S E")
         lines.append("")
-        lines.append("      TYPE    NAME           STATION  COMP      MAGNITUDE    "
-                     "PHASE (DEG)      FREQUENCY")
+        lines.append(_hdr(_LEAD, "MAGNITUDE", "PHASE (DEG)", "FREQUENCY"))
         h = r.h_load * r.input_spectrum[:, None]
         h = np.where(np.abs(h) < 1.0e-9 * float(np.max(np.abs(h), initial=0.0)), 0.0, h)
         for n, ch in enumerate(r.channels):
@@ -131,8 +133,7 @@ def build_f06_sol146_text(case_control: CaseControl, bulk: BulkData, result: Sol
         lines.append("")
         lines.append("                          R A N D O M   R E S P O N S E")
         lines.append("")
-        lines.append("      TYPE    NAME           STATION  COMP            RMS        "
-                     "N0 (HZ)")
+        lines.append(_hdr(_LEAD, "RMS", "N0 (HZ)"))
         # round-off is written as zero (#126): a load 1e-9 of the largest is not a load
         floor = 1.0e-9 * float(np.max(r.load_rms, initial=0.0))
         for n, ch in enumerate(r.channels):

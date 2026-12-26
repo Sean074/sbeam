@@ -1,0 +1,1 @@
+- Every number in an f06 is in a cell of 14 characters with a leading blank, so negative values no longer run into the column before (was 13). SOL 146 gates added: the solver against time integration, an aircraft free in plunge and pitch, a lateral gust on a fin, a section cut over aero boxes (#148).

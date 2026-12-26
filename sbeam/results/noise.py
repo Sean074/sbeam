@@ -26,7 +26,7 @@ Why ``NOISE_FLOOR = 1e-10``
       decades above that, because another library can do worse.
     * What it costs.  A real value below the floor is written as zero too.  The
       transient flagship deck has some: spanwise displacements at 1e-10 of the
-      largest displacement.  The listings carry 7 significant digits (``13.6E``),
+      largest displacement.  The listings carry 7 significant digits (``1PE13.6``),
       a resolution of 5e-7 of a value, so such a value is more than three decades
       under the resolution of the values it is written beside, and no sum formed
       from the written values can resolve it.
