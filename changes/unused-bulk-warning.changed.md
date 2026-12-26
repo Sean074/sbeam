@@ -1,1 +1,0 @@
-- Every f06 now opens with the bulk data the run read and did not use (a set no subcase selects, a property or table no card names, an aerodynamic model the solution does not build), with the reason; the same is warned on the terminal. The job still runs (#153).

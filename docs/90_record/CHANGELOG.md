@@ -7,6 +7,32 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## 0.6.0 -- 2026-12-25
+
+### Breaking changes
+
+- Every number in an f06 is in a cell of 14 characters with a leading blank, so negative values no longer run into the column before (was 13). SOL 146 gates added: the solver against time integration, an aircraft free in plunge and pitch, a lateral gust on a fin, a section cut over aero boxes (#148).
+
+### Added
+
+- `RFAFIT` fits the `MKAERO1` table with Roger's rational functions and writes the coefficients into the modal export's OP4, with gust columns and monitor-load rows, for a time-domain aeroelastic model. `A0` is held at Q(0) and the low-frequency damping slope is matched, which removes the fit's low-frequency drift. `sbeam.solver.rfa.state_space` assembles the state matrices (#147).
+- SOL 145 solves flutter by the PK method: `FLUTTER`, `FLFACT` and `FMETHOD` in MSC's layouts, doublet-lattice aerodynamics at each iterated reduced frequency, MSC's flutter summary in the f06 with a table of flutter and divergence speeds, `<stem>_flutter.csv`, and V-g and V-f plots in the viewer (#149).
+- **SOL 146 dynamic gust response**: a discrete gust by the Fourier method (`TLOAD1`),
+  a harmonic gust (`RLOAD1`) and continuous turbulence (`RANDPS`, `TABRNDG`, `TABRND1`),
+  vertical or lateral, with doublet-lattice aerodynamics at every frequency. Monitor and
+  section-cut loads: time histories, envelopes, RMS, N₀, correlation coefficients. MSC's
+  HA146C does not run (#16).
+
+### Changed
+
+- `RFAFIT` warns when a monitor load's own row is fitted more than 2 % away from the table, naming the loads and whether to raise `NLAG` or `NGUST`; the report prints the fit error of each load. Surfaces in tandem need more roots than the defaults (#151).
+- Every f06 now opens with the bulk data the run read and did not use (a set no subcase selects, a property or table no card names, an aerodynamic model the solution does not build), with the reason; the same is warned on the terminal. The job still runs (#153).
+
+### Fixed
+
+- A subcase's mass case (`MASSCASE` or MSC's `MASSSET`) is the mass of every solution: SOL 101 and 103 read it and solved at the base mass without a message; SOL 145 and 146 refused it; a `GRAV` load in SOL 144 used the base mass. Case control a solution does not act on is listed in the f06 (#157).
+- SOL 145: the report defines the DAMPING column for oscillatory and real roots (the real-root number is MSC's printed one, half the g of its Eq. 2-176) and names a speed whose roots do not number twice the modes; the divergence gate is scored on the run's own modes; `PARAM,LMODES` given twice is refused in either order (#152).
+
 ## 0.5.0 -- 2026-12-25
 
 ### Added

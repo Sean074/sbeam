@@ -1,1 +1,0 @@
-- A subcase's mass case (`MASSCASE` or MSC's `MASSSET`) is the mass of every solution: SOL 101 and 103 read it and solved at the base mass without a message; SOL 145 and 146 refused it; a `GRAV` load in SOL 144 used the base mass. Case control a solution does not act on is listed in the f06 (#157).

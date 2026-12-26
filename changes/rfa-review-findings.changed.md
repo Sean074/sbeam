@@ -1,1 +1,0 @@
-- `RFAFIT` warns when a monitor load's own row is fitted more than 2 % away from the table, naming the loads and whether to raise `NLAG` or `NGUST`; the report prints the fit error of each load. Surfaces in tandem need more roots than the defaults (#151).
