@@ -118,4 +118,5 @@ class BulkData:
     flfacts:  dict[int, Flfact] = field(default_factory=dict)
     # PARAM,LMODES (lowest modes kept) and PARAM,VREF (divisor of the printed velocity)
     param_lmodes: Optional[int] = None
+    param_lmodes_given: bool = False      # a PARAM,LMODES card was read (0 is the default)
     param_vref: Optional[float] = None

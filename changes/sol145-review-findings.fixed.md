@@ -1,0 +1,1 @@
+- SOL 145: the report defines the DAMPING column for oscillatory and real roots (the real-root number is MSC's printed one, half the g of its Eq. 2-176) and names a speed whose roots do not number twice the modes; the divergence gate is scored on the run's own modes; `PARAM,LMODES` given twice is refused in either order (#152).

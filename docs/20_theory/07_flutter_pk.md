@@ -96,17 +96,44 @@ $$
 g = 2\gamma = \frac{2\operatorname{Re} p}{\operatorname{Im} p}, \tag{6}
 $$
 
-positive for an unstable root. For a real root the damping is the decay rate referred to
-the distance travelled in chords ([MSC-AAUG-2021-3] Eq. 2-176 p. 79), which MSC's flutter
-summary prints as
+positive for an unstable root.
+
+For a real root there is no frequency to refer the decay to. An amplitude $e^{pt}$ halves
+(or doubles) in the time $\ln 2/|p|$, in which the aircraft travels $V\ln 2/|p|$, that is
+$V \ln 2/(|p|\,\bar c)$ chord lengths. sbeam prints the reciprocal of that distance, with
+the sign of $p$:
 
 $$
-g = \frac{p\,\bar c}{\ln 2\; V}. \tag{7}
+\text{DAMPING} = \frac{p\,\bar c}{\ln 2\; V}. \tag{7}
 $$
 
-Form (7) is taken from the numbers of an MSC.NASTRAN flutter summary, where it holds to
-five figures on every real root (`tests/solver/test_sol145.py`, G3). It is not checked
-against the printed form of Eq. 2-176, which the copy read does not render legibly.
+This is the number MSC NASTRAN prints in the DAMPING column for a real root: it holds to
+five figures on every real root of an MSC flutter summary
+(`tests/solver/test_sol145.py`, G3). Three statements of it differ by factors of two, and
+a reader comparing sources needs all three:
+
+| Where | Real-root damping | Against (7) |
+|---|---|---|
+| MSC's flutter summary, as printed | $p\,\bar c/(\ln 2\,V)$ | 1 |
+| [MSC-AAUG-2021-3] Eq. 2-176 p. 79: $g = 2\gamma = 2p\bar c/((\ln 2)V)$ | $2p\,\bar c/(\ln 2\,V)$ | 2 |
+| [ZAERO-TM-9-2] Eq. 7.32 p. 7-11, for $k = 0$: $2\gamma = \mathrm{Re}(g)\,(L/V)/\ln 2$, $L$ the reference length, in general the semichord | written with $L$ where MSC has $\bar c$ | ½ when $L = \bar c/2$ and $\mathrm{Re}(g)$ is the decay rate in 1/s |
+
+MSC's guide describes the quantity in words as "the decay rate coefficient, which is the
+distance travelled (measured in chord lengths) to half (or double) amplitude" (p. 79):
+that is (7), the $\gamma$ of a real root, and its equation doubles it to $g = 2\gamma$ as
+for an oscillatory root. The summary prints it undoubled. sbeam follows the summary, so
+that its numbers compare with an MSC run; (7) is half the $g$ of Eq. 2-176. The guide
+itself calls that $g$ "a mathematical artifice" (p. 79).
+
+**Roots at zero.** An aircraft free in plunge and pitch has two roots at zero that are
+not independent: its height, and a steady climb at zero incidence, in which the height
+grows linearly. A repeated root of that kind is split by round-off into a pair
+$\pm\sqrt{\varepsilon}$, with $\varepsilon$ the relative error of the matrices, so its
+computed value is far above the round-off itself and has either sign. On matrices held
+in single precision the pair is of order $10^{-4}$ to $10^{-3}$ in $|p|\bar c/2V$ (the
+root MSC prints as POINT 1 for the BAH wing with a tail); in double precision it is of
+order $10^{-7}$. SOL 145 counts a root below $10^{-4}$ as such a root and does not list
+it (`10_standard/05e_sol145_flutter.md` §3).
 
 ## 5. Flutter and divergence speeds
 

@@ -98,6 +98,10 @@ class FlutterCurve:
     crossings: list[FlutterCrossing] = field(default_factory=list)
     #: (branch, speed) of each curve whose first listed root is already unstable
     born_unstable: list[tuple[int, float]] = field(default_factory=list)
+    #: (speed, roots found − 2·modes) where the two differ: the real roots are those of
+    #: k = 0 and each oscillatory root is at its own k, so a pair that is real with one
+    #: set of aerodynamics and oscillatory with the other is counted twice or not at all
+    miscount: list[tuple[float, int]] = field(default_factory=list)
 
     def point(self, n: int) -> list[FlutterRoot]:
         """POINT ``n`` (from 1) of the summary: the n-th root at each speed that has one."""
@@ -388,6 +392,11 @@ def solve_curve(mass: FloatArray, damp: FloatArray, stiff: FloatArray, q_form: Q
     follow_branches(roots)
     curve = FlutterCurve(mach=mach, density_ratio=density_ratio, density=rho,
                          velocities=list(velocities), roots=roots, n_zero=n_zero)
+    order = 2 * int(np.asarray(mass).shape[0])
+    for v, r, nz in zip(velocities, roots, n_zero):
+        found = nz + sum(1 if x.is_real else 2 for x in r)
+        if found != order:
+            curve.miscount.append((v, found - order))
     find_crossings(curve)
     return curve
 

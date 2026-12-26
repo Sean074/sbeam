@@ -81,7 +81,8 @@ The steps are MSC's ([MSC-AAUG-2021-3] p. 79–81; `sol145.pk_roots`):
 aircraft's position in heave, or a motion in the plane of the lattice, which the air does
 not restore. Such roots are counted and the count is printed; they are not listed. A
 lattice with no in-plane force does not resolve motion that slow (a phugoid or a spiral
-mode), so a small root of either sign there would mean nothing.
+mode), so a small root of either sign there would mean nothing. The size of the floor
+is explained in `20_theory/07_flutter_pk.md` §4.
 
 ## 4. The report
 
@@ -101,9 +102,12 @@ with fewer roots has fewer points. The order is MSC's, but a root's number is MS
 where the two list the same roots below it: sbeam leaves out the roots at zero (§3) and
 lists the stable real roots.
 
-**Damping.** For an oscillatory root `g = 2·Re p/Im p`, positive when unstable. For a
-real root `g = p·c̄/(ln 2·V)` ([MSC-AAUG-2021-3] Eq. 2-176 p. 79, as MSC's summary prints
-it), with `KFREQ` 0 and `1./KFREQ` printed as `9.9999996E+24`.
+**Damping.** Positive when unstable. For an oscillatory root it is `g = 2·Re p/Im p`. For
+a real root it is `p·c̄/(ln 2·V)`: the reciprocal of the distance, in chords, travelled to
+half or double amplitude. That is the number MSC's summary prints, and half the `g` of
+[MSC-AAUG-2021-3] Eq. 2-176 p. 79 (`20_theory/07_flutter_pk.md` §4 compares the forms).
+The report states both definitions above the summary. A real root has `KFREQ` 0 and
+`1./KFREQ` printed as `9.9999996E+24`.
 
 **Crossings.** Roots are followed from one speed to the next by continuity of the
 eigenvalue (`follow_branches`: the pairing with the least total |Δp|, real with real and
@@ -115,6 +119,12 @@ or `END`. The accuracy is that of a straight line between two listed speeds: lis
 closely near a crossing. A damping within 1e-9 of zero is no sign (a mode the air does
 not load); a crossing is taken between the signed speeds on either side of it. A root already unstable where it is first listed has no crossing and is named
 on its own line.
+
+**Count of roots.** The real roots are those of the k = 0 solution and each oscillatory
+root is at its own k, so a pair that is real with one set of aerodynamics and oscillatory
+with the other is listed twice or not at all. Where the roots found at a speed (listed,
+plus those at zero) do not number twice the modes, a line under the crossings names the
+speed and the difference.
 
 `<stem>_flutter.csv` holds every listed root (`10_export_schemas.md` §9). The viewer plots
 damping and frequency against velocity from the same result (`06_viewer.md`).

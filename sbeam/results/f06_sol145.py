@@ -79,6 +79,10 @@ def _crossings(curve: FlutterCurve, r: Sol145Result) -> list[str]:
         count = str(zeros[0]) if len(zeros) == 1 else f"{zeros[0]} TO {zeros[-1]}"
         lines.append(f"      ROOTS AT ZERO (RIGID-BODY MOTION THE AIR DOES NOT RESTORE), "
                      f"NOT LISTED: {count}")
+    for v, n in curve.miscount:
+        lines.append(f"      AT VELOCITY {_fmt(v / r.vref).strip()} THE ROOTS FOUND ARE "
+                     f"{abs(n)} {'MORE' if n > 0 else 'FEWER'} THAN TWICE THE MODES: A "
+                     "ROOT IS REAL AT k = 0 AND OSCILLATORY AT ITS OWN k, OR THE REVERSE.")
     lines.append("")
     return lines
 
@@ -105,6 +109,10 @@ def build_f06_sol145_text(case_control: CaseControl, bulk: BulkData, result: Sol
                  "(NO INTERPOLATION IN k).")
     lines.append("      ROOTS ARE LISTED REAL ROOTS FIRST, THEN IN ORDER OF FREQUENCY; A POINT "
                  "IS A PLACE IN THAT ORDER.")
+    lines.append("      DAMPING, POSITIVE WHEN UNSTABLE. OSCILLATORY ROOT: g = 2 RE(p)/IM(p)."
+                 " REAL ROOT (KFREQ = 0): p*REFC/(LN 2 * V), THE")
+    lines.append("      RECIPROCAL OF THE DISTANCE IN CHORDS TO HALF OR DOUBLE AMPLITUDE, AS "
+                 "MSC PRINTS IT: HALF THE g OF EQ. 2-176 OF MSC'S GUIDE.")
     lines.append("")
     lines.append("      M O D E S")
     lines.append("")

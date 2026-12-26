@@ -3987,7 +3987,7 @@ of the MSC Nastran 2024.1 QRG):
 | `INREL` | value ≠ 0 | −1, −2, −4 request inertia relief in static analysis (p.888); sbeam's SOL 101 has none, so the deck would run constrained or singular (#69) |
 | `G` | value ≠ 0 | uniform structural damping coefficient (p.884); sbeam has no structural damping (#69) |
 | `W3`, `W4` | value ≠ 0 | convert structural damping to viscous damping in transient analysis (p.956) (#69) |
-| `LMODES` | value ≠ 0, outside the bulk data of a SOL 145 deck | number of lowest modes kept in a modal formulation (p.895); sbeam takes the mode count from EIGRL `ND` (#69). SOL 145 reads it (#149) |
+| `LMODES` | value ≠ 0, outside the bulk data of a SOL 145 deck | number of lowest modes kept in a modal formulation (p. 861); sbeam takes the mode count from EIGRL `ND` (#69). SOL 145 reads it (#149) |
 
 These PARAMs change no result sbeam computes and are accepted with the warning
 `BDF card 'PARAM,X' ignored (reason)`:

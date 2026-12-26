@@ -184,6 +184,22 @@ class TestCurves:
         curve = self._curve([(1.0, [-1e-14 + 50j]), (2.0, [2e-14 + 50j])])
         assert curve.crossings == [] and curve.born_unstable == []
 
+    def test_roots_that_do_not_number_twice_the_modes_are_reported(self) -> None:
+        """Qᴿ = a·k² with the mass the air adds near the structure's own: the root of
+        k = 0 is found, and the count is right; a list one root short is flagged."""
+        args = (np.eye(1), np.zeros((1, 1)), np.array([[900.0]]),
+                lambda k: np.array([[complex(0.5 * k * k, 0.0)]]), 2.0, 1.2)
+        curve = solve_curve(*args, [30.0])
+        assert curve.miscount == []
+        short = solve_curve(np.eye(2), np.zeros((2, 2)), np.diag([900.0, 0.0]),
+                            lambda k: np.zeros((2, 2), dtype=complex), 2.0, 1.2, [30.0])
+        assert short.miscount == [] and short.n_zero == [2]
+        curve.roots[0].clear()
+        from sbeam.results.f06_sol145 import _crossings
+        curve.miscount = [(30.0, -2)]
+        text = "\n".join(_crossings(curve, type("R", (), {"vref": 1.0})()))
+        assert "AT VELOCITY 3.000000E+01 THE ROOTS FOUND ARE 2 FEWER THAN TWICE" in text
+
     def test_a_neutral_listed_speed_does_not_hide_the_crossing(self) -> None:
         """Damping −, 0, + over three speeds: one onset, between the signed speeds."""
         curve = self._curve([(1.0, [-1 + 50j]), (2.0, [0 + 50j]), (3.0, [1 + 50j])])
@@ -311,6 +327,30 @@ class TestAgainstMscOnItsOwnMatrices:
                 assert (row[0], row[4], row[6]) == (0.0, 0.0, 0.0)
                 assert got.eigenvalue.real == pytest.approx(row[5], rel=1e-4)
                 assert got.damping == pytest.approx(row[3], rel=1e-4)
+
+    def test_g3_point_1_is_the_root_at_zero_with_the_same_damping_form(self, msc) -> None:
+        """The note's G3 names POINT 1 (g = 3.146e-4 at 4774.3 m/s).  It is the
+        rigid-body root near zero (ruled, #152: sbeam counts such a root and does not
+        list it).  MSC's damping for every row of it is p·c̄/(ln 2·V) of the printed
+        eigenvalue: the form sbeam uses for a real root.
+
+        The root itself is not a number to gate.  An aircraft free in plunge and pitch
+        has a double root at zero (height, and a steady climb at zero incidence), which
+        round-off splits into ± the square root of the error: MSC prints one root of
+        |p|·c̄/2V between 1e-4 and 2e-3; on the same single-precision matrices sbeam
+        finds a ± pair of 1.5e-5 at 4774 m/s."""
+        points, lam, q_forms = msc
+        rows = [r for mach in (0.0, 0.2) for r in points[(1, mach)]]
+        assert len(rows) == 52
+        for k, _inv, v, g, f, re_p, im_p in rows:
+            assert (k, f, im_p) == (0.0, 0.0, 0.0)
+            assert 9e-5 < abs(re_p) * self.REFC / (2.0 * v) < 3e-3
+            assert re_p * self.REFC / (math.log(2.0) * v) == pytest.approx(g, rel=2e-5)
+        _roots, n_zero = pk_roots(np.eye(10), np.zeros((10, 10)), np.diag(lam),
+                                  q_forms[0.0], self.REFC, self.RHO, 4774.2998)
+        assert n_zero == 2
+        first = points[(1, 0.0)][0]
+        assert (first[2], first[3]) == pytest.approx((4774.3, 3.146e-4), rel=1e-3)
 
 
 # ---------------------------------------------------------------------------
@@ -462,10 +502,14 @@ class TestGoland:
         assert any("lowest 6 of 20" in n for n in r.notes)
 
     def test_g6_divergence_is_the_static_one(self, goland) -> None:
-        """The speed at which a real root crosses zero against the lowest q of
-        K φ = q·Q φ on the a-set (the eigenproblem of SOL 144 DIVERG, no modes).
-        Listed speeds 2 % apart; modal truncation to 20 modes is the rest."""
-        _cc, bulk, _r = goland
+        """The speed at which a real root crosses zero against the static eigenproblem
+        K φ = q·Q(k = 0) φ.  On the 20 modes of the run the two are one equation
+        (p = 0 in Eq. 2-172): 1e-3, the straight line between speeds 2 % apart.  On the
+        a-set, with no modes (the eigenproblem of SOL 144 DIVERG), the modal speed is
+        0.9 % high: truncation to 20 modes (281.04 with 20, 278.62 with 40, 278.58 with
+        80 against 278.58; review of #149)."""
+        from sbeam.solver.sol103 import run_sol103
+        cc0, bulk, _r = goland
         gi = build_grid_index(bulk)
         cache = AeroCache(bulk, gi)
         red = reduce_to_aset(bulk, gi, 1)
@@ -480,7 +524,17 @@ class TestGoland:
         curve = _quiet_run(bulk2, cc.subcases[0]).curves[0]
         div = [c for c in curve.crossings if c.kind == "DIVERGENCE"]
         assert div and div[0].direction == "ONSET" and div[0].frequency == 0.0
-        assert div[0].velocity == pytest.approx(v_div, rel=0.01)
+        # the same equation on the modes of the run
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            modes = run_sol103(bulk, cc0.subcases[0])
+        phi = np.asarray(modes.mode_shapes)
+        k_hh = np.diag(np.asarray(modes.generalized_masses) * np.asarray(modes.eigenvalues))
+        q_hh = phi.T @ np.asarray(qgg_at(cache.get(0.5), 0.0, 1.83)) @ phi
+        inv_q = np.linalg.eigvals(np.linalg.solve(k_hh, q_hh.real))
+        v_modal = math.sqrt(2.0 / (1.225 * max(x.real for x in inv_q if abs(x.imag) < 1e-9)))
+        assert div[0].velocity == pytest.approx(v_modal, rel=1e-3)
+        assert 0.005 < v_modal / v_div - 1.0 < 0.01          # truncation, and its sign
 
     def test_modal_aero_is_the_gaf_export(self, goland) -> None:
         """Q_hh from the pressure chain equals Φᵀ Q_gg Φ of the GAF export at k > 0 and

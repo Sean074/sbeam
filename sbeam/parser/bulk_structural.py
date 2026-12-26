@@ -806,10 +806,11 @@ def _handle_param(fields: list[str], bulk: BulkData) -> None:
             lmodes = to_int(value_s) if value_s else 0
             if lmodes < 0:
                 raise ValueError(f"PARAM,LMODES,{value_s}: the value must be >= 0")
-            if bulk.param_lmodes not in (None, lmodes):
+            if bulk.param_lmodes_given and (bulk.param_lmodes or 0) != lmodes:
                 raise ValueError("PARAM,LMODES is given twice with different values")
             # 0 is MSC's default (every computed mode): it asks for nothing
-            bulk.param_lmodes = lmodes or bulk.param_lmodes
+            bulk.param_lmodes_given = True
+            bulk.param_lmodes = lmodes or None
         else:
             vref = to_float_or_none(value_s)
             if vref is None or not vref > 0.0:
@@ -914,7 +915,7 @@ _REFUSED_PARAMS: dict[str, tuple[float, str]] = {
     "W4": (0.0, "W4 converts element structural damping to viscous damping in transient "
                 "analysis (QRG p.956), and sbeam has no structural damping"),
     "LMODES": (0.0, "LMODES is the number of lowest modes kept in a modal formulation "
-                    "(QRG p.895); sbeam reads it in the bulk data of a SOL 145 deck "
+                    "([MSC-QRG-2024-1] p. 861); sbeam reads it in the bulk data of a SOL 145 deck "
                     "only, and otherwise takes the mode count from EIGRL ND"),
 }
 

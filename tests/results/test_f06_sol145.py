@@ -67,6 +67,10 @@ class TestMscLayout:
             got = summary_row(root)
             # 1/k: MSC divides its unrounded k; the printed k has four decimals
             assert got[:14] == ln[:14] and got[34:] == ln[34:]
+            if k > 0.0:
+                # the printed k is within 5e-5 of the k MSC divided
+                assert float(got[14:34]) == pytest.approx(float(ln[14:34]),
+                                                          rel=5.1e-5 / k + 1e-6)
             if k == 0.0:
                 real += 1
                 assert got == ln
@@ -106,6 +110,14 @@ class TestReport:
         import dataclasses
         short = dataclasses.replace(result, nvalue=3)
         assert build_f06_sol145_text(cc, bulk, short, 1).count("FLUTTER  SUMMARY") == 3
+
+    def test_damping_is_defined_for_both_kinds_of_root(self, run) -> None:
+        """Ruled (#152): the report says what the DAMPING column holds."""
+        cc, bulk, result = run
+        text = build_f06_sol145_text(cc, bulk, result, 1)
+        assert "OSCILLATORY ROOT: g = 2 RE(p)/IM(p). REAL ROOT (KFREQ = 0): " \
+               "p*REFC/(LN 2 * V), THE" in text
+        assert "HALF THE g OF EQ. 2-176 OF MSC'S GUIDE." in text
 
     def test_crossings_table(self, run) -> None:
         cc, bulk, result = run

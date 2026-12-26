@@ -212,3 +212,9 @@ def test_suport_is_refused() -> None:
     """Rigid-body modes are those the SPC set leaves free, as in SOL 146 (review of
     #149)."""
     assert "SUPORT is not acted on in SOL 145" in _faults(("ENDDATA", "SUPORT, 1, 3\nENDDATA"))
+
+
+@pytest.mark.parametrize("first, second", [("0", "2"), ("2", "0")])
+def test_lmodes_twice_with_different_values_is_refused_whatever_the_order(first, second):
+    with pytest.raises(ValueError, match="PARAM,LMODES is given twice"):
+        _deck(("ENDDATA", f"PARAM, LMODES, {first}\nPARAM, LMODES, {second}\nENDDATA"))
