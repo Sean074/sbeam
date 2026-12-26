@@ -715,6 +715,18 @@ def _rfa_lines(rfa: RfaSet) -> list[str]:
             if term is not None:
                 slope = _fmt(term.slope_error) if name in ("Q_HH", "Q_LH") else ""
                 lines.append(f"{name:>10}{_fmt(term.fit_error)}{slope}")
+        if rfa.channels and fit.lh is not None and fit.lh.row_error is not None:
+            # the error of each load against its own largest value (#151)
+            lg_rows = (fit.lg.row_error if fit.lg is not None
+                       and fit.lg.row_error is not None else None)
+            lines.append(f"{'      LOAD':<34}{'FIT ERROR Q_LH':>16}{'FIT ERROR Q_LG':>16}")
+            for j, ch in enumerate(rfa.channels):
+                e_h = float(fit.lh.row_error[j])
+                e_g = float(lg_rows[j]) if lg_rows is not None else 0.0
+                if e_h == 0.0 and e_g == 0.0:
+                    continue                  # a component the air does not load
+                flag = "   ABOVE 2 %: RAISE NLAG OR NGUST" if max(e_h, e_g) > 0.02 else ""
+                lines.append(f"      {ch.tag:<28}{_fmt(e_h):>16}{_fmt(e_g):>16}{flag}")
         lines.append("")
     if rfa.channels:
         lines.append(f"      MONITOR-LOAD ROWS: {len(rfa.channels)} (ORDER IN THE RFA CSV FILE)")

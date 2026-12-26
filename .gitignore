@@ -42,6 +42,8 @@ Projects
 *.f06
 !tests/integration/data/*.f06
 *_flutter.csv
+*_qhh.csv
+*_rfa.csv
 *.op2
 *.aero_loads.bdf
 *.maneuver_loads.bdf

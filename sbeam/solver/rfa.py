@@ -39,6 +39,12 @@ Floats = Union[Sequence[float], FloatArray]
 SLOPE_K = 1.0e-3
 #: A fit error above this fraction of a matrix's largest element warns (note D6)
 FIT_WARN = 0.05
+#: A monitor load whose own row is fitted worse than this fraction of its largest value
+#: warns (#151): the tolerance of the design note's gate on loads (G7, 2 %).  The
+#: matrix-wide measure does not see a load that is small in the matrix: on a wing with a
+#: tail the tail's rows are 2.6 to 4.9 % out at the default roots (its loads 5 to 6 %
+#: from SOL 146) with the matrices at 0.3 and 1.0 %.
+LOAD_FIT_WARN = 0.02
 #: A slope error above this fraction warns when the slope constraint is on
 SLOPE_WARN = 0.01
 #: Condition number of the least-squares columns (each scaled to unit length) above which
@@ -319,6 +325,12 @@ def build_rfa_set(bulk: BulkData, grid_index: dict[int, int], sc: SubcaseControl
                 scale = float(np.abs(ref).max(initial=0.0))
                 term.slope_error = 0.0 if scale == 0.0 else float(
                     np.abs(low_frequency_slope(term, roots) - ref).max()) / scale
+            if i >= 2:                    # a load matrix: one row per monitor load
+                used = gust_roots if gust else roots
+                miss = np.abs(evaluate(term, ks, used) - q).max(axis=(0, 2))
+                size = np.abs(q).max(axis=(0, 2))
+                loaded = size > 1.0e-9 * float(size.max(initial=0.0))
+                term.row_error = np.where(loaded, miss / np.where(loaded, size, 1.0), 0.0)
             return term
 
         hh, hg, lh, lg = fit(0, False), fit(1, True), fit(2, False), fit(3, True)
@@ -335,6 +347,21 @@ def build_rfa_set(bulk: BulkData, grid_index: dict[int, int], sc: SubcaseControl
                     f"% of its largest element away from the table, worst at element "
                     f"{term.worst_element} (limit {100 * FIT_WARN:g} %); use more lag "
                     "roots, or roots placed for this table", UserWarning, stacklevel=2)
+            if term.row_error is not None and channels is not None:
+                poor = [(ch.tag, float(e)) for ch, e in zip(channels, term.row_error)
+                        if e > LOAD_FIT_WARN]
+                if poor:
+                    count, which = ((card.ngust, "NGUST") if name == "Q_lg"
+                                    else (len(roots), "NLAG"))
+                    worst = max(poor, key=lambda t: t[1])
+                    warnings.warn(
+                        f"RFAFIT, Mach {mach:g}: {len(poor)} monitor load"
+                        f"{'s are' if len(poor) > 1 else ' is'} fitted more than "
+                        f"{100 * LOAD_FIT_WARN:g} % of the load's own largest value away "
+                        f"from the table in {name} ({', '.join(t for t, _e in poor)}; "
+                        f"worst {worst[0]} at {100 * worst[1]:.1f} %) with {which} = "
+                        f"{count}: raise {which}. Surfaces in tandem need more roots "
+                        "than a single surface", UserWarning, stacklevel=2)
             if card.slope and term.slope_error > SLOPE_WARN:
                 warnings.warn(
                     f"RFAFIT, Mach {mach:g}: the damping slope of {name} at k = 0 is "

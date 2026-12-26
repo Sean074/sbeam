@@ -748,6 +748,51 @@ class TestWingAndTail:
         for tag in ("TAILS FZ", "TAILS MX"):
             assert 0.03 < _worst(ref, got, tag) < 0.08, tag    # measured 5.4, 5.9 %
 
+    def test_a_poorly_fitted_load_is_warned_by_name(self, wing_tail):
+        """Ruled (#151): no automatic root counts; RFAFIT warns when a monitor load's own
+        row is more than 2 % of its largest value from the table (the tolerance of the
+        note's gate on loads).  The matrix-wide errors here are 0.3 and 1.0 %, under the
+        5 % of the matrix warning; the tail's rows are 2.6 to 4.9 %, the wing's at most
+        1.2 %."""
+        bulk, sc, _ref = wing_tail
+        gi = build_grid_index(bulk)
+        modes = _quiet(run_sol103, bulk, sc)
+
+        def fit_warnings(card):
+            bulk.mkaero1s, bulk.rfafit = [Mkaero1(machs=[0.0], ks=KS[1:])], card
+            try:
+                with warnings.catch_warnings(record=True) as caught:
+                    warnings.simplefilter("always")
+                    rfa = build_rfa_set(bulk, gi, sc, np.asarray(modes.mode_shapes))
+            finally:
+                bulk.mkaero1s, bulk.rfafit = [], None
+            return rfa, [str(w.message) for w in caught if "monitor load" in str(w.message)]
+
+        rfa, said = fit_warnings(Rfafit())
+        assert len(said) == 2                              # Q_lh and Q_lg
+        on_modes = next(m for m in said if "in Q_lh" in m)
+        on_gust = next(m for m in said if "in Q_lg" in m)
+        for message in said:
+            assert "TAILS FZ, TAILS MX, TAILS MY" in message and "ROOTS" not in message
+            assert "3 monitor loads are fitted more than 2 %" in message
+        assert "with NLAG = 4: raise NLAG" in on_modes
+        assert "with NGUST = 8: raise NGUST" in on_gust
+        fit = rfa.fits[0]
+        tags = [ch.tag for ch in rfa.channels]
+        tail = [i for i, t in enumerate(tags) if t.startswith("TAILS") and t[-2:] in ("FZ", "MX", "MY")]
+        wing = [i for i, t in enumerate(tags) if t.startswith("ROOT")]
+        assert 0.02 < fit.lh.row_error[tail].min() and fit.lh.row_error[tail].max() < 0.05
+        assert 0.04 < fit.lg.row_error[tail].min() and fit.lg.row_error[tail].max() < 0.06
+        assert max(fit.lh.row_error[wing].max(), fit.lg.row_error[wing].max()) < 0.015
+        assert fit.lh.fit_error < 0.05 and fit.lg.fit_error < 0.05     # no matrix warning
+
+        rfa, said = fit_warnings(Rfafit(nlag=8, ngust=12))
+        assert said == []
+        assert max(rfa.fits[0].lh.row_error.max(), rfa.fits[0].lg.row_error.max()) < 0.006
+        # raising one of the two clears its own warning only
+        _rfa, said = fit_warnings(Rfafit(nlag=8))
+        assert len(said) == 1 and "raise NGUST" in said[0]
+
     def test_the_delays_are_what_makes_it_work(self, wing_tail):
         """The same state space with the tail's input not delayed beyond the wing's is
         far from SOL 146 on the tail's own load."""

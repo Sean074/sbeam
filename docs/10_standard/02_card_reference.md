@@ -1827,16 +1827,21 @@ RFAFIT  NLAG  SLOPE  NGUST  B1  B2  B3  B4  B5
 - **Surfaces in tandem.** The downwash of a wing reaches a tail after a transport lag
   that is part of Q itself, so the tail's loads need more roots than the defaults:
   `RFAFIT, 8, YES, 12` on a wing with a tail 5.5 m behind it brings them within 1 % of
-  SOL 146, where the defaults leave them 5 to 6 % out. Check the fit errors.
+  SOL 146, where the defaults leave them 5 to 6 % out. sbeam does not choose the root
+  counts: it warns, naming the loads (next item but one).
 - **Refused:** a second `RFAFIT`; a continuation line; NLAG or NGUST outside 1 to 12; NLAG different
   from the count of roots given; a root ≤ 0; two equal roots; a blank field inside the
   root list; SLOPE other than `YES` or `NO`; roots that the table cannot tell apart
   (far above its largest k or far below its smallest: the least squares is then
   ill-conditioned and its lag matrices are not usable).
 - **Warned:** a matrix whose fit is more than 5 % of its largest element away from the
-  table, with the worst element named; a damping slope more than 1 % from the doublet
+  table, with the worst element named; a monitor load whose own row is more than 2 % of
+  that load's largest value away from the table, with the loads named and the count to
+  raise (`NLAG` for the modes' matrix, `NGUST` for the gust's): the matrix-wide measure
+  does not see a load that is small in the matrix, such as a tail's; a damping slope more than 1 % from the doublet
   lattice with `SLOPE = YES` (a root below k = 0.001 does this). The report and
-  `<stem>_rfa.csv` print the errors of each matrix. `state_space` warns when the state
+  `<stem>_rfa.csv` print the errors of each matrix; the report also prints the error of
+  each monitor load. `state_space` warns when the state
   matrix at a flight point has a real positive root.
 - `SLOPE = NO` is for data whose slope is not finite at k = 0 (two-dimensional strip
   aerodynamics); the doublet lattice on a finite wing has a finite slope.

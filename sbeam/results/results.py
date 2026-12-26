@@ -296,6 +296,9 @@ class RfaTerm:
     fit_error: float               # largest |fit − table| over the largest |table|
     slope_error: float = 0.0       # |A1 + ΣEn/βn − Im Q(k1)/k1| over its largest; modes only
     worst_element: tuple[int, ...] = ()   # (row, column) from 1 where fit_error is
+    #: a load matrix only: per row (one monitor load), the largest |fit − table| over
+    #: the largest |table| of that row; 0 for a row the air does not load
+    row_error: Optional[FloatArray] = None
 
 
 @dataclass

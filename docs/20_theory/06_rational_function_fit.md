@@ -134,6 +134,14 @@ and modal-damping force, as SOL 146 sums them.
 - It is not exact at any $k > 0$: a response computed from it differs from the
   frequency-domain one by the fit error, largest in what a gust drives at high reduced
   frequency, because the gust column is the hardest to fit.
+- The fit error is measured two ways. Of a matrix: the largest $|fit - table|$ over the
+  largest element of the matrix. Of a monitor load: the same over the largest value of
+  that load's own row, because a load that is small in the matrix (a tail's beside a
+  wing's) can be poorly fitted while the matrix is well fitted. On a wing with a tail
+  5.5 m behind it the default roots leave the matrices 0.3 and 1.0 % out and the tail's
+  rows 2.6 to 4.9 % out, and its loads 5 to 6 % from the frequency-domain ones; the
+  cause is the transport lag between the surfaces (§4). A row more than 2 % out is
+  warned.
 - Mode-set convergence is as in SOL 146: the loads are those of the modes kept.
 - sbeam assembles the matrices; it does not integrate them in time.
 - Roots far outside the table's range of $k$ make the lag terms copies of one another

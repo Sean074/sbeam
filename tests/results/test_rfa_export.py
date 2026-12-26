@@ -221,6 +221,18 @@ class TestFiles:
         assert worst(145.0) < 1e-9
         assert worst(152.0) > 0.1
 
+    def test_report_gives_the_fit_error_of_each_load(self, run):
+        """#151: each monitor load against its own largest value; the sample's loads are
+        within 2 %, so none is flagged."""
+        stem, _op4, _rows, _header = run
+        text = Path(stem + ".f06").read_text()
+        assert "FIT ERROR Q_LH  FIT ERROR Q_LG" in text
+        rows = [ln.split() for ln in text.splitlines() if ln.startswith("      ROOTS ")
+                or ln.startswith("      ROOTP ")]
+        assert len(rows) == 2 * 6                      # FZ, MX, MY of two roots, two Machs
+        assert all(0.0 < float(x) < 0.02 for r in rows for x in r[2:4])
+        assert "ABOVE 2 %" not in text
+
     def test_without_the_card_nothing_changes(self, tmp_path):
         deck = tmp_path / "plain.bdf"
         deck.write_text(SAMPLE.read_text().replace("RFAFIT, 4, YES\n", ""))
@@ -229,3 +241,65 @@ class TestFiles:
         assert list(op4) == ["MHH", "KHH", "PHIA", "PHIX", "QHHL"]
         assert not (tmp_path / "plain_rfa.csv").exists()
         assert "R F A F I T" not in (tmp_path / "plain.f06").read_text()
+
+
+class TestOtherModels:
+    """Finding 3 of the review of #147 (#151): models the fit had not been run on."""
+
+    def test_a_free_free_model_is_fitted_on_the_geometric_rigid_vectors(self, tmp_path):
+        """The two wings joined at the root and no SPC: one free body, whose six
+        rigid-body modes are the geometric vectors about the C.G. (three translations,
+        then three rotations), scaled to unit generalized mass.
+
+        A rigid translation, a roll and a yaw change no incidence in steady flow, so
+        their columns of the steady matrix are zero; pitch is not.  The inertia operator
+        of the starboard root shear under a unit heave is the mass outboard of the root
+        over √(total mass): 12 of the 26 CONM2s of 16.74923077 kg."""
+        deck = tmp_path / "free.bdf"
+        text = SAMPLE.read_text()
+        for old, new in (("  SPC    = 1\n", ""), ("SPC1, 1, 123456, 1, 101\n", ""),
+                         ("GRID, 101, , 0.0, -0.000000, 0.0\n", ""),
+                         ("CBAR, 101, 1, 101, 102,", "CBAR, 101, 1, 1, 102,"),
+                         ("CONM2, 1101, 101,", "CONM2, 1101, 1,"),
+                         ("SET1, 11, 101, 102,", "SET1, 11, 1, 102,")):
+            assert text.count(old) == 1, old
+            text = text.replace(old, new)
+        deck.write_text(text)
+        _cli(deck)
+        stem = str(deck.with_suffix(""))
+        assert "geometric vectors about the C.G.: yes" in Path(stem + "_dofmap.csv").read_text()
+        op4 = _read_op4_text(stem + ".op4")
+        k = np.diag(op4["KHH"][4])
+        n = len(k)
+        assert np.abs(k[:6]).max() < 1e-9 * k[6]
+        a0 = op4["AHH0"][4][:, :n]                          # the first Mach
+        size = np.abs(a0).max()
+        for column in (0, 1, 2, 3, 5):                      # Tx, Ty, Tz, roll, yaw
+            assert np.abs(a0[:, column]).max() < 1e-9 * size, column
+        assert np.abs(a0[:, 4]).max() > 0.1 * size          # pitch
+        alm = op4["ALM"][4]                                 # rows: ROOTS FX … MZ, ROOTP …
+        m = 16.74923077
+        assert abs(alm[2, 2]) == pytest.approx(12 * m / math.sqrt(26 * m), rel=1e-9)
+        assert abs(alm[1, 1]) == pytest.approx(12 * m / math.sqrt(26 * m), rel=1e-9)
+
+    def test_two_export_subcases_with_different_spc_sets_are_fitted_apart(self, run,
+                                                                          tmp_path):
+        """Each MODEXP subcase gets the fit of its own modes: the clamped subcase equals
+        the one-subcase sample, the unconstrained one has the modes of its own SPC set."""
+        deck = tmp_path / "two.bdf"
+        text = SAMPLE.read_text()
+        one = "SUBCASE 1\n  SPC    = 1\n  METHOD = 1\n  MODEXP(OP4) = 1\n"
+        assert one in text
+        deck.write_text(text.replace(one, one + "SUBCASE 2\n  METHOD = 1\n"
+                                                "  MODEXP(OP4) = 1\n"))
+        _cli(deck)
+        stem = str(deck.with_suffix(""))
+        first, second = (_read_op4_text(f"{stem}_sc{i}.op4") for i in (1, 2))
+        _stem, single, _rows, _header = run
+        for name in ("AHH0", "AHH1", "EHH", "AHG0", "ALH0", "ALM"):
+            ref = single[name][4]
+            assert np.abs(first[name][4] - ref).max() <= 1e-9 * np.abs(ref).max(), name
+        # unconstrained, the two wings of the sample are two bodies: twelve zero modes
+        k2 = np.diag(second["KHH"][4])
+        assert np.abs(k2[:12]).max() < 1e-6 * k2[12]
+        assert np.abs(np.diag(first["KHH"][4])).min() > 1.0
