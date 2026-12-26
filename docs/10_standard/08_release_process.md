@@ -74,8 +74,8 @@ run by hand on the same tree, `--skip-gate` and say so in `--body`.
 record *(sloads)*) → §4 cut → close the milestone on GitHub → delete the release branch →
 open the next milestone's branch.
 
-**CI runs on release branches** (`.github/workflows/ci.yml` triggers on push to `main`
-**and** `release/**`): the full ruff → pyright → pytest matrix, same as `main`, plus the
+**CI runs on release and hotfix branches** (`.github/workflows/ci.yml` triggers on push to
+`main`, `release/**` **and** `hotfix/**`): the full ruff → pyright → pytest matrix, same as `main`, plus the
 `compat` job (pyNastran cross-parse of every repo deck, #83, the `compat` extra). Without
 this the beta gate would be unverifiable — a branch CI never sees is a branch no gate
 covers *(the sloads CI-shape lesson; sbeam runs the full matrix on every push, with no
