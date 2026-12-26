@@ -424,7 +424,7 @@ class TestGoland:
             assert freqs == sorted(freqs)
             # one root per mode, or two real roots where a mode no longer oscillates
             assert len(roots) - len(reals) + len(reals) // 2 <= 20 <= len(roots)
-        assert any("MKAERO1 is not used" in n for n in r.notes)
+        assert any("MKAERO1 IS NOT USED" in n for n in r.notes)
 
     def test_two_flutter_points_a_symmetric_and_an_antisymmetric(self, goland) -> None:
         """Every mode comes twice (two wings clamped separately), so the flap-torsion

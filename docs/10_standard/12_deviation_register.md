@@ -57,6 +57,7 @@ Manual; COSMIC = NASTRAN-93 `um/BULK.TXT`.
 | `THRU` in an ID list | Read on AELIST. Refused on SET1, SPC1 and RBE2 with a Python `int()` message | Read on all four | QRG p.2813 (SET1), p.2835 remark 5 (SPC1) | defect | #89 |
 | AELIST `a THRU b` with b < a | Accepted, giving `[a]` only, no message | Not stated | *unverified* | defect | #89 |
 | Unknown `PARAM` | Skipped with a warning | Read | — | warned | — |
+| A supported card the run does not use | Listed at the top of the f06 with the reason, and warned; the job runs | Not read for this row (*unverified*) | `02_card_reference.md`, "Cards a run does not use" (#153) | warned | — |
 | Data in a field the vendor layout leaves blank | Accepted and dropped with no message on 15 cards (the "Not checked" rows of the Vendor fields tables in `02_card_reference.md`) | Not read for this case | *unverified* | defect | #109 |
 
 ## 2. Case control

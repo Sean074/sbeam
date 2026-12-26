@@ -329,6 +329,8 @@ One function, `recover_line_elements`, serves SOL 101, both SOL 144 paths and MA
 
 Output sections written to `results.f06`:
 
+- **Bulk data read and not used** — first in the file, only when the deck holds a card this run does not use (#153; see `02_card_reference.md`, "Cards a run does not use")
+
 0. **Grid Point Weight Generator** — only with `PARAM,GRDPNT` (#90; see `02_card_reference.md`, PARAM)
 1. **Applied Load Vector (OLOAD)** — echo of assembled load vector, only when the subcase
    requests `OLOAD` (GRAV loads print as an APPLIED GRAVITY LOADS block)

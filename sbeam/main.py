@@ -172,7 +172,13 @@ def main() -> None:
     except Exception as exc:
         sys.exit(f"Solver error: {exc}")
 
+    # Bulk data the run read and did not use (#153): warned, never fatal.
+    from sbeam.solver.unused import unused_message, unused_text
+    if unused_message(cc, bulk):
+        print(f"Warning: {unused_message(cc, bulk)}", file=sys.stderr)
+
     with open(f06_path, "w") as fh:
+        fh.write(unused_text(cc, bulk))               # "" when every card is used
         fh.write(build_f06_gpwg_text(bulk, cc))       # PARAM,GRDPNT (#90); "" when not set
         for sc_id, result in results.items():
             fh.write(build_text(cc, bulk, result, sc_id))

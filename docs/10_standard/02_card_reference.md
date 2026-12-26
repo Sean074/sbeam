@@ -3926,6 +3926,46 @@ TABRND1  TID  XAXIS  YAXIS
 
 ---
 
+## Cards a run does not use
+
+**A supported card that nothing selects is not used, and the run says so** (#153). A card
+has an effect only when a case control command selects its set, when a card that is
+itself used names it, or when the solution builds the model it belongs to. Bulk data
+shared between runs may carry sets a run does not select, so such a card is not an error
+and the job does not stop. It is listed:
+
+- at the top of the `.f06`, under `BULK DATA READ AND NOT USED BY THIS RUN`, with the card
+  name, the number of cards, their IDs and the reason;
+- in one warning on the terminal, and in the viewer's f06 export.
+
+```
+      CARD       COUNT   ID                                          REASON
+      FORCE          2   77, 78                                      IN NO SELECTED LOAD SET
+      TABDMP1        1   7                                           SELECTED BY NO SDAMPING COMMAND: THE RUN HAS NO MODAL DAMPING FROM IT
+```
+
+A deck in which every card is used prints nothing. What is listed:
+
+| Cards | Listed when |
+|---|---|
+| `SPC`, `SPC1`, `LOAD`, `EIGRL`, `TRIM`, `TRIMWGT`, `DIVERG`, `GUSTLF`, `MANVR`, `MASSCASE`, `MASSSET`, `GUST`, `FREQ1`, `TSTEP`, `TABDMP1`, `RANDPS`, `FLUTTER` | No subcase selects the set with the card's case control command. A `TRIM` named by a selected `GUSTLF` or `MANTRIM` is used. In SOL 144 an `EIGRL` is never listed (a modal trim may take it without `METHOD`), nor is a single `TRIMWGT` |
+| `FORCE`, `MOMENT`, `GRAV` | The set is neither selected by `LOAD =` nor a component of a selected `LOAD` card |
+| `TLOAD1`, `RLOAD1`, `DAREA`, `TABRNDG`, `TABRND1`, `FLFACT`, `MANTRIM`, `MANTIME`, `MANCMD`, `MANPRNT`, `TABLED1` | No selected card names it |
+| `PBAR`, `PROD`, `PBUSH`, `MAT1`, `CORD2R`, `PAERO1`, `PSTRIP`, `AEFACT`, `SET1`, `AELIST`, `AECOMP` | No card names it |
+| `AEROS`, `CAERO1`, splines, `AESTAT`, `AESURF`, `TRIMVAR`, the correction cards, `DMIJ`, `DMIK` | The solution builds no aerodynamic model: SOL 101, and SOL 103 without `MODEXP` and `MKAERO1` |
+| `MKAERO1` | SOL 145 and 146, which compute the aerodynamics at their own frequencies |
+| `MONPNT1`, `MONPNT3`, `MONSECT` | SOL 145, which prints no monitor loads |
+
+Grids, elements, `CONM2`, `PARAM`, `SUPORT`, `PLOTEL`, `AERO`, `RFAFIT` and `TRIMINEQ` are
+never listed: they are part of the model, or are refused where they cannot be used. A
+card is listed only where it is certain the run does not use it. The rules have one owner,
+`sbeam/solver/unused.py`, and a test fails when a card the parser reads declares none.
+
+This is not the refusal of SB-1: input sbeam *cannot* act on (an unsupported card, a
+field with no effect) is refused at parse, as the next section says.
+
+---
+
 ## Unsupported cards
 
 **A deck carrying a known-but-unsupported NASTRAN card is refused at parse** (#45,

@@ -86,7 +86,10 @@ is explained in `20_theory/07_flutter_pk.md` §4.
 
 ## 4. The report
 
-`<stem>.f06`, one block per subcase:
+`<stem>.f06`. It opens with the bulk data the run read and did not use: the `MKAERO1`
+table, a `TABDMP1` no `SDAMPING` selects (the run then has no structural damping), a
+`FLUTTER` no subcase selects and any `FLFACT` it alone names (#153;
+`02_card_reference.md`, "Cards a run does not use"). Then one block per subcase:
 
 - the modes with their damping, and the notes (no `SDAMPING`, `MKAERO1` not used, `LMODES`);
 - for each (density ratio, Mach): MSC's **flutter summary**, one table per POINT, with

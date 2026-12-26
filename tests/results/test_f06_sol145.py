@@ -87,7 +87,7 @@ class TestReport:
         cc, bulk, result = run
         text = build_f06_sol145_text(cc, bulk, result, 1)
         order = ["SOL 145 FLUTTER BY THE PK METHOD", "SUBCASE 1        FLUTTER 10",
-                 "NO INTERPOLATION IN k", "M O D E S", "NOTE: MKAERO1 is not used",
+                 "NO INTERPOLATION IN k", "M O D E S", "NOTE: MKAERO1 IS NOT USED",
                  "FLUTTER  SUMMARY", "C R O S S I N G S   O F   Z E R O   D A M P I N G",
                  "* * * END OF JOB * * *"]
         at = [text.index(s) for s in order]

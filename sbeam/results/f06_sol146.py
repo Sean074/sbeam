@@ -10,6 +10,7 @@ from datetime import datetime
 
 import numpy as np
 
+from sbeam.solver.unused import mkaero1_reason
 from sbeam.model.bulk_data import BulkData
 from sbeam.parser.case_control import CaseControl
 from sbeam.results.f06_writer import fmt as _fmt, headings as _headings
@@ -54,7 +55,7 @@ def build_f06_sol146_text(case_control: CaseControl, bulk: BulkData, result: Sol
     lines.append("      AERODYNAMIC MATRICES ARE COMPUTED AT EVERY ANALYSIS FREQUENCY (NO "
                  "INTERPOLATION IN k).")
     if bulk.mkaero1s:
-        lines.append("      THE MKAERO1 TABLE OF THE DECK IS NOT USED BY THE RESPONSE.")
+        lines.append(f"      THE MKAERO1 TABLE OF THE DECK IS NOT USED: {mkaero1_reason(146)}.")
     lines.append("")
     lines.append("      M O D E S")
     lines.append("")

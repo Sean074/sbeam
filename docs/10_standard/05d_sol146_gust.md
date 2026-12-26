@@ -148,7 +148,10 @@ request for one gives a warning.
 
 ## 6. The report
 
-One block per subcase in the `.f06`:
+The `.f06` opens with the bulk data the run read and did not use, when there is any: the
+`MKAERO1` table, a `TABDMP1` no `SDAMPING` selects, a `FREQ1`, `TSTEP`, `GUST` or
+`RANDPS` no subcase selects (#153; `02_card_reference.md`, "Cards a run does not use").
+Then one block per subcase:
 
 | Part | Holds |
 |---|---|

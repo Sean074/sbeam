@@ -833,7 +833,10 @@ def _render_f06_export(bulk: BulkData) -> None:
     st.subheader("Export F06")
 
     # Build combined f06 text for all subcases, after the GPWG block (PARAM,GRDPNT; #90)
-    parts = [build_f06_gpwg_text(bulk, cc)]
+    from sbeam.solver.unused import unused_message, unused_text
+    if unused_message(cc, bulk):
+        st.warning(unused_message(cc, bulk).capitalize() + ".")
+    parts = [unused_text(cc, bulk), build_f06_gpwg_text(bulk, cc)]
     if sol101 is not None:
         for sc_id, result in sorted(sol101.items()):
             parts.append(build_f06_sol101_text(cc, bulk, result, sc_id))

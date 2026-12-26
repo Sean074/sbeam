@@ -35,6 +35,7 @@ from sbeam.assembly.load_vector import build_grid_index
 from sbeam.model.bulk_data import BulkData
 from sbeam.parser.case_control import CaseControl, SubcaseControl
 from sbeam.solver.gaf import warn_k_limit
+from sbeam.solver.unused import mkaero1_reason
 from sbeam.solver.sol103 import run_sol103
 from sbeam.solver.sol144_util import AeroCache
 from sbeam.solver.sol146 import modal_damping, rigid_modes
@@ -488,8 +489,7 @@ def run_sol145(bulk: BulkData, sc: SubcaseControl,
                          source=f"Subcase {sc.subcase_id}, FLUTTER {card.sid}, Mach "
                                 f"{mach:g}")
     if bulk.mkaero1s:
-        notes.append("MKAERO1 is not used: the aerodynamics are computed at each "
-                     "iterated reduced frequency.")
+        notes.append(f"MKAERO1 IS NOT USED: {mkaero1_reason(145)}.")
     if keep < n_all:
         notes.append(f"PARAM,LMODES: the lowest {keep} of {n_all} modes are used.")
     return Sol145Result(

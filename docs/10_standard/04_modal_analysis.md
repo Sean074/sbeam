@@ -190,6 +190,8 @@ Effective mass output is optional in phase 1.
 
 Output sections written to `results.f06`:
 
+- **Bulk data read and not used** — first in the file, only when the deck holds a card this run does not use (#153; see `02_card_reference.md`, "Cards a run does not use")
+
 0. **Grid Point Weight Generator** — only with `PARAM,GRDPNT` (#90; see `02_card_reference.md`, PARAM)
 1. **Real Eigenvalue Table** — MSC's columns (AAUG 2023.1 PDF p.437; #90): MODE NO., EXTRACTION
    ORDER (equal to the mode number: the modes are extracted in ascending order), EIGENVALUE
