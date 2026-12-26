@@ -51,7 +51,7 @@ def _run_sol101(lines):
     bulk = parse_bulk_data(lines)
     grid_index = build_grid_index(bulk)
     K = assemble_global_stiffness(bulk)
-    f = assemble_load_vector(bulk, 10)
+    f = assemble_load_vector(bulk, 10, None)
     spc1 = bulk.spc1s[1][0]
     spc_dofs = [6 * grid_index[g] + (int(d) - 1)
                 for g in spc1.grids for d in spc1.c]
@@ -66,7 +66,7 @@ def _run_sol103(lines, n_modes):
     bulk.eigrls[1] = Eigrl(sid=1, nd=n_modes, norm="MASS")
     grid_index = build_grid_index(bulk)
     K = assemble_global_stiffness(bulk)
-    M = assemble_global_mass(bulk)
+    M = assemble_global_mass(bulk, None)
     spc1 = bulk.spc1s[1][0]
     spc_dofs = [6 * grid_index[g] + (int(d) - 1)
                 for g in spc1.grids for d in spc1.c]
@@ -117,7 +117,7 @@ MAT1, 1, 2.0e11, 7.692e10, 0.3, 7850.0
 FORCE, 10, 1, 1, 5.0, 1.0, 0.0, 0.0
 """.splitlines()
         bulk = parse_bulk_data(lines_rotated)
-        f = assemble_load_vector(bulk, 10)
+        f = assemble_load_vector(bulk, 10, None)
         # Force (1,0,0) in CID 1 → (0,1,0) in global, magnitude 5.0
         # GID 1 is grid index 0 → DOF 1 = Ty
         assert f[0] == pytest.approx(0.0, abs=1e-12)  # Tx
@@ -132,7 +132,7 @@ MAT1, 1, 2.0e11, 7.692e10, 0.3, 7850.0
 FORCE, 10, 1, 0, 3.0, 0.0, 1.0, 0.0
 """.splitlines()
         bulk = parse_bulk_data(lines)
-        f = assemble_load_vector(bulk, 10)
+        f = assemble_load_vector(bulk, 10, None)
         assert f[1] == pytest.approx(3.0)   # Ty
 
 

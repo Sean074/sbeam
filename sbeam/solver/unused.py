@@ -1,4 +1,5 @@
-"""Bulk data a run reads and does not use (#153).
+"""Bulk data a run reads and does not use (#153), and case control it does not act on
+(#157).
 
 A supported card is acted on only when something selects it: a case control command, a
 field of another card that is itself used, or the solution.  Bulk data shared between
@@ -339,29 +340,82 @@ def unused_bulk(cc: CaseControl, bulk: BulkData) -> list[Unused]:
     return out
 
 
+#: The case control selectors each solution acts on (``SubcaseControl`` attributes).
+#: SOL 145 and 146 are not here: they refuse a selector they do not act on
+#: (``sol145.subcase_faults``, ``sol146.subcase_faults``).  A mass case is acted on in
+#: every solution, as MSC's ``MASSSET`` is (QRG 2024.1, MASSSET (Case), PDF p. 482).
+SELECTORS_USED: dict[int, frozenset[str]] = {
+    101: frozenset({"load_sid", "spc_sid", "massset_sid"}),
+    103: frozenset({"spc_sid", "method_sid", "massset_sid"}),
+    144: frozenset({"load_sid", "spc_sid", "method_sid", "trim_sid", "trimobj_sid",
+                    "diverg_sid", "mloads_sid", "gustlf_sid", "massset_sid"}),
+}
+
+
+@dataclass
+class UnusedSelector:
+    subcase_id: int
+    command: str
+    value: int
+
+
+def unused_selectors(cc: CaseControl) -> list[UnusedSelector]:
+    """The selectors of each subcase that the solution does not act on (#157)."""
+    from sbeam.parser.case_control import SELECTOR_ATTRIBUTES
+    used = SELECTORS_USED.get(cc.sol)
+    if used is None:
+        return []
+    out: list[UnusedSelector] = []
+    for sc in cc.subcases:
+        seen: set[str] = set()
+        for command, attr in SELECTOR_ATTRIBUTES.items():
+            value = getattr(sc, attr)
+            if value is None or attr in used or attr in seen:
+                continue
+            seen.add(attr)
+            command = sc.mass_card if attr == "massset_sid" else command
+            out.append(UnusedSelector(sc.subcase_id, command, int(value)))
+    return out
+
+
 def unused_text(cc: CaseControl, bulk: BulkData, max_ids: int = 8) -> str:
-    """The f06 block: "" when every card is used."""
+    """The f06 block: "" when every card and every selector is used."""
     rows = unused_bulk(cc, bulk)
-    if not rows:
-        return ""
-    lines = ["1", "      B U L K   D A T A   R E A D   A N D   N O T   U S E D   "
-             "B Y   T H I S   R U N", "",
-             "      *** WARNING: THE CARDS BELOW ARE IN THE DECK AND HAVE NO EFFECT ON "
-             "THE RESULTS OF THIS RUN.", "",
-             f"      {'CARD':<10}{'COUNT':>6}   {'ID':<44}REASON"]
-    for row in rows:
-        ids = ", ".join(str(i) for i in row.ids[:max_ids])
-        if len(row.ids) > max_ids:
-            ids += ", ..."
-        lines.append(f"      {row.card:<10}{row.count:>6}   {ids:<44}{row.reason}")
-    return "\n".join(lines) + "\n\n"
+    selectors = unused_selectors(cc)
+    lines: list[str] = []
+    if rows:
+        lines += ["1", "      B U L K   D A T A   R E A D   A N D   N O T   U S E D   "
+                  "B Y   T H I S   R U N", "",
+                  "      *** WARNING: THE CARDS BELOW ARE IN THE DECK AND HAVE NO EFFECT ON "
+                  "THE RESULTS OF THIS RUN.", "",
+                  f"      {'CARD':<10}{'COUNT':>6}   {'ID':<44}REASON"]
+        for row in rows:
+            ids = ", ".join(str(i) for i in row.ids[:max_ids])
+            if len(row.ids) > max_ids:
+                ids += ", ..."
+            lines.append(f"      {row.card:<10}{row.count:>6}   {ids:<44}{row.reason}")
+        lines.append("")
+    if selectors:
+        lines += ["1", "      C A S E   C O N T R O L   R E A D   A N D   N O T   A C T E D   "
+                  "O N", "",
+                  f"      *** WARNING: SOL {cc.sol} DOES NOT ACT ON THE COMMANDS BELOW; THEY "
+                  "HAVE NO EFFECT ON THE RESULTS.", "",
+                  f"      {'SUBCASE':>8}   {'COMMAND':<12}{'SET':>8}"]
+        lines += [f"      {s.subcase_id:>8}   {s.command:<12}{s.value:>8}" for s in selectors]
+        lines.append("")
+    return "\n".join(lines) + "\n" if lines else ""
 
 
 def unused_message(cc: CaseControl, bulk: BulkData) -> str:
-    """One line for a warning: "" when every card is used."""
+    """One line for a warning: "" when every card and every selector is used."""
+    parts: list[str] = []
     rows = unused_bulk(cc, bulk)
-    if not rows:
-        return ""
-    parts = [f"{r.card} ({r.count})" for r in rows]
-    return ("bulk data read and not used by this run (listed in the f06 with the reason): "
-            + ", ".join(parts))
+    if rows:
+        parts.append("bulk data read and not used by this run (listed in the f06 with the "
+                     "reason): " + ", ".join(f"{r.card} ({r.count})" for r in rows))
+    selectors = unused_selectors(cc)
+    if selectors:
+        names = sorted({s.command for s in selectors})
+        parts.append(f"case control not acted on in SOL {cc.sol} (listed in the f06): "
+                     + ", ".join(names))
+    return "; ".join(parts)

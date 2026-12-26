@@ -476,6 +476,7 @@ states its reference in this column; "None" is allowed but must be written.
 | V14 | `v14_rbar_zero_offset.bdf` | 101 | Tip deflection = PL³/3EI via RBAR (zero-offset, R=identity) | < 0.1% | Closed-form |
 | V15 | `v15_grav_simply_supported.bdf` | 101 | Reactions sum to ρALg (CBAR mass only under GRAV) | < 0.01% | Closed-form (equilibrium only) |
 | V16 | `v16_grav_with_conm2.bdf` | 101 | Reactions sum to (ρAL + m_conm2)·g (CBAR mass + CONM2 under GRAV) | < 0.01% | Closed-form (equilibrium only) |
+| — | `tests/solver/test_mass_case_solutions.py` on V16, the Goland samples and V30 | 101, 103, 145, 146 | A subcase's mass case (#157): each solution's f06 and exported files equal those of the deck with the mass written into the base bulk data, for `MASSCASE` and for MSC's `MASSSET`. Closed forms: 30 kg more adds 294.3 N to the reactions under gravity, 88.29 N of it at the far support; the first frequency with 200 kg more is below Rayleigh's bound from the base mode and within 5 % of it | 2e-6 (printed digits); 1e-9 | The same deck without a mass case; closed forms. MSC's rule: QRG MASSSET (Case), PDF p. 482 |
 | V17 | `v17_grav_plus_force.bdf` | 101 | Reactions sum to net load (GRAV + upward FORCE combined via LOAD card) | < 0.01% | Closed-form (equilibrium only) |
 | V18 | `v18_rbe2_offset.bdf` | 101 | u_y at GN/GM satisfy cantilever formula with eccentric load; u_GM = R·u_GN (RBE2 lever-arm) | < 0.1% | Closed-form |
 | V20 | `v20_cbush_grounded_spring.bdf` | 101 | u = F/K; CBUSH force = K·u | < 0.01% | Closed-form |

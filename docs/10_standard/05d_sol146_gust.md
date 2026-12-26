@@ -72,8 +72,9 @@ and a deck with no monitor is refused because nothing would be printed.
   system's origin.
 - **Gust size.** The gust angle (gust velocity over flight speed) at the reference point
   is `WG` times the `TLOAD1` table, or times `C(f) + i·D(f)` of the `RLOAD1`.
-- **Mass.** The baseline mass of the deck. `MASSCASE` and `MASSSET` are refused in a
-  SOL 146 subcase, as are `LOAD`, `TRIM`, `DIVERG`, `MANVR`, `GUSTLF` and `MODEXP`.
+- **Mass.** The mass case of the subcase (`MASSCASE` or `MASSSET`; the base mass without
+  one): the modes and the inertia loads are of that mass (#157). `LOAD`, `TRIM`,
+  `DIVERG`, `MANVR`, `GUSTLF` and `MODEXP` are refused in a SOL 146 subcase.
 
 Every fault of every subcase is listed before anything is solved
 (`solver/precheck.py`), as for SOL 144.

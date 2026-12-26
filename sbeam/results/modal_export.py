@@ -119,7 +119,7 @@ def build_modal_model(cc: CaseControl, bulk: BulkData, subcase: SubcaseControl,
     rigid = np.flatnonzero(lam < _RIGID_TOL * max(float(np.max(lam)), 1.0e-300))
     replaced = False
     if subcase.spc_sid is None and len(rigid) == 6:
-        cg = _centre_of_gravity(bulk)
+        cg = _centre_of_gravity(bulk, subcase.massset_sid)
         r_g = build_rigid_vectors_g(bulk, grid_index, [1, 2, 3, 4, 5, 6], cg)
         # The a-set rows are a row selection of the g-set (rigid vectors are displacements);
         # expanding them back must regenerate every dependent DOF, as build_rigid_modes
@@ -151,9 +151,10 @@ def build_modal_model(cc: CaseControl, bulk: BulkData, subcase: SubcaseControl,
                       x_rows=x_rows, phi_g=phi_g, rigid_replaced=replaced)
 
 
-def _centre_of_gravity(bulk: BulkData) -> FloatArray:
-    """C.G. in basic axes from MO about the basic origin (the GPWG reduction, #90)."""
-    t = reduce_rigid_body_mass(rigid_body_mass_matrix(bulk, 0), 0)
+def _centre_of_gravity(bulk: BulkData, massset_sid: Optional[int]) -> FloatArray:
+    """C.G. of the subcase's mass case in basic axes, from MO about the basic origin
+    (the GPWG reduction, #90)."""
+    t = reduce_rigid_body_mass(rigid_body_mass_matrix(bulk, 0, massset_sid), 0)
     return np.array([t.cg[2][0], t.cg[2][1], t.cg[0][2]])
 
 

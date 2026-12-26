@@ -106,7 +106,7 @@ class _TimeMarch:
                         rtol=1e-9, atol=1e-12, max_step=2e-3, method="DOP853")
         u, du = sol.y[:n], sol.y[n:]
         ddu = np.array([rhs(t, sol.y[:, i])[n:] for i, t in enumerate(res.times)]).T
-        m_phi = np.asarray(assemble_global_mass(bulk) @ phi)
+        m_phi = np.asarray(assemble_global_mass(bulk, None) @ phi)
         self.grid_index, self.phi, self.u, self.ddu = gi, phi, u, ddu
         #: (n_t, 6·n_grid) nodal forces: aerodynamic, inertia and modal damping
         self.force = np.array([
@@ -491,7 +491,7 @@ class TestFreeAircraft:
         lift_per_rad = (aero.skj @ pressure_operator(aero, 0.0, 1.83) @ gust_incidence(
             aero, 0.0, np.array([0.0, 0.0, 1.0]), 0.0)).real.reshape(-1, 3)[:, 2].sum()
         grid_index = build_grid_index(bulk)
-        m_gg = assemble_global_mass(bulk)
+        m_gg = assemble_global_mass(bulk, None)
         plunge = np.zeros(6 * len(grid_index))
         plunge[2::6] = 1.0
         mass = float(plunge @ (m_gg @ plunge))

@@ -200,7 +200,7 @@ def subcase_faults(sc: SubcaseControl, bulk: BulkData) -> list[str]:
                        "DLOAD and FREQUENCY.")
     for name, value in (("LOAD", sc.load_sid), ("TRIM", sc.trim_sid),
                         ("DIVERG", sc.diverg_sid), ("MANVR", sc.mloads_sid),
-                        ("GUSTLF", sc.gustlf_sid), (sc.mass_card, sc.massset_sid),
+                        ("GUSTLF", sc.gustlf_sid),
                         ("MODEXP", sc.modexp_set)):
         if value is not None:
             out.append(f"{tag}: {name} = {value} is not acted on in SOL 146.")
@@ -560,7 +560,7 @@ def frequency_response(bulk: BulkData, sc: SubcaseControl, aero: AeroModel,
 
     red = reduce_to_aset(bulk, grid_index, sc.spc_sid)
     k_gg = assemble_global_stiffness(bulk)
-    m_gg = assemble_global_mass(bulk)
+    m_gg = assemble_global_mass(bulk, sc.massset_sid)
     ops = _load_operators(bulk, aero, grid_index)
 
     g_load = aero.require_g_load()

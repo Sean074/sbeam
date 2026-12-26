@@ -13,7 +13,9 @@ import numpy as np
 from sbeam.solver.unused import mkaero1_reason
 from sbeam.model.bulk_data import BulkData
 from sbeam.parser.case_control import CaseControl
-from sbeam.results.f06_writer import fmt as _fmt, hdr as _hdr, headings as _headings
+from sbeam.results.f06_writer import (
+    fmt as _fmt, hdr as _hdr, headings as _headings, mass_case_heading,
+)
 from sbeam.solver.sol146 import LoadChannel, Sol146Result
 
 _KIND = {"TRANSIENT": "DISCRETE GUST BY THE FOURIER METHOD",
@@ -42,6 +44,8 @@ def build_f06_sol146_text(case_control: CaseControl, bulk: BulkData, result: Sol
     lines.append("                                          SOL 146 DYNAMIC AEROELASTIC RESPONSE")
     lines.append(f"                                          {title}")
     lines += [f"                                          {h}" for h in heading_lines]
+    lines += [f"                                          {h}"
+              for h in mass_case_heading(case_control, bulk, subcase_id)]
     lines.append(f"                                          DATE: {now}")
     lines.append("")
     lines.append(f"                           SUBCASE {subcase_id}        {_KIND[r.kind]}")

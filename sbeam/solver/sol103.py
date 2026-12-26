@@ -283,7 +283,7 @@ def run_sol103(bulk: BulkData, subcase: SubcaseControl) -> Sol103Result:
     n_dofs = 6 * len(grid_index)
 
     K = assemble_global_stiffness(bulk)
-    M = assemble_global_mass(bulk)
+    M = assemble_global_mass(bulk, subcase.massset_sid)
 
     spc_sid = subcase.spc_sid
     method_sid = subcase.method_sid
@@ -337,4 +337,5 @@ def run_sol103(bulk: BulkData, subcase: SubcaseControl) -> Sol103Result:
         free_dofs=red.free_dofs,
         K_free=K_free,
         M_free=M_free,
+        massset_sid=subcase.massset_sid,
     )

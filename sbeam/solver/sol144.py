@@ -632,7 +632,7 @@ def _stage_build_downwash_and_reduce(st: _TrimState) -> None:
     # label (aero or URDD) balances it is decided by the trim card alone.
     applied_g: Optional[FloatArray] = None
     if st.load_sid is not None:
-        applied_g = assemble_load_vector(bulk, st.load_sid)   # (n_g,)
+        applied_g = assemble_load_vector(bulk, st.load_sid, st.massset_sid)   # (n_g,)
         f_rhs_g = f_rhs_g + applied_g
 
     # Reduce f_rhs to a-set

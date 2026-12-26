@@ -357,6 +357,7 @@ class Sol103Result:
     M_free: Optional[Union[FloatArray, SparseMatrix]] = None   # (n_a, n_a) a-set mass
     gaf: Optional[GafSet] = None    # Q_hh(M, k) written with this subcase's MODEXP (#12)
     rfa: Optional[RfaSet] = None    # its Roger fit, when the deck has RFAFIT (#147)
+    massset_sid: Optional[int] = None   # the mass case the modes are of (None: base mass)
 
 
 @dataclass

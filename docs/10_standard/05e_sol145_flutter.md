@@ -144,7 +144,8 @@ points MSC found and the antisymmetric ones beside them.
 `FLUTTER METHOD` other than `PK`; `SUPORT`; `IMETH` `S` or `TCUB`; a negative velocity (MSC's
 request for an eigenvector); a density ratio or velocity not > 0; Mach ≥ 1; a value twice
 in one `FLFACT`; a `PSTRIP` strip body; `LOAD`, `TRIM`, `DIVERG`, `MANVR`, `GUSTLF`,
-`MASSCASE`, `MODEXP` and the SOL 146 selectors in a SOL 145 subcase; `FLUTTER`, `FLFACT`,
+`MODEXP` and the SOL 146 selectors in a SOL 145 subcase (a mass case, `MASSCASE` or
+`MASSSET`, is acted on: the modes are of that mass, #157); `FLUTTER`, `FLFACT`,
 `FMETHOD`, `PARAM,LMODES` and `PARAM,VREF` in any other solution.
 
 ## 7. Verification

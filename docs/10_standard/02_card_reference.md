@@ -252,8 +252,8 @@ Every line above `BEGIN BULK` must be a command in the tables below; any other l
 | `FMETHOD` | int | SOL 145: the `FLUTTER` bulk card of the subcase ([MSC-QRG-2024-1] p. 380). Required in SOL 145; refused in any other solution |
 | `SET` | list | `SET n = i1, i2, i3 THRU i4 EXCEPT i5 …` or `SET n = ALL` (QRG p.625; #100). Integer lists only, used by `MODEXP`; a SET under a `SUBCASE` is that subcase's. EXCEPT drops numbers inside the preceding THRU range; numbers outside it are members (remark 3). Real, `101/T1` and literal forms are refused. A SET may be redefined |
 | `MODEXP` | int | **sbeam-only command** (#100): `MODEXP(OP4,UF) = n` writes the reduced modal model of a SOL 103 subcase at the grids of SET n — `<deck>.op4` (MHH, KHH, PHIA, PHIX), `<deck>_dofmap.csv`, `<deck>.uf`; schema in `10_export_schemas.md` §7. Describers `OP4`, `UF` choose the files (both when none). Refused outside SOL 103, with EIGRL NORM = MAX, or naming no SET. In a deck with `MKAERO1` the OP4 also holds `QHHL` and `<deck>_qhh.csv` is written (#12; the `OP4` describer is then required) |
-| `MASSCASE` | int | Payload / mass case SID (references `MASSCASE` bulk card, Step 60); the subcase runs at the resolved mass configuration — baseline when absent |
-| `MASSSET` | int | MSC mass combination ID (references an MSC `MASSSET` bulk entry; QRG p.482; #102). One of `MASSCASE`/`MASSSET` per subcase; each must select its own kind of card. `MASS` is not a usable abbreviation |
+| `MASSCASE` | int | Payload / mass case SID (references `MASSCASE` bulk card, Step 60); the subcase runs at the resolved mass configuration — baseline when absent. Acted on in every solution (#157): the modes and the exported modal model of SOL 103, a `GRAV` load of SOL 101 and 144, the trim, flutter and gust response. The f06 block of the subcase names the case, its mass and C.G. |
+| `MASSSET` | int | MSC mass combination ID (references an MSC `MASSSET` bulk entry; QRG p.482; #102). Acted on in every solution, as MSC states ("SOLs 101, 103, 107-112, 144-146, 200 and 400", same page). One of `MASSCASE`/`MASSSET` per subcase; each must select its own kind of card. `MASS` is not a usable abbreviation |
 | `DISPLACEMENT` | — | Accepted; displacements are **always printed** whatever its value (`= NONE` included). sbeam reads the request but no output depends on it (#91) |
 | `SPCFORCES` | — | Accepted; SPC reactions are **always printed** (#91). MSC's full name, QRG p.634; `SPCFORCE` and `SPCF` are abbreviations |
 | `OLOAD` | — | Request applied load echo output (SOL 101; printed only when requested; `= NONE` cancels) |
@@ -1279,8 +1279,11 @@ compat job sets) and the case-control `MASSSET`; it stores the bulk `MASSSET` un
 ### MASSCASE — Payload / Mass Case (sbeam extension; Step 60)
 
 Defines a named mass configuration built from the baseline model mass. Selected per
-subcase with the case-control request `MASSCASE = sid` (SOL 144 static trim, balanced
-maneuvers, and the Phase G0 transient maneuver solver).
+subcase with the case-control request `MASSCASE = sid`, in every solution (#157): the
+modes, the exported modal model, its aerodynamics and fit (SOL 103); a `GRAV` load
+(SOL 101, 144); static trim, balanced and transient maneuvers (SOL 144); flutter (SOL 145);
+gust response and its inertia loads (SOL 146). One deck with a subcase for each mass case
+gives the modal model of each. A subcase's f06 block names its case, mass and C.G.
 
 > **Named `MASSSET` until #78.** MSC has a `MASSSET` bulk entry of its own, the Mass
 > Combination Definition `MASSSET ID S0 S1 ID1 S2 ID2 …` (QRG 2024.1 PDF p.2018), selected
@@ -3968,6 +3971,21 @@ card is listed only where it is certain the run does not use it. The rules have 
 
 This is not the refusal of SB-1: input sbeam *cannot* act on (an unsupported card, a
 field with no effect) is refused at parse, as the next section says.
+
+**Case control a solution does not act on** is listed the same way (#157), under
+`CASE CONTROL READ AND NOT ACTED ON`, with the subcase, the command and the set, and in
+the same warning. The job runs.
+
+| Solution | Acts on | Listed when given |
+|---|---|---|
+| SOL 101 | `LOAD`, `SPC`, `MASSCASE`/`MASSSET` | `METHOD`, `TRIM`, `TRIMWGT`, `DIVERG`, `MANVR`, `GUSTLF` |
+| SOL 103 | `SPC`, `METHOD`, `MASSCASE`/`MASSSET`, `MODEXP` | `LOAD`, `TRIM`, `TRIMWGT`, `DIVERG`, `MANVR`, `GUSTLF` |
+| SOL 144 | all of the above but `MODEXP` | — |
+
+The commands of SOL 145 and 146 (`FMETHOD`, `GUST`, `DLOAD`, `FREQUENCY`, `TSTEP`,
+`SDAMPING`, `RANDOM`) are refused in any other solution, and SOL 145 and 146 refuse the
+selectors they do not act on: their subcases are checked before anything is solved.
+Owner: `unused.SELECTORS_USED`.
 
 ---
 

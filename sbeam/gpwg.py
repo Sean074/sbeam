@@ -118,7 +118,8 @@ class GpwgTable:
     q: FloatArray
 
 
-def rigid_body_mass_matrix(bulk: BulkData, reference_point: int) -> FloatArray:
+def rigid_body_mass_matrix(bulk: BulkData, reference_point: int,
+                           massset_sid: Optional[int] = None) -> FloatArray:
     """MO = Dᵀ M D: the 6×6 rigid-body mass matrix about the reference point, basic axes.
 
     D maps the reference point's six rigid motions to every grid's six DOFs (sbeam carries
@@ -140,7 +141,7 @@ def rigid_body_mass_matrix(bulk: BulkData, reference_point: int) -> FloatArray:
         # translation of the grid = θ × (r − r0)
         d[6 * i:6 * i + 3, 3:6] = [[0.0, z, -y], [-z, 0.0, x], [y, -x, 0.0]]
         d[6 * i + 3:6 * i + 6, 3:6] = np.eye(3)
-    m = assemble_global_mass(bulk)
+    m = assemble_global_mass(bulk, massset_sid)
     return np.asarray(d.T @ (m @ d))
 
 

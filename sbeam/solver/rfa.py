@@ -292,7 +292,7 @@ def build_rfa_set(bulk: BulkData, grid_index: dict[int, int], sc: SubcaseControl
             if lg_force is None:
                 red = reduce_to_aset(bulk, grid_index, sc.spc_sid)
                 k_gg = assemble_global_stiffness(bulk)
-                m_gg = assemble_global_mass(bulk)
+                m_gg = assemble_global_mass(bulk, sc.massset_sid)
                 n_rigid = int(rigid_modes(bulk, grid_index, phi).sum())
                 reaction = reaction_operator(bulk, grid_index, red, k_gg, m_gg,
                                              load_ops.from_grid, n_rigid)

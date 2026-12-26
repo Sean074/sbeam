@@ -102,6 +102,8 @@ _SELECTORS = {
     # SOL 145 (#149): QRG 2024.1 p. 380
     "FMETHOD": "fmethod_sid",
 }
+#: The same table for readers outside the parser (``solver.unused``)
+SELECTOR_ATTRIBUTES = _SELECTORS
 
 # Output requests (command -> SubcaseControl attribute); `= NONE` cancels one.
 # ELFORCE and ELSTRESS are MSC's equivalents of FORCE and STRESS (QRG PDF p.413,

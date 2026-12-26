@@ -334,6 +334,8 @@ Output sections written to `results.f06`:
 the cell before it. One owner, `f06_writer._FIELD_W`; guard
 `tests/results/test_f06_column_alignment.py`.
 
+- **Mass case** — when the subcase selects one (`MASSCASE` or `MASSSET`), the head of its block names the case, its mass and C.G.: a `GRAV` load is the weight of that mass (#157)
+- **Case control read and not acted on** — after the bulk data block, only when a subcase gives a selector the solution does not act on (#157)
 - **Bulk data read and not used** — first in the file, only when the deck holds a card this run does not use (#153; see `02_card_reference.md`, "Cards a run does not use")
 
 0. **Grid Point Weight Generator** — only with `PARAM,GRDPNT` (#90; see `02_card_reference.md`, PARAM)

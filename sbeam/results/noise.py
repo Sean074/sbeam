@@ -157,7 +157,8 @@ UNTREATED: dict[type, dict[str, str]] = {
                "phi_free", "free_dofs", "K_free", "M_free"),
         "gaf": "matrix for another program; the OP4 writes it at 16 digits (#12)",
         "rfa": "fit coefficients for another program; the OP4 writes them at 16 digits "
-               "(#147)"},
+               "(#147)",
+        "massset_sid": "identifier"},
     Sol144TrimResult: {
         **_why("identifier or flag", "subcase_id", "trim_sid", "load_sid", "trim_mode",
                "yaw_rate_iters", "massset_sid", "massset_label", "box_ids",

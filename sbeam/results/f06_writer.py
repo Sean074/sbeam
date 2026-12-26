@@ -542,6 +542,24 @@ def _headings(case_control: CaseControl, subcase_id: int, default: str) -> tuple
     return title, [t for t in (subtitle, label) if t]
 
 
+def mass_case_heading(case_control: CaseControl, bulk: BulkData, subcase_id: int) -> list[str]:
+    """The mass case of a subcase, for the head of its f06 block: [] at the base mass.
+
+    The mass and C.G. are those of the case (``gpwg.compute_gpwg``), so a reader sees
+    which mass the modes, the gravity load or the response are of (#157)."""
+    sc = next((c for c in getattr(case_control, "subcases", []) if c.subcase_id == subcase_id),
+              None)
+    sid = getattr(sc, "massset_sid", None)
+    if sid is None:
+        return []
+    from sbeam.gpwg import compute_gpwg
+    from sbeam.model.mass_overlay import resolve_mass_case
+    g = compute_gpwg(bulk, sid)
+    return [f"{getattr(sc, 'mass_card', 'MASSCASE')} = {sid}     LABEL = "
+            f"{resolve_mass_case(bulk, sid).label}     MASS = {_fmt(g.total_mass).strip()}",
+            f"CG = ({_fmt(g.cg_x).strip()}, {_fmt(g.cg_y).strip()}, {_fmt(g.cg_z).strip()})"]
+
+
 def _trim_units(label: str) -> str:
     """The units column of MSC's trim table (AAUG 2023.1 PDF p.235).
 
@@ -578,6 +596,8 @@ def _build_f06_sol101_text(
     lines.append("                                          SOL 101 STATIC ANALYSIS")
     lines.append(f"                                          {title}")
     lines += [f"                                          {h}" for h in heading_lines]
+    lines += [f"                                          {h}"
+              for h in mass_case_heading(case_control, bulk, subcase_id)]
     lines.append(f"                                          DATE: {now}")
     lines.append("")
 
@@ -757,6 +777,8 @@ def _build_f06_sol103_text(
     lines.append("                                          SOL 103 NORMAL MODES")
     lines.append(f"                                          {title}")
     lines += [f"                                          {h}" for h in heading_lines]
+    lines += [f"                                          {h}"
+              for h in mass_case_heading(case_control, bulk, subcase_id)]
     lines.append(f"                                          DATE: {now}")
     lines.append("")
     lines.append(f"                           SUBCASE {subcase_id}")

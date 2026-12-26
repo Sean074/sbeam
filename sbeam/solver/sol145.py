@@ -151,7 +151,7 @@ def subcase_faults(sc: SubcaseControl, bulk: BulkData) -> list[str]:
                        "FMETHOD.")
     for name, value in (("LOAD", sc.load_sid), ("TRIM", sc.trim_sid),
                         ("DIVERG", sc.diverg_sid), ("MANVR", sc.mloads_sid),
-                        ("GUSTLF", sc.gustlf_sid), (sc.mass_card, sc.massset_sid),
+                        ("GUSTLF", sc.gustlf_sid),
                         ("MODEXP", sc.modexp_set), ("GUST", sc.gust_sid),
                         ("DLOAD", sc.dload_sid), ("FREQUENCY", sc.freq_sid),
                         ("TSTEP", sc.tstep_sid), ("RANDOM", sc.random_sid)):

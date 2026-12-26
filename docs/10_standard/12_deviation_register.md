@@ -210,7 +210,7 @@ are in their "Vendor fields" tables.
 | `SUPORT` | Refused in SOL 146: rigid-body modes are those the SPC set leaves free, recognised by their shape | Used with rigid-body modes (*unverified* for SOL 146) | — | refused | — |
 | Stability | Not checked; a response that has not decayed is warned | "The system should be stable": a guideline | [MSC-AAUG-2021-3] p. 84 | by design | — |
 | `RANDPS` naming a subcase the deck does not have | Refused | Not read for this row (*unverified*) | — | refused | — |
-| Mass | Baseline mass; `MASSCASE` and `MASSSET` refused in a SOL 146 subcase | `MASSSET` applies | — | refused | — |
+| Mass | The subcase's mass case (`MASSCASE` or `MASSSET`), as in every solution (#157) | `MASSSET` applies in SOLs 101, 103, 107-112, 144-146, 200 and 400 | QRG MASSSET (Case), PDF p. 482 | same | `tests/solver/test_mass_case_solutions.py` |
 | Printed example HA146C | Does not run: `GENEL`, `CMASS2`, `CONM1`, `CELAS2`, `MPC` | MSC's verification example of SOL 146 | Design note `25_notes/dynamic_gust_sol146.md`, gate G6 | refused | #92 (MPC) |
 
 ## 8. Flutter (SOL 145)
