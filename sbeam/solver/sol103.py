@@ -21,25 +21,23 @@ from sbeam.assembly.mass_matrix import assemble_global_mass
 from sbeam.assembly.load_vector import build_grid_index
 from sbeam.assembly.reduction import reduce_to_aset
 from sbeam.results.results import Sol103Result
-from sbeam.types import BoolArray, FloatArray, SparseMatrix
+from sbeam.types import FloatArray, SparseMatrix
 from sbeam.model.load import Eigrl
 
 
 _DENSE_THRESHOLD = 1200  # n_free <= this → use dense eigh (200 elements × 6 DOFs)
 _NEG_EIGENVALUE_TOL = -1.0  # rad²/s²; eigenvalues below this suggest a mechanism
 
-# A DOF is massless (and statically condensed out before the eigensolve) when
-# its mass diagonal and row are this small relative to the largest mass diagonal.
-_MASSLESS_TOL = 1e-12
-# A direction is massless when its eigenvalue is this small relative to the largest one
-# of its mass block scaled to unit diagonal (round-off leaves ~1e-14; a consistent beam
-# mass has ~0.2).  An eigenvalue below minus this is a negative mass, which is refused.
+# A direction is massless (and statically condensed out before the eigensolve) when its
+# eigenvalue is below this in its mass block scaled by ``AsetReduction.mass_scale``, where
+# a mass is of order one and round-off is ~1e-14 whatever the units.  An eigenvalue below
+# minus this is a negative mass, which is refused.
 _NULL_DIRECTION_TOL = 1e-12
 # A block too large for the dense check is screened by its sparse LU pivots; one this
 # small sends it to the dense check, so a false alarm costs time and nothing else.
 _PIVOT_SCREEN_TOL = 1e-9
-# The massless stiffness partition K_oo holds a mechanism when its smallest
-# eigenvalue is this small relative to its largest.
+# The stiffness of the massless directions holds a mechanism when it has an eigenvalue
+# below this, scaled as in ``_condense``: a stiffness is of order one, round-off ~1e-16.
 _MECHANISM_REL_TOL = 1e-12
 
 
@@ -87,24 +85,8 @@ def name_dofs(local_dofs: list[int], free_dofs: list[int], grid_index: dict[int,
         for i in local_dofs)
 
 
-def _massless_mask(M: Union[FloatArray, SparseMatrix]) -> BoolArray:
-    """True for each DOF whose mass diagonal and whole row are zero to _MASSLESS_TOL."""
-    if isinstance(M, np.ndarray):
-        diag = np.abs(np.diag(M))
-        row_norm = np.abs(M).max(axis=1) if M.size else diag
-    else:
-        diag = np.abs(M.diagonal())
-        row_norm = np.asarray(abs(M).max(axis=1).todense()).ravel() if M.shape[0] else diag
-    max_diag = float(diag.max()) if diag.size else 0.0
-    if max_diag <= 0.0:
-        raise ValueError(
-            "The mass matrix of the free DOFs is entirely zero: the model has no mass.")
-    tol = _MASSLESS_TOL * max_diag
-    return (diag <= tol) & (row_norm <= tol)
-
-
 def _block_is_regular(block: SparseMatrix) -> bool:
-    """Whether a large unit-diagonal mass block is positive definite, from its LU pivots.
+    """Whether a large scaled mass block is positive definite, from its LU pivots.
 
     With no pivoting the pivots are those of LDL^T, whose signs are the inertia of the
     block.  False means "look closer", not "singular".
@@ -119,7 +101,7 @@ def _block_is_regular(block: SparseMatrix) -> bool:
 
 
 def mass_directions(
-    M: Union[FloatArray, SparseMatrix],
+    M: Union[FloatArray, SparseMatrix], mass_scale: Optional[FloatArray] = None,
 ) -> Optional[tuple[FloatArray, FloatArray]]:
     """The directions with mass and those without: (R, N), or None when M is regular.
 
@@ -130,36 +112,46 @@ def mass_directions(
 
     ``M N = 0``, and the columns of [R | N] are a basis of all motions.  M is taken
     apart into its connected blocks, so a null direction names only the grids it moves.
-    Each block is scaled to unit diagonal before its rank is read, which makes the
+    Each block is scaled by ``mass_scale`` before its rank is read, which makes the
     answer independent of the length and mass units.  A regular block keeps the unit
     vectors of its DOFs.
+
+    Args:
+        M:          mass matrix of the free DOFs.
+        mass_scale: ``AsetReduction.mass_scale`` of the same reduction.  None takes M's
+                    own diagonal, which is right only for a matrix with no small
+                    diagonal left by cancellation: a small offset component leaves one,
+                    and scaling it to one makes its round-off look like mass (#159).
 
     Raises:
         NegativeMassError: M has a negative eigenvalue.
         ValueError: M is entirely zero.
     """
-    is_null = _massless_mask(M)
+    size = np.abs(M.diagonal()) if mass_scale is None else mass_scale
+    is_null = size <= 0.0
+    if is_null.all():
+        raise ValueError(
+            "The mass matrix of the free DOFs is entirely zero: the model has no mass.")
     m_dofs = np.where(~is_null)[0]
-    M_mm = scipy.sparse.csr_matrix(M)[m_dofs, :][:, m_dofs]
-    diag = M_mm.diagonal()
-    if (diag <= 0.0).any():
-        raise NegativeMassError([int(d) for d in m_dofs[diag <= 0.0]])
-    scale = 1.0 / np.sqrt(diag)
+    M_csr = scipy.sparse.csr_matrix(M)
+    # A product of inertia beside a zero moment: no body, and not a massless DOF either.
+    coupled = np.asarray(abs(M_csr).sum(axis=1)).ravel() > 0.0
+    if (is_null & coupled).any():
+        raise NegativeMassError([int(d) for d in np.where(is_null & coupled)[0]])
+    scale = 1.0 / np.sqrt(size[m_dofs])
     S = scipy.sparse.diags(scale)
-    M_unit = (S @ M_mm @ S).tocsr()
+    M_unit = (S @ M_csr[m_dofs, :][:, m_dofs] @ S).tocsr()
     M_unit.eliminate_zeros()
 
     n_blocks, label = scipy.sparse.csgraph.connected_components(M_unit, directed=False)
     order = np.argsort(label, kind="stable")
     singular_blocks = []
     for local in np.split(order, np.cumsum(np.bincount(label, minlength=n_blocks))[:-1]):
-        if local.size == 1:
-            continue
         block = M_unit[local, :][:, local]
         if local.size > _DENSE_THRESHOLD and _block_is_regular(block):
             continue
         lam, vec = scipy.linalg.eigh(block.toarray())
-        tol = _NULL_DIRECTION_TOL * float(lam[-1])
+        tol = _NULL_DIRECTION_TOL * max(float(lam[-1]), 1.0)
         negative = lam < -tol
         if negative.any():
             raise NegativeMassError(_moving_dofs(vec[:, negative], m_dofs[local]))
@@ -183,7 +175,9 @@ def _moving_dofs(shapes: FloatArray, dofs: NDArray[Any]) -> list[int]:
     return [int(d) for d in dofs[weight > 1e-6 * weight.max()]]
 
 
-def condense_massless(K: FloatArray, M: FloatArray) -> FloatArray:
+def condense_massless(
+    K: FloatArray, M: FloatArray, mass_scale: Optional[FloatArray] = None,
+) -> FloatArray:
     """Static condensation of the massless directions: the single owner (#94, #158).
 
     A model whose mass is all in CONM2s (no CBAR ``rho``, no rotary inertia)
@@ -210,26 +204,42 @@ def condense_massless(K: FloatArray, M: FloatArray) -> FloatArray:
         NegativeMassError: M has a negative eigenvalue.
         ValueError: the mass matrix is entirely zero.
     """
-    directions = mass_directions(M)
+    directions = mass_directions(M, mass_scale)
     if directions is None:
         return np.eye(K.shape[0])
     return _condense(K, *directions)
 
 
 def _condense(K: FloatArray, R: FloatArray, N: FloatArray) -> FloatArray:
-    """R - N (N^T K N)^-1 N^T K R, for the directions of ``mass_directions``."""
+    """R - N (N^T K N)^-1 N^T K R, for the directions of ``mass_directions``.
+
+    N^T K N is scaled by ``diag(|N|^T |K| |N|)``, the stiffness of each direction before
+    its terms cancel.  A mechanism is a cancellation, so it is small against that number,
+    and the ratio does not depend on the units (#159).
+    """
     K_n = N.T @ K
     K_nn = K_n @ N
-    lam, vec = scipy.linalg.eigh(0.5 * (K_nn + K_nn.T))
-    null = lam <= _MECHANISM_REL_TOL * max(float(lam[-1]), 0.0)
+    N_abs = np.abs(N)
+    size = ((np.abs(K) @ N_abs) * N_abs).sum(axis=0)
+    s = 1.0 / np.sqrt(np.where(size > 0.0, size, 1.0))
+    K_unit = s[:, None] * (0.5 * (K_nn + K_nn.T)) * s
+    lam, vec = scipy.linalg.eigh(K_unit)
+    null = lam <= _MECHANISM_REL_TOL * max(float(lam[-1]), 1.0)
     if null.any():
-        raise MasslessMechanismError(_moving_dofs(N @ vec[:, null], np.arange(K.shape[0])))
-    return R - N @ np.linalg.solve(K_nn, K_n @ R)
+        raise MasslessMechanismError(
+            _moving_dofs(N @ (s[:, None] * vec[:, null]), np.arange(K.shape[0])))
+    # Twice, the standard re-orthogonalization: for an offset near round-off a column of
+    # R is almost a column of N, and one pass leaves the few digits that did not cancel.
+    T_cond = R
+    for _ in range(2):
+        T_cond = T_cond - N @ (s[:, None] * np.linalg.solve(K_unit, s[:, None] * (K_n @ T_cond)))
+    return T_cond
 
 
 def solve_modes(
     K_free: Union[FloatArray, SparseMatrix], M_free: Union[FloatArray, SparseMatrix],
     eigrl: Optional[Eigrl], force_dense: bool = False,
+    mass_scale: Optional[FloatArray] = None,
 ) -> tuple[FloatArray, FloatArray]:
     """Solve generalised eigenvalue problem K phi = lambda M phi.
 
@@ -240,13 +250,16 @@ def solve_modes(
     force_dense=True bypasses eigsh (required for free-free models where K is
     singular and the shift-invert factorisation would fail).
 
+    mass_scale is ``AsetReduction.mass_scale`` of the reduction that made M_free; leave
+    it out only for matrices that do not come from grids (``mass_directions``).
+
     Massless directions are statically condensed out before the eigensolve
     (``condense_massless``) and the shapes expanded back, so the eigenvectors
     keep all n_free rows.  A model has only as many modes as M has rank: when ND
     asks for more, the modes that exist are returned with a warning.
     """
     n = K_free.shape[0]
-    directions = mass_directions(M_free)
+    directions = mass_directions(M_free, mass_scale)
     if directions is not None:
         return _solve_modes_condensed(K_free, M_free, eigrl, *directions)
     # No EIGRL card (an internal all-modes basis solve): every mode, MASS-normalised.
@@ -291,7 +304,7 @@ def _solve_modes_condensed(
     T_cond = _condense(K_arr, R, N)
     n, n_m = T_cond.shape
     K_red = T_cond.T @ K_arr @ T_cond
-    M_red = T_cond.T @ M_arr @ T_cond
+    M_red = R.T @ M_arr @ R      # M N = 0: what T_cond adds to R would add only round-off
     K_red = 0.5 * (K_red + K_red.T)
     M_red = 0.5 * (M_red + M_red.T)
 
@@ -413,7 +426,8 @@ def run_sol103(bulk: BulkData, subcase: SubcaseControl) -> Sol103Result:
     K_free = red.reduce_matrix(K)
     M_free = red.reduce_matrix(M)
     try:
-        freqs_hz, phi_free = solve_modes(K_free, M_free, eigrl, force_dense=force_dense)
+        freqs_hz, phi_free = solve_modes(
+            K_free, M_free, eigrl, force_dense=force_dense, mass_scale=red.mass_scale(M))
     except MassMatrixError as exc:
         raise exc.named("SOL 103", red.free_dofs, grid_index) from exc
     n_modes = len(freqs_hz)

@@ -7,6 +7,15 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## 0.6.2 -- 2026-12-26
+
+### Fixed
+
+- **SOL 103 is right when one `CONM2` offset component is much smaller than another.**
+  v0.6.1 could print a false 0 Hz mode without a message, or refuse the model: re-run
+  models with offset masses and no rotary inertia. The tests for massless directions and
+  mechanisms no longer depend on the deck's units (#159).
+
 ## 0.6.1 -- 2026-12-26
 
 ### Fixed

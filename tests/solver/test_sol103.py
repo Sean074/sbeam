@@ -18,7 +18,7 @@ from sbeam.parser.case_control import CaseControl, SubcaseControl
 from sbeam.assembly.stiffness import assemble_global_stiffness, get_spc_dofs, apply_spcs
 from sbeam.assembly.mass_matrix import assemble_global_mass
 from sbeam.assembly.load_vector import build_grid_index
-from sbeam.model.element import Rbe3
+from sbeam.model.element import Rbe2, Rbe3
 import scipy.sparse.linalg
 
 from sbeam.solver.sol103 import (
@@ -667,3 +667,153 @@ class TestMasslessDirectionCondensed:
         retained, null = dirs
         assert retained.shape == null.shape == (2, 1)
         assert np.abs(rank_one @ null).max() < 1e-12
+
+
+# ---------------------------------------------------------------------------
+# One offset component much smaller than another, and unit systems (#159)
+# ---------------------------------------------------------------------------
+
+# (length, mass) units per inch and lbf s^2/in: the same model in inch, mm-t, m-kg
+_UNITS = {"inch": (1.0, 1.0), "mm": (25.4, 0.175126835), "m": (0.0254, 175.126835)}
+
+
+def _airplane(units, rho=0.0):
+    """A free-free airplane stick: 36 grids, each with an offset mass of no inertia, one
+    offset component of each 1e1 to 1e7 times smaller, every fourth mass on an RBE2 arm."""
+    lu, mu = _UNITS[units]
+    rng = np.random.default_rng(3)
+    bulk = BulkData()
+    bulk.mat1s[1] = Mat1(mid=1, E=1.0e7 * mu / lu, G=3.85e6 * mu / lu, nu=0.3,
+                         rho=rho * mu / lu**3)
+    for pid, (a, i1, i2, j) in {1: (30.0, 8000.0, 8000.0, 12000.0),
+                                2: (15.0, 300.0, 3000.0, 900.0),
+                                3: (5.0, 40.0, 300.0, 80.0)}.items():
+        bulk.pbars[pid] = Pbar(pid=pid, mid=1, A=a * lu**2, I1=i1 * lu**4,
+                               I2=i2 * lu**4, J=j * lu**4)
+    pos = {}
+
+    def grid(gid, x):
+        pos[gid] = np.array(x, dtype=float)
+        bulk.grids[gid] = Grid(gid=gid, x=x[0] * lu, y=x[1] * lu, z=x[2] * lu)
+
+    def arm(first, root, step, n, pid, v):
+        for k in range(n):
+            gid, prev = first + k, root if k == 0 else first + k - 1
+            grid(gid, pos[root] + (k + 1) * np.array(step))
+            bulk.cbars[gid] = Cbar(eid=gid, pid=pid, ga=prev, gb=gid, x1=v[0], x2=v[1], x3=v[2])
+
+    up, side = (0.0, 0.0, 1.0), (0.0, 1.0, 0.0)
+    grid(1, (0.0, 0.0, 0.0))
+    arm(2, 1, (40.0, 0.0, 0.0), 12, 1, up)          # fuselage
+    arm(20, 6, (2.0, 25.0, 1.0), 8, 2, up)          # wings
+    arm(30, 6, (2.0, -25.0, 1.0), 8, 2, up)
+    arm(40, 13, (8.0, 0.0, 15.0), 3, 3, side)       # fin
+    arm(50, 42, (3.0, 15.0, 0.0), 2, 3, up)         # tail
+    arm(60, 42, (3.0, -15.0, 0.0), 2, 3, up)
+    link = np.array([7.1, 3.3, -2.7])
+    for i, gid in enumerate(list(pos)):
+        r = rng.normal(size=3) * 10.0
+        r[rng.integers(3)] *= 10.0 ** -rng.uniform(1.0, 7.0)
+        m, at = 10.0 ** rng.uniform(-2.0, 1.0), gid
+        if i % 4 == 0:
+            at = 1000 + gid
+            grid(at, pos[gid] + link)
+            bulk.rbe2s[at] = Rbe2(eid=at, gn=gid, cm="123456", gm=[at])
+            r = r - link
+        bulk.conm2s[gid] = Conm2(eid=gid, gid=at, cid=0, m=m * mu,
+                                 x1=r[0] * lu, x2=r[1] * lu, x3=r[2] * lu)
+    bulk.eigrls[20] = Eigrl(sid=20, nd=16, norm="MASS")
+    return bulk, SubcaseControl(subcase_id=1, method_sid=20)
+
+
+class TestSmallOffsetComponent:
+    """v0.6.1 scaled each mass block to unit diagonal. A small offset component leaves a
+    small rotation inertia, found by cancellation, and that scaling made its round-off
+    look like mass (a false 0 Hz mode) or like negative mass (a false refusal)."""
+
+    @pytest.mark.parametrize("small", [0.1, 0.01, 0.003, 0.001, 1e-5])
+    def test_issue_table(self, small):
+        cc, bulk = parse_bdf("issue159.bdf", text=(
+            _ISSUE_DECK + f"CONM2,9,2,0,1.0,10.,{small},0.\nENDDATA\n"))
+        result = run_sol103(bulk, cc.subcases[0])
+        # The arm is all but axial: the axial closed form holds to (small / 10)^2.
+        assert result.frequencies_hz == pytest.approx([2.3903139, 2.3903139], rel=3e-6)
+
+    @pytest.mark.parametrize("ratio", [1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-6, 1e-8, 1e-10, 1e-12])
+    def test_a_small_component_on_any_axis_is_the_closed_form(self, ratio):
+        a, b, c = 0.1, 0.1 * ratio, 0.03 * ratio
+        for offset in ((a, b, 0.0), (a, 0.0, b), (a, b, c), (b, a, 0.0), (0.0, a, b),
+                       (c, b, a), (b, c, a), (b, a, -a), (a, -b, a)):
+            bulk, cc = _offset_tip_cc(offset)
+            result = run_sol103(bulk, cc.subcases[0])
+            assert result.frequencies_hz == pytest.approx(_f_offset_mass(offset), rel=1e-9), offset
+
+    @pytest.mark.parametrize("size", [1e-6, 1e-9, 1e-12, 1e-14, 1e-16])
+    def test_an_offset_that_is_all_round_off(self, size):
+        """What is left of an offset after arithmetic on coordinates; one projection
+        in the condensation gave 0.4 % at 1e-14."""
+        for offset in ((size, 0.0, 0.0), (0.0, size, 0.0), (size, 0.3 * size, -0.7 * size)):
+            bulk, cc = _offset_tip_cc(offset)
+            result = run_sol103(bulk, cc.subcases[0])
+            assert result.frequencies_hz == pytest.approx(_f_offset_mass(offset), rel=1e-9), offset
+
+    @pytest.mark.parametrize("left", [0.0, 1e-14, 1e-9, 1e-6, 1e-3])
+    def test_a_rigid_link_that_cancels_the_offset(self, left):
+        """The mass hangs on an RBE2 arm that its own offset takes back to the tip, but
+        for ``left``: the tip's rotation inertia is all round-off."""
+        bulk, cc = _tip_mass_cc()
+        bulk.grids[50] = Grid(gid=50, x=L_TOTAL + 0.101, y=0.033, z=-0.027)
+        bulk.rbe2s[7] = Rbe2(eid=7, gn=N_ELEM + 1, cm="123456", gm=[50])
+        bulk.conm2s[1] = Conm2(eid=1, gid=50, cid=0, m=M_TIP,
+                               x1=-0.101, x2=-0.033 + left, x3=0.027)
+        result = run_sol103(bulk, cc.subcases[0])
+        assert result.frequencies_hz == pytest.approx(_f_offset_mass((0.0, left, 0.0)), rel=1e-8)
+
+    @pytest.mark.parametrize("rho", [0.0, 2.5e-4])
+    def test_an_airplane_is_the_same_in_every_unit_system(self, rho):
+        inch = run_sol103(*_airplane("inch", rho)).frequencies_hz
+        assert inch[:6].max() < 1e-3 and inch[6] > 1.0
+        for units in ("mm", "m"):
+            f = run_sol103(*_airplane(units, rho)).frequencies_hz
+            assert f[:6].max() < 1e-3
+            assert f[6:] == pytest.approx(inch[6:], rel=1e-7)
+
+    @pytest.mark.parametrize("units", list(_UNITS))
+    def test_a_massless_mechanism_is_refused_in_every_unit_system(self, units):
+        lu, mu = _UNITS[units]
+        bulk, subcase = _airplane(units)
+        for conm2 in bulk.conm2s.values():           # every mass onto the fuselage axis
+            conm2.m = 0.0
+        for gid in (1, 13):
+            bulk.conm2s[gid] = Conm2(eid=gid, gid=gid, cid=0, m=mu, x1=5.0 * lu)
+        with pytest.raises(ValueError, match="neither mass nor stiffness.*GRID 1 component 4"):
+            run_sol103(bulk, subcase)
+
+    @pytest.mark.parametrize("part", [1e-3, 1e-6, 1e-9])
+    def test_a_small_negative_inertia_is_still_refused(self, part):
+        bulk, cc = _offset_tip_cc((0.1, 1e-4, 0.0), inertia=-part * M_TIP * 0.1**2)
+        with pytest.raises(ValueError, match="mass matrix is negative.*GRID 11"):
+            run_sol103(bulk, cc.subcases[0])
+
+    def test_the_large_block_screen(self, monkeypatch):
+        import sbeam.solver.sol103 as sol103_mod
+
+        monkeypatch.setattr(sol103_mod, "_DENSE_THRESHOLD", 0)
+        offset = (0.1, 1e-4, 0.0)
+        bulk, cc = _offset_tip_cc(offset)
+        result = run_sol103(bulk, cc.subcases[0])
+        assert result.frequencies_hz == pytest.approx(_f_offset_mass(offset), rel=1e-9)
+
+    @pytest.mark.parametrize("module", ["sol103", "modal_basis"])
+    def test_every_caller_gives_the_mass_scale(self, module):
+        """Guard: without it the scale is M's own diagonal, which is the #159 defect."""
+        import ast
+        import importlib
+        import inspect
+
+        mod = importlib.import_module(f"sbeam.solver.{module}")
+        calls = [n for n in ast.walk(ast.parse(inspect.getsource(mod)))
+                 if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+                 and n.func.id == "solve_modes"]
+        assert calls
+        assert all("mass_scale" in {k.arg for k in c.keywords} for c in calls)

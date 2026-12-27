@@ -169,7 +169,13 @@ def assemble_global_mass(
             ])
             M_c[:3, 3:] += M_tr
             M_c[3:, :3] += M_tr.T
-            M_c[3:, 3:] += m * (np.dot(r, r) * np.eye(3) - np.outer(r, r))
+            # m (r.r I - r r^T), its diagonal without the cancellation of r.r - x^2 (#159)
+            x, y, z = r
+            M_c[3:, 3:] += m * np.array([
+                [y * y + z * z, -x * y, -x * z],
+                [-x * y, x * x + z * z, -y * z],
+                [-x * z, -y * z, x * x + y * y],
+            ])
         M_c[3:, 3:] += I
 
         dofs = list(range(base, base + 6))

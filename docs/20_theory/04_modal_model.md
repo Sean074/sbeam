@@ -144,9 +144,21 @@ transformation applied to degrees of freedom that do have mass, where it neglect
 inertia. The reduced problem has a positive definite mass matrix and as many modes as $M$
 has rank; a model cannot have more.
 
-The rank is read block by block, each block of $M$ scaled to unit diagonal. Translations
-and rotations have different units, and an unscaled eigenvalue of $M$ would be small or
-large according to the length unit of the deck.
+The rank is read block by block, after each degree of freedom is scaled by
+$1/\sqrt{s}$, where $s$ is the largest mass of the three translations, or of the three
+rotations, of its grid. Translations and rotations have different units, and an unscaled
+eigenvalue of $M$ would be small or large according to the length unit of the deck.
+
+The scale is not the degree of freedom's own diagonal. With $r = (10,\ 0.001,\ 0)$ the
+inertia about axis 1 is $10^{-8}$ of the other two, and its row holds products with them.
+Scaling its diagonal to one would magnify the round-off of those products until it looked
+like mass, or like negative mass. For the same reason $s$ is taken before the rigid links
+are reduced, from $|T|^{T}|M|\,|T|$ with $T$ their transformation: a link that takes an
+offset mass back to its master leaves a diagonal that is all round-off. A massless motion
+has a scaled eigenvalue near machine precision, whatever the offsets and the units.
+
+$N^{T}KN$ is scaled in the same way, by the diagonal of $|N|^{T}|K|\,|N|$: the stiffness of
+each massless motion before its terms cancel. A mechanism is such a cancellation.
 
 Two things follow from Eq. (6).
 
@@ -164,7 +176,7 @@ Two things follow from Eq. (6).
 The modes are scaled to unit generalized mass, $\phi_i^{T}M\phi_j = \delta_{ij}$, so that
 $\phi_i^{T}K\phi_j = \omega_i^2\,\delta_{ij}$, unless `NORM = MAX` is asked for.
 
-Held by `TestMasslessDofsCondensed` and `TestMasslessDirectionCondensed` (`tests/solver/test_sol103.py`), `TestBeamVibTipMass`
+Held by `TestMasslessDofsCondensed`, `TestMasslessDirectionCondensed` and `TestSmallOffsetComponent` (`tests/solver/test_sol103.py`), `TestBeamVibTipMass`
 (`tests/integration/test_sample_verification.py`) and V28 (the BAH wing against MSC's printed modes).
 
 ## 5. The reduced modal model

@@ -79,6 +79,33 @@ class AsetReduction:
             return A[self.free_local, :][:, self.free_local]
         return A[np.ix_(self.free_local, self.free_local)]
 
+    def mass_scale(self, M: Union[FloatArray, SparseMatrix]) -> FloatArray:
+        """The size of the mass at each a-set DOF, against which its round-off is small.
+
+        For each free DOF, ``diag(|T|^T |M| |T|)``: its mass diagonal as it would be if
+        no term of the reduction cancelled another, as they do where a rigid link takes
+        an offset mass back towards its master.  Then the largest of these over the
+        three translations, or the three rotations, of the same grid: with an offset
+        (10, 0.01, 0) the inertia about axis 1 is 1e-6 of the other two, and couples to
+        them, so its error is measured by theirs (#159).
+
+        Translations and rotations are never compared, so scaling M by this vector
+        gives a matrix that does not depend on the length and mass units.
+
+        Args:
+            M: the (n_g, n_g) mass matrix whose reduction is to be scaled.
+        """
+        size = abs(M)
+        if self.dep_dofs:
+            T = np.abs(self.T)
+            diag = np.asarray((size @ T) * T).sum(axis=0)[self.free_local]
+        else:
+            diag = np.asarray(size.diagonal())[self.free_local]
+        triad = np.asarray(self.free_dofs, dtype=int) // 3
+        largest = np.zeros(int(triad.max()) + 1 if triad.size else 0)
+        np.maximum.at(largest, triad, diag)
+        return largest[triad]
+
     def reduce_rect(self, A: FloatArray) -> FloatArray:
         """Reduce a rectangular (n_g, k) column block to a-set rows (e.g. Q_ax, M_ax)."""
         A_red = (self.T.T @ A) if self.dep_dofs else A
